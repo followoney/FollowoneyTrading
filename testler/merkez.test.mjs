@@ -57,3 +57,16 @@ test('hikâye verisi şablona gömülü: yüzlerce coin, sektörler Türkçe', (
   const H = yukle(t).merkez.HIK;
   assert.ok(Object.keys(H).length > 400); assert.ok(H.PORTALUSDT[1].includes('Oyun (GameFi)')); assert.ok(H.BTCUSDT[3] > 1e11);
 });
+
+test('TradingView Lightweight Charts gömülü ve DEĞİŞTİRİLMEMİŞ; lisans ve NOTICE dosyaları yerinde', async (t) => {
+  const { readFileSync, existsSync } = await import('node:fs'); const { createHash } = await import('node:crypto');
+  const M = yukle(t).merkez, b = M.lwc(), kaynak = readFileSync(new URL('../aggr/engine/lwc.js', import.meta.url), 'utf8');
+  const kod = kaynak.split(/\r?\n/).find((l) => l.startsWith('!function(){'));
+  assert.ok(kod && kod.includes('window.LightweightCharts='), 'derleme satırı');
+  assert.equal(createHash('sha256').update(kod).digest('hex'), b.iz, 'gömülü kod resmî derlemenin parmak iziyle aynı');
+  assert.match(b.lisans, /TradingView Lightweight Charts™ v5\.3\.0.*Apache License 2\.0.*tradingview\.com/);
+  for (const f of ['lightweight-charts-LICENSE.txt', 'lightweight-charts-NOTICE.txt']) assert.ok(existsSync(new URL('../aggr/lisanslar/' + f, import.meta.url)), f);
+  assert.equal(typeof b.kur, 'function');
+  const D = { say: 3, t: Float64Array.of(1, 3601, 7201), o: Float64Array.of(1, 1, 1), h: Float64Array.of(1, 1, 1), l: Float64Array.of(1, 1, 1), c: Float64Array.of(1, 1, 1), v: Float64Array.of(0, 0, 0), n: new Float64Array(3), a: new Float64Array(3) };
+  assert.match(M.detay(M.satirlar([{ s: 'XUSDT', base: 'X', k: 'PRO-A', t: 1, c: 1 }], [], () => D, () => NaN)[0]), /tradingview\.com/, 'ayrıntıda atıf bağlantısı');
+});

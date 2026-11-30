@@ -1,0 +1,62 @@
+FOLLOWONEY ve SMC (smartmoneyconcepts 0.0.27) KIYASI · 30 coin · 466975 mum (1 saatlik, ~2 yıl) · 2026-11-30T21:44 UTC
+
+A) GEÇMİŞİ DEĞİŞTİRME VE GECİKME (son 3000 mum, 25 mumda bir yeniden hesap)
+  SMC uzunluk 10: önekte gösterilen 5532 uçtan 339 sonradan silindi (%6.1) · son muma zorla uç: 2910/2910 önek · kalıcı görünme gecikmesi ortanca 22 mum
+  SMC uzunluk 50: önekte gösterilen 1080 uçtan 106 sonradan silindi (%9.8) · son muma zorla uç: 2910/2910 önek · kalıcı görünme gecikmesi ortanca 61 mum
+  Followoney: 120 önekte 0 farklı (geçmiş değişmiyor) · onay gecikmesi ortanca: ana 23 mum, iç 5 mum
+
+B) SMC BOS/CHoCH: grafikte kırılım mumunda görünür; dördüncü uç onaylanmadan bilinemez
+  uzunluk 10: 10520 kırılım · 10194 tanesi (%97) kırılım mumundan SONRA bilinebiliyor · ortanca 16 mum sonra
+  uzunluk 50: 2158 kırılım · 2128 tanesi (%99) kırılım mumundan SONRA bilinebiliyor · ortanca 77 mum sonra
+
+C) KALABALIK (1000 mumda)
+  Followoney: ana uç 14.9 · ana kırılım 5.9 · iç kırılım 25.2 · OB 27.7 · FVG 86.0
+  SMC 10: uç 56.2 · BOS+CHoCH 22.5 · OB grafikte 2.4 (doğan 21.5) · FVG 178.5
+  SMC 50: uç 11.1 · BOS+CHoCH 4.6 · OB grafikte 1.0 (doğan 4.6)
+
+D) KIRILIMDAN SONRA KIRILIM YÖNÜNDE GETİRİ (log %, haftaya öbekli t)
+  24 mum:
+    FY ana BOS                   1091 · ort +0.549% · t 1.86
+    FY ana CHoCH                 1654 · ort +0.042% · t 0.21
+    FY iç BOS                    4806 · ort -0.006% · t -0.05
+    FY iç CHoCH                  6944 · ort +0.083% · t 1.05
+    SMC10 BOS dürüst             7069 · ort -0.036% · t -0.43
+    SMC10 BOS grafikte           7071 · ort +0.350% · t 3.55  ← geriye dönük, gerçekte yapılamaz
+    SMC10 CHoCH dürüst           3431 · ort -0.096% · t -0.89
+    SMC10 CHoCH grafikte         3441 · ort +0.032% · t 0.27  ← geriye dönük, gerçekte yapılamaz
+    SMC50 BOS dürüst             1493 · ort -0.528% · t -3.52
+    SMC50 BOS grafikte           1497 · ort +0.724% · t 3.14  ← geriye dönük, gerçekte yapılamaz
+    SMC50 CHoCH dürüst            656 · ort -0.529% · t -2.17
+    SMC50 CHoCH grafikte          661 · ort +0.443% · t 1.07  ← geriye dönük, gerçekte yapılamaz
+  72 mum:
+    FY ana BOS                   1090 · ort +0.165% · t 0.40
+    FY ana CHoCH                 1649 · ort -0.034% · t -0.12
+    FY iç BOS                    4796 · ort -0.520% · t -2.39
+    FY iç CHoCH                  6910 · ort +0.253% · t 2.24
+    SMC10 BOS dürüst             7041 · ort -0.300% · t -1.90
+    SMC10 BOS grafikte           7050 · ort +0.170% · t 1.02  ← geriye dönük, gerçekte yapılamaz
+    SMC10 CHoCH dürüst           3415 · ort -0.094% · t -0.47
+    SMC10 CHoCH grafikte         3419 · ort +0.007% · t 0.04  ← geriye dönük, gerçekte yapılamaz
+    SMC50 BOS dürüst             1490 · ort -0.222% · t -0.74
+    SMC50 BOS grafikte           1495 · ort +0.911% · t 2.39  ← geriye dönük, gerçekte yapılamaz
+    SMC50 CHoCH dürüst            652 · ort +0.131% · t 0.21
+    SMC50 CHoCH grafikte          658 · ort -0.091% · t -0.19  ← geriye dönük, gerçekte yapılamaz
+
+E) BÖLGE TUTMA (%; bölge bilindikten sonraki ilk dokunuş · t: plasebo eşine göre fark, haftaya öbekli)
+  FY fvg tutma                              38455 · %60.0 · plasebo %57.8 (n 36650) · fark +2.2 · t 8.61
+  FY ob tutma                               10567 · %59.1 · plasebo %58.2 (n 8749) · fark +0.9 · t 1.93
+  SMC FVG tutma                             80011 · %54.8 · plasebo %53.4 (n 76388) · fark +1.4 · t 7.40
+  SMC10 OB tutma · doğan hepsi               8186 · %60.0 · plasebo %58.4 (n 6701) · fark +1.7 · t 3.07
+  SMC10 OB tutma · grafikte kalanlar          467 · %74.9 · plasebo %57.5 (n 372) · fark +17.4 · t 7.93
+  SMC10 OB tutma · hacim güçlü                721 · %61.2
+  SMC10 OB tutma · hacim orta                2781 · %60.3
+  SMC10 OB tutma · hacim zayıf               4684 · %59.7
+  SMC10 OB tutma · salınımı onaylı           8179 · %60.0
+  SMC50 OB tutma · doğan hepsi               1149 · %58.7 · plasebo %60.2 (n 668) · fark -1.5 · t -1.04
+  SMC50 OB tutma · grafikte kalanlar           88 · %70.5 · plasebo %51.9 (n 54) · fark +18.6 · t 3.50
+  SMC50 OB tutma · hacim güçlü                116 · %62.9
+  SMC50 OB tutma · hacim orta                 335 · %58.2
+  SMC50 OB tutma · hacim zayıf                698 · %58.2
+  SMC50 OB tutma · salınımı onaylı           1131 · %58.4
+  SMC10: doğan 10053 bloğun 7 tanesi, dayandığı salınım henüz onaylanmadan doğdu (geleceğe bakma)
+  SMC50: doğan 2133 bloğun 18 tanesi, dayandığı salınım henüz onaylanmadan doğdu (geleceğe bakma)

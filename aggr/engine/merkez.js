@@ -7,7 +7,7 @@
   var TM_DUR = { takip: ['Takipte', 'izl'], x2: ['×2 oldu', 'x2'], stop: ['−%30 kesildi', 'st'], sure: ['Süresi doldu', 'sr'] };
   var TM_DILIM = { P2: 'üst %5', P3: 'üst %1', P4: 'üst %0,5' }, TM_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
   var TM_LOGO = '<svg class="tm-logo" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="4.2" opacity=".55"/><path d="M10 10 16 4.5"/><circle cx="13.6" cy="7.6" r="1.3" class="d"/></svg>';
-  var tm = { e: null, gor: 'defter', tar: 'HEPSI', suz: 'HEPSI', sirala: 'bulundu', ters: true, sec: '', ara: '', imza: '', satir: [], cizT: 0, kur: '', gr: null, fare: null, raf: 0 };
+  var tm = { lw: null, lwYok: false, e: null, gor: 'defter', tar: 'HEPSI', suz: 'HEPSI', sirala: 'bulundu', ters: true, sec: '', ara: '', imza: '', satir: [], cizT: 0, kur: '', gr: null, fare: null, raf: 0 };
 
   /** sinyal saatinden (i) sonraki en çok H mum: tepe, dip, ilk olay (×2 ya da −%30; aynı mumda ikisi birden → −%30) */
   function tmSonuc(D, i, c, H) {
@@ -161,6 +161,7 @@
       '<div><small>Dip</small><b class="az">' + tmYz(r.dip - 1) + '</b><em>' + (r.dipT ? tmTarih(r.dipT + 3600) : '–') + '</em></div>' +
       '<div><small>' + olay[0] + '</small><b class="' + olay[2] + '">' + olay[1] + '</b><em>hedef ×2 · stop −%30</em></div></div>' +
       '<div class="tm-gr"></div>' +
+      '<div class="tm-atif">Grafik: TradingView Lightweight Charts™ · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></div>' +
       '<div class="tm-alt"><div><h4>Neden bulundu</h4><div class="tm-nd">' + tmNeden(r) + '</div></div><div><h4>Hikâyesi</h4>' + tmHikaye(r) + '</div></div>';
   }
   /** küçük panelin "Takip" sekmesi: en yeni izlenenler; tıklayınca Tarama Merkezi o coinle açılır */
@@ -197,15 +198,73 @@
     return h;
   }
 
-  /* ---------- büyük grafik ---------- */
+  /* ---------- büyük grafik: TradingView Lightweight Charts™ (gömülü, lwc.js); kurulamazsa aşağıdaki tuval çizimi ---------- */
+  function tmRgba(hex, a) { var h = String(hex).replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); var n = parseInt(h, 16); return h.length === 6 && isFinite(n) ? 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')' : hex; }
+  function tmLwSil() { if (tm.lw) { try { tm.lw.chart.remove(); } catch (e) { /* */ } tm.lw = null; } }
   function tmGrafik(r) {
+    var kap = tm.e && tm.e.querySelector('.tm-gr'); if (!kap) { tm.gr = null; return; }
+    if (r.D && !tm.lwYok) { try { if (tmGrafikLwc(r, kap)) { tm.gr = null; return; } } catch (e) { tm.lwYok = true; tmLwSil(); kap.innerHTML = ''; } }
+    tmTuval(r);
+  }
+  /** üst sol lejant (TradingView gibi): imlecin altındaki mumun A Y D K'si, girişe göre fark; imleç yoksa son mum */
+  function tmLejant(t) {
+    var G = tm.lw; if (!G || !G.lej || !G.r || !G.r.D) return; var r = G.r, D = r.D, k = t === null || t === undefined ? D.say - 1 : rdBul(D.t, t - G.tz);
+    var bas = '<b>' + kac(r.base) + '</b><span class="tm-ls">1 saat · Binance vadeli</span>';
+    if (k < 0) { G.lej.innerHTML = bas + '<span class="tm-ls">gelecek · ' + TM_AD[r.tar] + ' ' + TM_H[r.tar] / 24 + ' günlük takip süresi</span>'; return; }
+    var gz = D.c[k] / r.c - 1, up = D.c[k] >= D.o[k];
+    G.lej.innerHTML = bas + '<span>A <i>' + tmFy(D.o[k]) + '</i> Y <i>' + tmFy(D.h[k]) + '</i> D <i>' + tmFy(D.l[k]) + '</i> K <i class="' + (up ? 'ar' : 'az') + '">' + tmFy(D.c[k]) + '</i></span>' +
+      (k >= r.i ? '<span>girişe göre <b class="' + (gz >= 0 ? 'ar' : 'az') + '">' + tmYz(gz) + '</b>' + (k > r.i ? ' · bulunduktan ' + (k - r.i) + ' sa sonra' : ' · bulunduğu mum') + '</span>' : '<span class="tm-ls">bulunmadan ' + (r.i - k) + ' sa önce</span>');
+  }
+  function tmGrafikLwc(r, kap) {
+    var LW = tmLwc(); if (!LW || !LW.createChart) return false;
+    var D = r.D, i0 = r.i, son = D.say - 1, H = TM_H[r.tar], ufuk = i0 + H, a = Math.max(0, i0 - 240), tz = -new Date().getTimezoneOffset() * 60, tema = T.mod + T.bull + T.bear, k;
+    if (!(tm.lw && tm.lw.id === r.id && tm.lw.kap === kap && tm.lw.tema === tema)) {
+      tmLwSil(); kap.innerHTML = '';
+      var alan = el('div', 'tm-lwc'), lej = el('div', 'tm-lej'); kap.appendChild(alan); kap.appendChild(lej);
+      var cizgiR = tmRgba(T.soluk, 0.55), chart = LW.createChart(alan, {
+        autoSize: true,
+        layout: { background: { type: LW.ColorType.Solid, color: T.panel }, textColor: T.soluk, fontFamily: T.font, fontSize: 11, attributionLogo: true },
+        grid: { vertLines: { color: T.cizgi2 }, horzLines: { color: T.cizgi2 } },
+        rightPriceScale: { borderColor: T.cizgi, mode: LW.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.1, bottom: 0.2 } },
+        timeScale: { borderColor: T.cizgi, timeVisible: true, secondsVisible: false, rightOffset: 3 },
+        crosshair: { mode: LW.CrosshairMode.Normal, vertLine: { color: cizgiR, labelBackgroundColor: T.panel2 }, horzLine: { color: cizgiR, labelBackgroundColor: T.panel2 } },
+        localization: { locale: 'tr-TR', priceFormatter: tmFy }
+      });
+      var mum = chart.addSeries(LW.CandlestickSeries, { upColor: T.bull, downColor: T.bear, wickUpColor: T.bull, wickDownColor: T.bear, borderVisible: false, priceLineVisible: false, priceFormat: { type: 'custom', formatter: tmFy, minMove: Math.pow(10, Math.floor(Math.log(r.c) / Math.LN10) - 4) } });
+      var hac = chart.addSeries(LW.HistogramSeries, { priceScaleId: 'hacim', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+      chart.priceScale('hacim').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
+      tm.lw = { chart: chart, mum: mum, hac: hac, isaret: LW.createSeriesMarkers(mum, []), id: r.id, kap: kap, tema: tema, cizgi: [], lej: lej, ilk: true, tz: tz };
+      chart.subscribeCrosshairMove(function (p) { tmLejant(p && p.time !== undefined ? p.time : null); });
+    }
+    var G = tm.lw, md = [], hd = []; G.r = r;
+    for (k = a; k <= son; k++) {
+      var t = D.t[k] + tz, rk = D.c[k] >= D.o[k] ? T.bull : T.bear, o = { time: t, open: D.o[k], high: D.h[k], low: D.l[k], close: D.c[k] };
+      if (k <= i0) { o.color = tmRgba(rk, 0.42); o.wickColor = tmRgba(rk, 0.42); } // bulunmadan öncesi soluk
+      md.push(o); hd.push({ time: t, value: D.v[k], color: tmRgba(rk, k <= i0 ? 0.16 : 0.3) });
+    }
+    var bos = r.durum === 'takip' ? Math.max(0, Math.min(ufuk - son, Math.round((son - a) * 0.3))) : 0; // takip süresinin kalanı: boş gelecek
+    for (k = 1; k <= bos; k++) md.push({ time: D.t[son] + tz + k * 3600 });
+    G.mum.setData(md); G.hac.setData(hd);
+    G.cizgi.forEach(function (c) { try { G.mum.removePriceLine(c); } catch (e) { /* */ } }); G.cizgi = [];
+    var cz = function (p, renk, ad, stil) { G.cizgi.push(G.mum.createPriceLine({ price: p, color: renk, lineWidth: 1, lineStyle: stil, axisLabelVisible: true, title: ad })); };
+    cz(r.c, T.amber, 'giriş', LW.LineStyle.Dashed); cz(r.c * 2, T.bull, '×2', LW.LineStyle.Dotted); cz(r.c * 0.7, T.bear, '−%30', LW.LineStyle.Dotted);
+    var M = [{ time: D.t[i0] + tz, position: 'belowBar', color: T.amber, shape: 'arrowUp', text: 'Bulundu' }];
+    r.tekrar.forEach(function (x) { if (x.i >= a) M.push({ time: D.t[x.i] + tz, position: 'belowBar', color: T.amber, shape: 'circle', size: 0.5 }); });
+    var ti = rdBul(D.t, r.tepeT); if (r.tepe > 1.02 && ti > i0) M.push({ time: D.t[ti] + tz, position: 'aboveBar', color: T.bull, shape: 'arrowDown', text: 'tepe ' + tmYz(r.tepe - 1) });
+    if (r.olayT) { var oi = rdBul(D.t, r.olayT); if (oi >= a) M.push({ time: D.t[oi] + tz, position: r.durum === 'x2' ? 'aboveBar' : 'belowBar', color: r.durum === 'x2' ? T.bull : T.bear, shape: 'circle', text: r.durum === 'x2' ? '×2' : '−%30' }); }
+    M.sort(function (x, y) { return x.time - y.time; }); G.isaret.setMarkers(M);
+    if (G.ilk) { G.ilk = false; G.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, i0 - a - 72), to: md.length + 1 }); }
+    tmLejant(null);
+    return true;
+  }
+  function tmTuval(r) {
     var kap = tm.e && tm.e.querySelector('.tm-gr'); if (!kap) { tm.gr = null; return; }
     if (!r.D) { kap.innerHTML = '<div class="tm-bos">' + (ui.masa.tara ? 'Bu coinin mumları henüz inmedi. Tarama açıkken ilk açılışta birkaç dakika sürer.' : 'Grafik için Tarama açık olmalı.') + '</div>'; tm.gr = null; return; }
     var cv = kap.querySelector('canvas'), ip = kap.querySelector('.tm-ip');
     if (!cv) {
       cv = el('canvas'); ip = el('div', 'tm-ip'); kap.appendChild(cv); kap.appendChild(ip);
-      cv.addEventListener('mousemove', function (ev) { var b = cv.getBoundingClientRect(); tm.fare = { x: ev.clientX - b.left, y: ev.clientY - b.top }; if (!tm.raf) tm.raf = requestAnimationFrame(function () { tm.raf = 0; if (tm.gr) tmGrafik(tm.gr.r); }); });
-      cv.addEventListener('mouseleave', function () { tm.fare = null; if (tm.gr) tmGrafik(tm.gr.r); });
+      cv.addEventListener('mousemove', function (ev) { var b = cv.getBoundingClientRect(); tm.fare = { x: ev.clientX - b.left, y: ev.clientY - b.top }; if (!tm.raf) tm.raf = requestAnimationFrame(function () { tm.raf = 0; if (tm.gr) tmTuval(tm.gr.r); }); });
+      cv.addEventListener('mouseleave', function () { tm.fare = null; if (tm.gr) tmTuval(tm.gr.r); });
     }
     var W2 = Math.round(kap.clientWidth), Hh = Math.round(kap.clientHeight), dpr = Math.min(2, W.devicePixelRatio || 1);
     if (W2 < 60 || Hh < 60) return;
@@ -299,7 +358,7 @@
       tmCiz();
     });
   }
-  function tmKapat() { if (tm.e && modal && modal.kok.contains(tm.e)) modalKapat(); tm.e = null; tm.gr = null; }
+  function tmKapat() { tmLwSil(); if (tm.e && modal && modal.kok.contains(tm.e)) modalKapat(); tm.e = null; tm.gr = null; }
   function tmTikla(ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('[data-tm]') : null; if (!b) return;
     var a = b.getAttribute('data-tm'), v = b.getAttribute('data-v');
@@ -320,21 +379,23 @@
       var inp = ic.querySelector('input');
       if (inp) { inp.value = tm.ara; inp.addEventListener('keydown', function (ev) { if (ev.key !== 'Escape') ev.stopPropagation(); }); inp.addEventListener('input', function () { tm.ara = inp.value.trim().toLowerCase(); tmCiz(); }); }
     }
-    if (tm.gor === 'karne') { ic.querySelector('.tm-karne').innerHTML = tmKarneHtml(); tm.gr = null; return; }
+    if (tm.gor === 'karne') { tmLwSil(); ic.querySelector('.tm-karne').innerHTML = tmKarneHtml(); tm.gr = null; return; }
     var L = tm.satir.filter(function (r) { return tm.tar === 'HEPSI' || r.tar === tm.tar; }), A = tmGorunen(tm.satir);
     ic.querySelector('.tm-kpi').innerHTML = tmKpiHtml(L);
     ic.querySelector('.tm-cip').innerHTML = tmCipHtml(L);
     if (!A.some(function (r) { return r.id === tm.sec; })) tm.sec = A.length ? A[0].id : '';
     var tb = ic.querySelector('.tm-tablo'), y = tb.scrollTop; tb.innerHTML = tmTabloHtml(A); tb.scrollTop = y;
     var r = A.filter(function (x) { return x.id === tm.sec; })[0], dt = ic.querySelector('.tm-detay');
+    var eski = dt.querySelector('.tm-gr'), koru = r && tm.lw && tm.lw.id === r.id && eski && tm.lw.kap === eski; // aynı coin: grafik (yakınlaştırma, kaydırma) korunur
     dt.innerHTML = r ? tmDetayHtml(r) : '<div class="tm-bos">Soldan bir coin seçin.</div>';
+    if (koru) { var yeni = dt.querySelector('.tm-gr'); if (yeni) yeni.parentNode.replaceChild(eski, yeni); } else tmLwSil();
     tm.gr = null; if (r) tmGrafik(r);
   }
   /** ana döngüden: pencere açıksa geri sayım, veri değişince yeniden çizim, boyut değişince grafik */
   function tmTik() {
     if (!tm.e) return;
-    if (!tm.e.isConnected) { tm.e = null; tm.gr = null; return; }
+    if (!tm.e.isConnected) { tmLwSil(); tm.e = null; tm.gr = null; return; }
     var dz = tm.e.querySelector('.tm-dz'); if (dz) dz.textContent = msKalan();
     if (tmImza() !== tm.imza && simdi() - tm.cizT > 1500) { tmCiz(); return; }
-    var G = tm.gr; if (G && G.cv && G.cv.parentNode && (Math.round(G.cv.parentNode.clientWidth) !== G.W || Math.round(G.cv.parentNode.clientHeight) !== G.Hh)) tmGrafik(G.r);
+    var G = tm.gr; if (G && G.cv && G.cv.parentNode && (Math.round(G.cv.parentNode.clientWidth) !== G.W || Math.round(G.cv.parentNode.clientHeight) !== G.Hh)) tmTuval(G.r);
   }
