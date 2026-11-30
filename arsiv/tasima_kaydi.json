@@ -1,0 +1,629 @@
+{
+ "tarih": "2026-11-30T19:58:54.318Z",
+ "not": "Geri dönüş noktası: git deposundaki ilk kayıt (c817e20, düzenlemeden önceki durum). Büyük veri klasörleri git dışında olduğundan onlar için tasimalar listesini sondan başa ters yönde taşıyın.",
+ "tasimalar": [
+  [
+   "aggr-native",
+   "aggr"
+  ],
+  [
+   "service/sohbet-sunucu.mjs",
+   "aggr/sunucu/sohbet-sunucu.mjs"
+  ],
+  [
+   "replay/patlama/ortak.mjs",
+   "tarama/ortak.mjs"
+  ],
+  [
+   "replay/patlama/puan_oz.mjs",
+   "tarama/puan_oz.mjs"
+  ],
+  [
+   "replay/patlama/dipten_oz.mjs",
+   "tarama/dipten_oz.mjs"
+  ],
+  [
+   "replay/patlama/pro_oz.mjs",
+   "tarama/pro_oz.mjs"
+  ],
+  [
+   "replay/patlama/ileri_radar.mjs",
+   "tarama/ileri_radar.mjs"
+  ],
+  [
+   "replay/patlama/ileri_pro.mjs",
+   "tarama/ileri_pro.mjs"
+  ],
+  [
+   "replay/patlama/radar_simdi.mjs",
+   "tarama/radar_simdi.mjs"
+  ],
+  [
+   "replay/patlama/dipten_simdi.mjs",
+   "tarama/dipten_simdi.mjs"
+  ],
+  [
+   "replay/patlama/veri_patlama.mjs",
+   "tarama/veri_patlama.mjs"
+  ],
+  [
+   "replay/patlama/veri_fonlama.mjs",
+   "tarama/veri_fonlama.mjs"
+  ],
+  [
+   "replay/patlama/veri_alpha.mjs",
+   "tarama/veri_alpha.mjs"
+  ],
+  [
+   "replay/patlama/veri_hikaye.mjs",
+   "tarama/veri_hikaye.mjs"
+  ],
+  [
+   "replay/patlama/veri_derinlik.mjs",
+   "tarama/veri_derinlik.mjs"
+  ],
+  [
+   "replay/patlama/veri_metrik.mjs",
+   "tarama/veri_metrik.mjs"
+  ],
+  [
+   "replay/patlama/veri_oi.mjs",
+   "tarama/veri_oi.mjs"
+  ],
+  [
+   "replay/patlama/on_kayit.json",
+   "belgeler/muhurler/on_kayit.json"
+  ],
+  [
+   "replay/patlama/on_kayit_v2.json",
+   "belgeler/muhurler/on_kayit_v2.json"
+  ],
+  [
+   "replay/patlama/on_kayit_v3.json",
+   "belgeler/muhurler/on_kayit_v3.json"
+  ],
+  [
+   "replay/patlama/on_kayit_v4.json",
+   "belgeler/muhurler/on_kayit_v4.json"
+  ],
+  [
+   "replay/patlama/on_kayit_pro.json",
+   "belgeler/muhurler/on_kayit_pro.json"
+  ],
+  [
+   "replay/patlama/alpha_kayit.json",
+   "belgeler/muhurler/alpha_kayit.json"
+  ],
+  [
+   "replay/patlama/alpha_sinav.mjs",
+   "arastirma/patlama/alpha_sinav.mjs"
+  ],
+  [
+   "replay/patlama/balina_grafik.mjs",
+   "arastirma/patlama/balina_grafik.mjs"
+  ],
+  [
+   "replay/patlama/degerlendir.mjs",
+   "arastirma/patlama/degerlendir.mjs"
+  ],
+  [
+   "replay/patlama/derinlik_kesif.mjs",
+   "arastirma/patlama/derinlik_kesif.mjs"
+  ],
+  [
+   "replay/patlama/derinlik_ornek.mjs",
+   "arastirma/patlama/derinlik_ornek.mjs"
+  ],
+  [
+   "replay/patlama/dipten.mjs",
+   "arastirma/patlama/dipten.mjs"
+  ],
+  [
+   "replay/patlama/dipten_puan.mjs",
+   "arastirma/patlama/dipten_puan.mjs"
+  ],
+  [
+   "replay/patlama/dipten_sinav.mjs",
+   "arastirma/patlama/dipten_sinav.mjs"
+  ],
+  [
+   "replay/patlama/gelistir.mjs",
+   "arastirma/patlama/gelistir.mjs"
+  ],
+  [
+   "replay/patlama/gelistir2.mjs",
+   "arastirma/patlama/gelistir2.mjs"
+  ],
+  [
+   "replay/patlama/gelistir3.mjs",
+   "arastirma/patlama/gelistir3.mjs"
+  ],
+  [
+   "replay/patlama/gunluk.mjs",
+   "arastirma/patlama/gunluk.mjs"
+  ],
+  [
+   "replay/patlama/katalog.mjs",
+   "arastirma/patlama/katalog.mjs"
+  ],
+  [
+   "replay/patlama/kesif.mjs",
+   "arastirma/patlama/kesif.mjs"
+  ],
+  [
+   "replay/patlama/kombinasyon.mjs",
+   "arastirma/patlama/kombinasyon.mjs"
+  ],
+  [
+   "replay/patlama/kombo_sinav.mjs",
+   "arastirma/patlama/kombo_sinav.mjs"
+  ],
+  [
+   "replay/patlama/metrik_kesif.mjs",
+   "arastirma/patlama/metrik_kesif.mjs"
+  ],
+  [
+   "replay/patlama/oi_kesif.mjs",
+   "arastirma/patlama/oi_kesif.mjs"
+  ],
+  [
+   "replay/patlama/olay_incele.mjs",
+   "arastirma/patlama/olay_incele.mjs"
+  ],
+  [
+   "replay/patlama/ornek_bak.mjs",
+   "arastirma/patlama/ornek_bak.mjs"
+  ],
+  [
+   "replay/patlama/pro_model.mjs",
+   "arastirma/patlama/pro_model.mjs"
+  ],
+  [
+   "replay/patlama/pro_ornek.mjs",
+   "arastirma/patlama/pro_ornek.mjs"
+  ],
+  [
+   "replay/patlama/pro_sinav.mjs",
+   "arastirma/patlama/pro_sinav.mjs"
+  ],
+  [
+   "replay/patlama/puan.mjs",
+   "arastirma/patlama/puan.mjs"
+  ],
+  [
+   "replay/patlama/sinav.mjs",
+   "arastirma/patlama/sinav.mjs"
+  ],
+  [
+   "replay/patlama/sinav2.mjs",
+   "arastirma/patlama/sinav2.mjs"
+  ],
+  [
+   "replay/patlama/stk.mjs",
+   "arastirma/patlama/stk.mjs"
+  ],
+  [
+   "replay/patlama/trend_kirilim.mjs",
+   "arastirma/patlama/trend_kirilim.mjs"
+  ],
+  [
+   "replay/oruntu/ortak.mjs",
+   "tarama/oruntu/ortak.mjs"
+  ],
+  [
+   "replay/oruntu/ileri_kayit.mjs",
+   "tarama/oruntu/ileri_kayit.mjs"
+  ],
+  [
+   "replay/oruntu/veri_havuzu.mjs",
+   "tarama/oruntu/veri_havuzu.mjs"
+  ],
+  [
+   "replay/oruntu/sina.mjs",
+   "arastirma/oruntu/sina.mjs"
+  ],
+  [
+   "replay/oruntu/karne.json",
+   "arastirma/oruntu/karne.json"
+  ],
+  [
+   "data/patlama/ileri",
+   "veri/defterler/radar"
+  ],
+  [
+   "data/patlama/ileri_pro",
+   "veri/defterler/pro"
+  ],
+  [
+   "data/ileri",
+   "veri/defterler/oruntu"
+  ],
+  [
+   "data/patlama",
+   "veri/patlama"
+  ],
+  [
+   "data/alpha",
+   "veri/alpha"
+  ],
+  [
+   "data/havuz",
+   "veri/havuz"
+  ],
+  [
+   "data/history",
+   "arsiv/data/history"
+  ],
+  [
+   "data/live",
+   "arsiv/data/live"
+  ],
+  [
+   "data/replay",
+   "arsiv/data/replay"
+  ],
+  [
+   "data/results",
+   "arsiv/data/results"
+  ],
+  [
+   "tests/book.test.mjs",
+   "arsiv/tests/book.test.mjs"
+  ],
+  [
+   "tests/features.test.mjs",
+   "arsiv/tests/features.test.mjs"
+  ],
+  [
+   "tests/forecast.test.mjs",
+   "arsiv/tests/forecast.test.mjs"
+  ],
+  [
+   "tests/no_lookahead.test.mjs",
+   "arsiv/tests/no_lookahead.test.mjs"
+  ],
+  [
+   "tests/risk.test.mjs",
+   "arsiv/tests/risk.test.mjs"
+  ],
+  [
+   "tests/smc.test.mjs",
+   "arsiv/tests/smc.test.mjs"
+  ],
+  [
+   "replay",
+   "arsiv/replay"
+  ],
+  [
+   "lib",
+   "arsiv/lib"
+  ],
+  [
+   "service",
+   "arsiv/service"
+  ],
+  [
+   "adapters",
+   "arsiv/adapters"
+  ],
+  [
+   "demo",
+   "arsiv/demo"
+  ],
+  [
+   "docs",
+   "arsiv/docs"
+  ],
+  [
+   "README_TR.md",
+   "arsiv/README_TR.md"
+  ],
+  [
+   "tests",
+   "testler"
+  ]
+ ],
+ "kaldirilan_bos_klasorler": [
+  "replay/patlama",
+  "replay/oruntu",
+  "data"
+ ],
+ "duzenlemeler": {
+  "tarama/dipten_simdi.mjs": {
+   "onceIz": "2a0bafa66dcc98ca",
+   "sonraIz": "05f7fa17507f39d0"
+  },
+  "tarama/ileri_pro.mjs": {
+   "onceIz": "79b8e66fd6c2277d",
+   "sonraIz": "e13724b8bb9ea0ab"
+  },
+  "tarama/ileri_radar.mjs": {
+   "onceIz": "3d63e8b6a51706e0",
+   "sonraIz": "18393a5eaff8a1b4"
+  },
+  "tarama/ortak.mjs": {
+   "onceIz": "5e1819ee58d3e31c",
+   "sonraIz": "e99f29b617006a4d"
+  },
+  "tarama/oruntu/ileri_kayit.mjs": {
+   "onceIz": "fa7f50860dc83828",
+   "sonraIz": "176f913263863622"
+  },
+  "tarama/oruntu/ortak.mjs": {
+   "onceIz": "08f5305dff6b7237",
+   "sonraIz": "705fa8d2cbee3a0f"
+  },
+  "tarama/oruntu/veri_havuzu.mjs": {
+   "onceIz": "ddb8a089ceceafa3",
+   "sonraIz": "b1b96941fb0798fc"
+  },
+  "tarama/radar_simdi.mjs": {
+   "onceIz": "9c94e6cd42a4afc3",
+   "sonraIz": "d7b636f5f62e54f7"
+  },
+  "tarama/veri_alpha.mjs": {
+   "onceIz": "4b30fcb385351931",
+   "sonraIz": "5ddff865bb71871c"
+  },
+  "tarama/veri_derinlik.mjs": {
+   "onceIz": "1dab858caae82e0a",
+   "sonraIz": "94b47b108ab06325"
+  },
+  "tarama/veri_fonlama.mjs": {
+   "onceIz": "c76d54b2c60b7770",
+   "sonraIz": "cd6419e29ce8dfd0"
+  },
+  "tarama/veri_hikaye.mjs": {
+   "onceIz": "f9e33699d7fbc8ae",
+   "sonraIz": "3eafddccef28ea6a"
+  },
+  "tarama/veri_metrik.mjs": {
+   "onceIz": "8457f11f613474cd",
+   "sonraIz": "860ebeb47792a056"
+  },
+  "tarama/veri_oi.mjs": {
+   "onceIz": "8cb1858dbe214f12",
+   "sonraIz": "a39358a7dd62f752"
+  },
+  "tarama/veri_patlama.mjs": {
+   "onceIz": "028aefe86f53368d",
+   "sonraIz": "7b3288f5465ceceb"
+  },
+  "arastirma/oruntu/sina.mjs": {
+   "onceIz": "9503abc9059c6e1e",
+   "sonraIz": "bb790c7a5c657724"
+  },
+  "arastirma/patlama/alpha_sinav.mjs": {
+   "onceIz": "f203be29d2d8d69f",
+   "sonraIz": "38043282a36fd101"
+  },
+  "arastirma/patlama/balina_grafik.mjs": {
+   "onceIz": "0a60cce2e80b2e46",
+   "sonraIz": "8c09c8a3ddbd804b"
+  },
+  "arastirma/patlama/degerlendir.mjs": {
+   "onceIz": "b3f61b04f095b6fb",
+   "sonraIz": "b68bfe66c9d60545"
+  },
+  "arastirma/patlama/derinlik_kesif.mjs": {
+   "onceIz": "6b83ae15730a7340",
+   "sonraIz": "9f9af3d5bb2bbcbe"
+  },
+  "arastirma/patlama/derinlik_ornek.mjs": {
+   "onceIz": "05c769126f145b3f",
+   "sonraIz": "94504e00bd00640e"
+  },
+  "arastirma/patlama/dipten.mjs": {
+   "onceIz": "2d1c11fc09a4bcf4",
+   "sonraIz": "6eb7c5d6458093d8"
+  },
+  "arastirma/patlama/dipten_puan.mjs": {
+   "onceIz": "145dcf7ba95f4dea",
+   "sonraIz": "09e9c31f20eb3b9e"
+  },
+  "arastirma/patlama/dipten_sinav.mjs": {
+   "onceIz": "a175f201c0e1d224",
+   "sonraIz": "79b576b88c6306cd"
+  },
+  "arastirma/patlama/gelistir.mjs": {
+   "onceIz": "4e12f5dd1718cffc",
+   "sonraIz": "747354c8aca63abe"
+  },
+  "arastirma/patlama/gelistir2.mjs": {
+   "onceIz": "7c655ac23055bbfa",
+   "sonraIz": "bd20e987f2016f37"
+  },
+  "arastirma/patlama/gelistir3.mjs": {
+   "onceIz": "ca4235a0aff97281",
+   "sonraIz": "b44f728da72f791c"
+  },
+  "arastirma/patlama/katalog.mjs": {
+   "onceIz": "efbef40f3a3b6e88",
+   "sonraIz": "eb10a19dd34ac887"
+  },
+  "arastirma/patlama/kesif.mjs": {
+   "onceIz": "2829bdbc1c423ae8",
+   "sonraIz": "141c14b167833f05"
+  },
+  "arastirma/patlama/kombinasyon.mjs": {
+   "onceIz": "6a635dff41f84b94",
+   "sonraIz": "502e79bd730803b3"
+  },
+  "arastirma/patlama/kombo_sinav.mjs": {
+   "onceIz": "e56f77f71013886e",
+   "sonraIz": "66a657bb87d1d4fe"
+  },
+  "arastirma/patlama/metrik_kesif.mjs": {
+   "onceIz": "340261092a25ebb5",
+   "sonraIz": "0e70cf47b6f856c6"
+  },
+  "arastirma/patlama/oi_kesif.mjs": {
+   "onceIz": "e3c3bb7e68b53f0c",
+   "sonraIz": "c722d11d616ad8bb"
+  },
+  "arastirma/patlama/olay_incele.mjs": {
+   "onceIz": "50f991e64069a988",
+   "sonraIz": "123e3caddb965beb"
+  },
+  "arastirma/patlama/ornek_bak.mjs": {
+   "onceIz": "169927db9687525e",
+   "sonraIz": "d1e3ac8150712326"
+  },
+  "arastirma/patlama/pro_model.mjs": {
+   "onceIz": "904b46982aee8938",
+   "sonraIz": "8eee032aa146c8a9"
+  },
+  "arastirma/patlama/pro_ornek.mjs": {
+   "onceIz": "6a704b960e53c453",
+   "sonraIz": "4c83877af705ee39"
+  },
+  "arastirma/patlama/pro_sinav.mjs": {
+   "onceIz": "31ecc70b629773a3",
+   "sonraIz": "a15ad37030809257"
+  },
+  "arastirma/patlama/puan.mjs": {
+   "onceIz": "0124dbbf97d94419",
+   "sonraIz": "1080c6b430494db0"
+  },
+  "arastirma/patlama/sinav.mjs": {
+   "onceIz": "30f64efd58743b72",
+   "sonraIz": "734fb596b7bccbab"
+  },
+  "arastirma/patlama/sinav2.mjs": {
+   "onceIz": "624d42645d6b8531",
+   "sonraIz": "786749ed8014aa40"
+  },
+  "arastirma/patlama/stk.mjs": {
+   "onceIz": "6aeea1409e642398",
+   "sonraIz": "06b0d881ab3baeef"
+  },
+  "arastirma/patlama/trend_kirilim.mjs": {
+   "onceIz": "ef643c69593ce21d",
+   "sonraIz": "bc59739f5fde9828"
+  },
+  "testler/alsat.test.mjs": {
+   "onceIz": "24a902bdb311c8cd",
+   "sonraIz": "51ddcdee6ce48d6c"
+  },
+  "testler/bolge.test.mjs": {
+   "onceIz": "92fb1bc81df44fd6",
+   "sonraIz": "678fbd190fad67bb"
+  },
+  "testler/cizim.test.mjs": {
+   "onceIz": "b46252439961a2a8",
+   "sonraIz": "191ecff1b75e7649"
+  },
+  "testler/fy.test.mjs": {
+   "onceIz": "b501b9c8b180f18e",
+   "sonraIz": "d1058c9026397a52"
+  },
+  "testler/gosterge.test.mjs": {
+   "onceIz": "6df4aba224a2ac4e",
+   "sonraIz": "e4cca2402fa61369"
+  },
+  "testler/ileri.test.mjs": {
+   "onceIz": "41539a3e097b7c33",
+   "sonraIz": "dd7c35d7c89ba995"
+  },
+  "testler/iz.test.mjs": {
+   "onceIz": "d50428a370f80d23",
+   "sonraIz": "4461370ad71e120e"
+  },
+  "testler/kagit.test.mjs": {
+   "onceIz": "d851733de0e70cab",
+   "sonraIz": "870b2f7e5be2a270"
+  },
+  "testler/merdiven.test.mjs": {
+   "onceIz": "4f4cd6a68a7780d8",
+   "sonraIz": "4c4b096bb1b565e0"
+  },
+  "testler/mtf.test.mjs": {
+   "onceIz": "2caef71518bf01a8",
+   "sonraIz": "024709dbab04e16e"
+  },
+  "testler/mumdepo.test.mjs": {
+   "onceIz": "13f33583efbf142f",
+   "sonraIz": "6c19904105cd1019"
+  },
+  "testler/oruntu.test.mjs": {
+   "onceIz": "966189b9d38b0aa4",
+   "sonraIz": "d49d4e9da4177bbb"
+  },
+  "testler/oruntu_gercek.sinav.mjs": {
+   "onceIz": "76c6cf7380c87a2a",
+   "sonraIz": "5d6d106acd4acd1b"
+  },
+  "testler/oto.test.mjs": {
+   "onceIz": "ecb8bd6deb9a76f4",
+   "sonraIz": "f13502ba012ceaf4"
+  },
+  "testler/pro.test.mjs": {
+   "onceIz": "11aeca426cf917ce",
+   "sonraIz": "eae97b568ffbb709"
+  },
+  "testler/pusu.test.mjs": {
+   "onceIz": "97a4e9f73a747c24",
+   "sonraIz": "981b330806299e2b"
+  },
+  "testler/radar.test.mjs": {
+   "onceIz": "65db5e628049e7fd",
+   "sonraIz": "f31ed93018b97949"
+  },
+  "testler/sembol.test.mjs": {
+   "onceIz": "d44b5940e6580b06",
+   "sonraIz": "115e8f4c6591ccff"
+  },
+  "testler/sohbet.test.mjs": {
+   "onceIz": "f742b95baa3a2f4a",
+   "sonraIz": "9ab503ebc10a4205"
+  },
+  "testler/tcizgi.test.mjs": {
+   "onceIz": "7fd6537c125a6358",
+   "sonraIz": "89610b9f1a435fe5"
+  },
+  "testler/template.test.mjs": {
+   "onceIz": "155f0d5bb0d74ec8",
+   "sonraIz": "a609b138c6502928"
+  },
+  "testler/yapi.test.mjs": {
+   "onceIz": "95f2dd01af217163",
+   "sonraIz": "e932bc80416a1057"
+  },
+  "aggr/build-template.mjs": {
+   "onceIz": "d067b2e762478e69",
+   "sonraIz": "7fe2f3fc778735be"
+  },
+  "aggr/engine/masa.js": {
+   "onceIz": "bb8904ecea7c264f",
+   "sonraIz": "4a8d1ab8127e9c9f"
+  },
+  "aggr/engine/oruntu.js": {
+   "onceIz": "d59de0d2d7dfedda",
+   "sonraIz": "a3dfd38a1d726a53"
+  },
+  "aggr/engine/pro-cekirdek.js": {
+   "onceIz": "f7a605b66afa33b5",
+   "sonraIz": "954164a8797ad16a"
+  },
+  "aggr/engine/radar-cekirdek.js": {
+   "onceIz": "67bf3375e0e1c543",
+   "sonraIz": "19830bcd48afbb64"
+  },
+  "aggr/engine/sohbet.js": {
+   "onceIz": "2fdc294b9dcde6ed",
+   "sonraIz": "4948f53db0f796ba"
+  },
+  "aggr/sunucu/sohbet-sunucu.mjs": {
+   "onceIz": "f6379c097d853780",
+   "sonraIz": "b6755548589bcc2f"
+  },
+  "arsiv/tests/smc.test.mjs": {
+   "onceIz": "39fa5784e69d2e4e",
+   "sonraIz": "0ea53e85047b9a8c"
+  },
+  ".claude/launch.json": {
+   "onceIz": "575fb3f0933d9d3c",
+   "sonraIz": "33bbbac03cc98c3e"
+  }
+ }
+}

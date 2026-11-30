@@ -1,0 +1,23 @@
+UYANAN ALPHA PRO · İLERİYE KAYIT · mühür 2026-11-30 18:20 UTC · son koşu 2026-11-30 20:02 UTC · son kapanan saat 2026-11-30 20:00 UTC
+model izi 855016a5c7427c66 · zincir başı 486a4086dd416125 · bu koşu: 0 yeni, 0 sonuçlandı, 0 uyumsuz · 5 adayın fonlaması tazelendi · 468 sn
+İleri taban: henüz 14 günü dolan saat yok.
+
+kural   sinyal  sonuçlanan  ×2      bıçak   E ort    haftaT  açık
+PRO-A        2           0  -   -   -   -   2
+PRO-B        4           0  -   -   -   -   4
+
+MÜHÜRLÜ İLERİ HİPOTEZLER:
+  I1 PRO-A sinyallerinde E işlemi (kapanıştan giriş, +%100 hedef / −%30 stop / 14 gün, maliyet %0,3) ortalaması > 0 VE haftaya öbekli t ≥ 2.
+     karar bekliyor: 0/100
+  I2 PRO-A sinyallerinde 14 günde ×2 oranı ≥ 4 × ileri taban (mühürden sonraki bütün dipte bekleyen saatler).
+     karar bekliyor: 0/60
+  I3 PRO-A sinyallerinde düşen bıçak (+%50'den önce −%30) oranı ≤ %30 (ikinci bakışta %21).
+     karar bekliyor: 0/60
+
+AÇIK SİNYALLER:
+  2026-11-30 19:00 PRO-A PORTALUSDT       giriş 0.012910 · şimdi -0.2% · tepe 0.5% · dip -0.6% · 1 sa · P↑ %37.3
+  2026-11-30 19:00 PRO-A HUSDT            giriş 0.0072700 · şimdi 0.7% · tepe 1.0% · dip -0.7% · 1 sa · P↑ %39.6
+  2026-11-30 19:00 PRO-B PORTALUSDT       giriş 0.012910 · şimdi -0.2% · tepe 0.5% · dip -0.6% · 1 sa · P↑ %37.3
+  2026-11-30 19:00 PRO-B AGTUSDT          giriş 0.013380 · şimdi -0.9% · tepe 0.1% · dip -1.8% · 1 sa · P↑ %20.9
+  2026-11-30 19:00 PRO-B HUSDT            giriş 0.0072700 · şimdi 0.7% · tepe 1.0% · dip -0.7% · 1 sa · P↑ %39.6
+  2026-11-30 19:00 PRO-B CYSUSDT          giriş 0.045620 · şimdi -1.0% · tepe 0.6% · dip -1.1% · 1 sa · P↑ %21.0

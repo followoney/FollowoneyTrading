@@ -1,5 +1,6 @@
 # Büyük ve yeniden üretilebilir veriler: yalnız bilgisayarda (D:\Followoney) durur, GitHub'a gitmez.
 /data/
+/arsiv/data/
 /veri/*
 !/veri/defterler/
 # Yeniden üretilen büyük araştırma çıktısı (14 MB)
