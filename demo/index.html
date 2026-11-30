@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIE V4 Terminal</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">LIE V4 <span class="dot">•</span> BTCUSDT PERP</div>
+  <div id="venueChips" class="chips"></div>
+  <div class="chip">1m</div>
+  <div id="modeBadge" class="badge">…</div>
+  <div id="liveBadge" class="badge">…</div>
+  <div class="spacer"></div>
+  <div class="chip warn" data-tip="Canlı emir gönderimi kapalı. Kararlar yalnız PAPER / SIGNAL. API anahtarı yok.">Emir: KAPALI · PAPER</div>
+</header>
+<div class="health" id="health">VERİ SAĞLIĞI: bekleniyor…</div>
+
+<main class="grid">
+  <section class="card c-chart">
+    <div class="card-h"><span>BTC MUM + TAHMİN İŞARETLERİ</span><span class="sub" data-tip="Mumlar Binance USDⓈ-M işlemlerinden (borsa zamanı). İşaret, o mumun KAPANIŞINDA verilen karardır (sonraki mum için); sonradan yeri değişmez. Gri mumlar REST ısınma verisidir (pencere özellikleri yok).">ⓘ yeniden boyama yok</span></div>
+    <canvas id="candles"></canvas>
+    <div class="legend"><span class="lg up">▲ LONG adayı</span><span class="lg dn">▼ SHORT adayı</span><span class="lg wt">● BEKLE</span><span class="lg nd">✕ NO DATA</span><span class="lg">çerçeve: doğru (yeşil) / yanlış (kırmızı) yön</span></div>
+    <div id="hoverInfo" class="hover"></div>
+  </section>
+
+  <section class="card c-prob">
+    <div class="card-h"><span>BAYES SONRAKİ MUM TAHMİNİ</span><span id="probState" class="sub"></span></div>
+    <div class="prob-grid">
+      <div class="kv" data-tip="P(r>0): sonraki 1 dk orta fiyat getirisinin pozitif olma olasılığı (kalibre). Birim: olasılık. Kaynak: Bayes uzman karışımı. Sınır: maliyet içermez."><span>P ↑</span><b id="pUp">--.-%</b></div>
+      <div class="kv" data-tip="P(r<0) = 1 − P(r>0)."><span>P ↓</span><b id="pDown">--.-%</b></div>
+      <div class="kv" data-tip="E[r] = Σ wᵢ μᵢ (baz puan, 1 bp = %0,01). Yön olasılığından farklıdır."><span>Beklenen hareket</span><b id="expBp">--.- bp</b></div>
+      <div class="kv" data-tip="P(r > tur maliyeti): maliyet SONRASI uzun pozisyon kârının olasılığı. P(r>0) ile aynı şey değildir."><span>P(net&gt;0) LONG</span><b id="pNetL">--.-%</b></div>
+      <div class="kv" data-tip="P(r < −tur maliyeti): maliyet sonrası kısa pozisyon kârı olasılığı."><span>P(net&gt;0) SHORT</span><b id="pNetS">--.-%</b></div>
+      <div class="kv" data-tip="Karışım dağılımının %5 / %50 / %95 kuantilleri (bp)."><span>%5 / %50 / %95</span><b id="quant">-- / -- / --</b></div>
+      <div class="kv" data-tip="Tur maliyeti = 2×taker ücreti + 2×gecikme kayması + spread (bp)."><span>Tur maliyeti</span><b id="costBp">-- bp</b></div>
+      <div class="kv" data-tip="Uzman ortalamalarının ağırlıklı std'si / tipik ölçek. Yüksekse uzmanlar anlaşamıyor."><span>Model anlaşmazlığı</span><b id="disagree">--</b></div>
+    </div>
+    <div id="decision" class="decision">—</div>
+    <div id="reasons" class="reasons"></div>
+    <div id="modelInfo" class="muted small"></div>
+  </section>
+
+  <section class="card c-lpe">
+    <div class="card-h"><span>LPE: LİKİDİTE BASKISI</span><span class="sub" data-tip="LPE_t = (1−α)·LPE_{t−1} + α·u_t, α = 1 − e^{−Δt/τ}, u = kırp(θᵀ·z_geçmiş(x)). x: normalize baskı (5 sn), çok seviyeli OFI (15 sn), derinlik dengesizliği, çekilme ve yeniden dolum asimetrisi. z yalnız geçmiş örneklerle (medyan/MAD). Bant: u'nun EMA varyansı. LPE>0 otomatik LONG değildir.">ⓘ nedensel</span></div>
+    <canvas id="lpe"></canvas>
+    <div class="row small"><span>LPE <b id="lpeV">--</b></span><span>eğim <b id="lpeS">--</b></span><span>ivme <b id="lpeA">--</b></span><span id="lpeState" class="muted"></span></div>
+  </section>
+
+  <section class="card c-ladder">
+    <div class="card-h"><span>CANLI L2 / DEFTER MERDİVENİ (Binance)</span><span class="sub" data-tip="Fiyat düzeyi haritası; bireysel emir değildir. Sağdaki çubuk: seviyenin USD büyüklüğü. 100 bin $ varsayımsal piyasa emri yalnız Binance'ın görünen kademelerinde yürütülür (borsalar arası toplam yürütülebilir değildir).">ⓘ</span></div>
+    <div id="ladder" class="ladder"></div>
+    <div id="ladderFoot" class="small"></div>
+  </section>
+
+  <section class="card c-queue">
+    <div class="card-h"><span>KUYRUK TEPKİSİ (5 / 15 / 30 sn)</span><span class="sub" data-tip="Tükenme: işlemle açıklanan görünür azalış. Yeniden dolum: tükenmeden sonra AYNI mutlak fiyata eklenen (artışı ve tükenmeyi aşamaz). Çekilme VEKİLİ: işlemle açıklanamayan azalış — kesin iptal sayısı değildir. Eşleme: borsa zamanı ±500 ms.">ⓘ L3 yok</span></div>
+    <table id="queue" class="tbl"></table>
+    <div id="queueFoot" class="small muted"></div>
+  </section>
+
+  <section class="card c-venues">
+    <div class="card-h"><span>BORSA KARŞILAŞTIRMASI</span><span class="sub" data-tip="Her venue ayrı tutulur; USDT/USDC kotasyonlu defterler tek likiditeymiş gibi toplanmaz. Sapma: venue orta fiyatının Binance'a uzaklığı (bp). Liderlik/neden-sonuç varsayılmaz.">ⓘ</span></div>
+    <table id="venues" class="tbl"></table>
+  </section>
+
+  <section class="card c-experts">
+    <div class="card-h"><span>BAYES REJİM / UZMAN AĞIRLIKLARI</span><span class="sub" data-tip="önsel_i(t) = Σ_j T[j,i]·sonsal_j(t−1); sonsal ∝ önsel · p_i(r_t)^η. Yalnız olgunlaşan sonuçla güncellenir.">ⓘ</span></div>
+    <div id="experts"></div>
+    <canvas id="expHist"></canvas>
+    <div class="card-h sm"><span>OLAY GÜNLÜĞÜ</span></div>
+    <div id="audit" class="audit"></div>
+  </section>
+
+  <section class="card c-bt">
+    <div class="card-h"><span>BACKTEST / REPLAY — kökeni ve gözetleme kontrolleri</span>
+      <span class="btns"><button id="exportJson">JSON indir</button><button id="exportCsv">CSV indir</button></span></div>
+    <div id="verdict" class="verdict">yükleniyor…</div>
+    <div class="bt-grid">
+      <div><table id="ablation" class="tbl"></table><div id="prov" class="small muted"></div></div>
+      <div><canvas id="reliab"></canvas><div class="small muted">Güvenilirlik eğrisi (test): köşegen = mükemmel kalibrasyon</div></div>
+      <div><table id="paperTbl" class="tbl"></table><div id="paperNote" class="small"></div></div>
+    </div>
+    <div id="controls" class="small"></div>
+  </section>
+</main>
+<div id="tip" class="tip"></div>
+<div id="watermark" class="watermark hidden">SIMULATED ONLY</div>
+<script src="app.js"></script>
+</body>
+</html>

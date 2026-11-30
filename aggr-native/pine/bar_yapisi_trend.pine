@@ -1,0 +1,76 @@
+//@version=5
+// Bar Yapısı Trend — kullanıcının kuralı (replay/bar_trend.mjs, replay/bar_trend_p.mjs ile AYNI hesap).
+//   Yükseliş: kapanış ≥ önceki mumun dibi → trend sürer.
+//   Kapanış < önceki mumun dibi → UYARI: geri alma seviyesi = son N mumun en yüksek tepesi (varsayılan 3).
+//     Kapanış geri alma seviyesinin üstüne çıkarsa → uyarı iptal, yükseliş sürer.
+//     Önce kapanış teyit seviyesinin altına inerse (son M mumun en düşük dibi − tampon × ATR; varsayılan M = 1, tampon 0) → DÜŞÜŞ.
+//   Düşüş bunun aynası. Pürüzsüzleştirme: M ve tampon büyüdükçe dönüş zorlaşır, sahte dönüşler azalır.
+indicator("Bar Yapısı Trend", "BY-Trend", overlay=true, max_labels_count=500)
+
+N       = input.int(3, "Geri alma seviyesi: son kaç mumun tepesi / dibi", minval=1)
+M       = input.int(1, "Dönüş teyidi: son kaç mumun dibi / tepesi kırılmalı", minval=1)
+tampon  = input.float(0.0, "Dönüş tamponu (ATR ×)", step=0.1, minval=0.0)
+gosZem  = input.bool(true, "Zemin rengi (soluk = uyarıda)")
+gosSev  = input.bool(true, "Uyarıdayken geri alma ve teyit seviyelerini çiz")
+gosEt   = input.bool(true, "Dönüş etiketleri")
+renkUp  = input.color(#29E7FF, "Yükseliş rengi")
+renkDn  = input.color(#FF3DA6, "Düşüş rengi")
+
+atr = ta.atr(14)
+hiN = ta.highest(high, N)[1]   // uyarı mumundan önceki N mumun en yüksek tepesi
+loN = ta.lowest(low, N)[1]
+loM = ta.lowest(low, M)        // uyarı mumu dahil son M mumun en düşük dibi
+hiM = ta.highest(high, M)
+
+var int   s     = 0       // +1 yükseliş, −1 düşüş
+var bool  uyari = false
+var float geri  = na      // geri alma seviyesi
+var float teyit = na      // dönüş teyit seviyesi
+oncekiS = s
+
+if s == 0
+    if close > hiN
+        s := 1
+    else if close < loN
+        s := -1
+else if s == 1
+    if uyari
+        if close > geri
+            uyari := false
+        else if close < teyit - tampon * atr
+            s := -1
+            uyari := false
+    else if close < low[1]
+        uyari := true
+        geri  := hiN
+        teyit := loM
+else
+    if uyari
+        if close < geri
+            uyari := false
+        else if close > teyit + tampon * atr
+            s := 1
+            uyari := false
+    else if close > high[1]
+        uyari := true
+        geri  := loN
+        teyit := hiM
+
+donus = s != oncekiS and oncekiS != 0
+yukari = donus and s == 1
+asagi  = donus and s == -1
+
+bgcolor(gosZem and s != 0 ? color.new(s == 1 ? renkUp : renkDn, uyari ? 94 : 85) : na, title="Zemin")
+plot(gosSev and uyari ? geri : na, "Geri alma seviyesi", color=color.new(color.white, 30), style=plot.style_linebr, linewidth=1)
+plot(gosSev and uyari ? teyit : na, "Dönüş teyit seviyesi", color=color.new(s == 1 ? renkDn : renkUp, 20), style=plot.style_linebr, linewidth=1)
+plotshape(gosEt and yukari, "Yükselişe dönüş", shape.triangleup, location.belowbar, renkUp, size=size.tiny)
+plotshape(gosEt and asagi, "Düşüşe dönüş", shape.triangledown, location.abovebar, renkDn, size=size.tiny)
+
+d200 = math.sum(donus ? 1 : 0, 200)
+var table tb = table.new(position.top_right, 1, 2, bgcolor=color.new(#05070D, 15), border_width=1)
+if barstate.islast
+    table.cell(tb, 0, 0, "BY-Trend · son 200 mumda dönüş: " + str.tostring(d200), text_color=color.white, text_size=size.small)
+    table.cell(tb, 0, 1, "Durum: " + (s == 1 ? "YÜKSELİŞ" : s == -1 ? "DÜŞÜŞ" : "-") + (uyari ? " (uyarıda)" : ""), text_color=s == 1 ? renkUp : renkDn, text_size=size.small)
+
+alertcondition(yukari, "BY-Trend yükselişe döndü", "Bar Yapısı Trend: yükselişe dönüş")
+alertcondition(asagi, "BY-Trend düşüşe döndü", "Bar Yapısı Trend: düşüşe dönüş")

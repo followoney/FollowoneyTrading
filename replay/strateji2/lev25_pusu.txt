@@ -1,0 +1,24 @@
+
+== Dönem A 2020-02..2022-12 · coin 104 · pusu sinyali 5068
+  V-a %1 hedef + tasfiye (ASIL)          3535  isabet %76.7  işlem başı -0.0585 USDT  t  -2.02  ort. süre 3.8 sa
+     yalnız sikisma                      1992  isabet %77.9  işlem başı -0.0433 USDT  t  -1.19  ort. süre 4.2 sa
+     yalnız toplama                       236  isabet %79.2  işlem başı -0.0269 USDT  t  -0.84  ort. süre 5.7 sa
+     yalnız dagitim                      2136  isabet %74.0  işlem başı -0.0916 USDT  t  -2.69  ort. süre 3.1 sa
+  V-b %2 hedef + tasfiye                 3363  isabet %66.5  işlem başı -0.0187 USDT  t  -0.48  ort. süre 6.6 sa
+  V-c %1 hedef + %3,4 stop               3540  isabet %75.9  işlem başı -0.0367 USDT  t  -1.40  ort. süre 3.7 sa
+  V-d yeniden giriş (pusu açıkken)      11246  isabet %79.9  işlem başı -0.0189 USDT  t  -1.05  ort. süre 3.8 sa
+  AYNA (aynı saat, ters yön)             3507  isabet %66.5  işlem başı -0.1848 USDT  t  -5.09  ort. süre 2.9 sa
+  TABAN (rastgele saat ve yön)          52572  isabet %77.0  işlem başı -0.0545 USDT  t -16.00  ort. süre 4.5 sa
+
+== Dönem B 2023-01..2026-11 · coin 513 · pusu sinyali 8699
+  V-a %1 hedef + tasfiye (ASIL)          6874  isabet %76.7  işlem başı -0.0589 USDT  t  -3.65  ort. süre 5.9 sa
+     yalnız sikisma                      4752  isabet %78.2  işlem başı -0.0398 USDT  t  -2.07  ort. süre 6.3 sa
+     yalnız toplama                       999  isabet %67.0  işlem başı -0.1800 USDT  t  -6.69  ort. süre 6.0 sa
+     yalnız dagitim                      1636  isabet %80.0  işlem başı -0.0172 USDT  t  -0.71  ort. süre 4.8 sa
+  V-b %2 hedef + tasfiye                 6551  isabet %66.5  işlem başı -0.0202 USDT  t  -0.84  ort. süre 10.4 sa
+  V-c %1 hedef + %3,4 stop               6881  isabet %76.1  işlem başı -0.0353 USDT  t  -2.42  ort. süre 5.8 sa
+  V-d yeniden giriş (pusu açıkken)      20608  isabet %78.8  işlem başı -0.0327 USDT  t  -2.99  ort. süre 5.4 sa
+  AYNA (aynı saat, ters yön)             6711  isabet %68.4  işlem başı -0.1623 USDT  t  -5.82  ort. süre 4.8 sa
+  TABAN (rastgele saat ve yön)         131817  isabet %76.3  işlem başı -0.0633 USDT  t -34.91  ort. süre 5.6 sa
+
+5 dk kontrolü (10 coin, Dönem B): 891 işlem · aynı sonuç 889 · saatlik kötümser isabet %78.3 · 5 dk isabet %78.6

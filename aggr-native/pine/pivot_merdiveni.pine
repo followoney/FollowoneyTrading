@@ -1,0 +1,106 @@
+//@version=5
+// Pivot Merdiveni — bar yapısı trend kuralının pivotlu hâli (replay/pivot_merdiven.mjs ile AYNI hesap).
+//   Basamak: yükselişte son onaylı pivot dip, düşüşte son onaylı pivot tepe (pivot: solundaki ve sağındaki k mumdan kesin uç; k mum sonra onaylanır).
+//   Kapanış basamağın altına (düşüşte üstüne) inerse UYARI: geri alma = o pivottan bu yana en yüksek tepe (en düşük dip),
+//   teyit = son M mumun en düşük dibi (en yüksek tepesi). Geri alma seviyesi kapanışla geçilirse uyarı iptal; önce teyit (± tampon × ATR)
+//   kapanışla kırılırsa trend döner.
+indicator("Pivot Merdiveni", "P-Merdiven", overlay=true)
+
+k       = input.int(3, "Pivot gücü (sol / sağ mum sayısı)", minval=1)
+M       = input.int(1, "Dönüş teyidi: son kaç mumun dibi / tepesi kırılmalı", minval=1)
+tampon  = input.float(0.0, "Dönüş tamponu (ATR ×)", step=0.1, minval=0.0)
+gosZem  = input.bool(true, "Zemin rengi (soluk = uyarıda)")
+gosPiv  = input.bool(true, "Pivotları işaretle")
+gosSev  = input.bool(true, "Uyarıdayken geri alma ve teyit seviyelerini çiz")
+renkUp  = input.color(#29E7FF, "Yükseliş rengi")
+renkDn  = input.color(#FF3DA6, "Düşüş rengi")
+
+atr   = ta.atr(14)
+hiK1  = ta.highest(high, k + 1)
+loK1  = ta.lowest(low, k + 1)
+hiM   = ta.highest(high, M)
+loM   = ta.lowest(low, M)
+
+// --- pivot (k mum önceki mum; iki yanda kesin uç) ---
+isPH = bar_index >= 2 * k
+isPL = bar_index >= 2 * k
+if bar_index >= 2 * k
+    for j = 1 to k
+        if high[k] <= high[k + j] or high[k] <= high[k - j]
+            isPH := false
+        if low[k] >= low[k + j] or low[k] >= low[k - j]
+            isPL := false
+
+var float PH = na
+var float PL = na
+var float dipSonra  = na
+var float tepeSonra = na
+if isPH
+    PH := high[k]
+    dipSonra := loK1
+else
+    dipSonra := math.min(nz(dipSonra, low), low)
+if isPL
+    PL := low[k]
+    tepeSonra := hiK1
+else
+    tepeSonra := math.max(nz(tepeSonra, high), high)
+
+// --- merdiven durumu ---
+var int   s     = 0
+var bool  uyari = false
+var float geri  = na
+var float teyit = na
+oncekiS = s
+
+if s == 0
+    if not na(PH) and close > PH
+        s := 1
+    else if not na(PL) and close < PL
+        s := -1
+else if s == 1
+    if uyari
+        if close > geri
+            uyari := false
+        else if close < teyit - tampon * atr
+            s := -1
+            uyari := false
+    else if not na(PL) and close < PL
+        uyari := true
+        geri  := tepeSonra
+        teyit := loM
+else
+    if uyari
+        if close < geri
+            uyari := false
+        else if close > teyit + tampon * atr
+            s := 1
+            uyari := false
+    else if not na(PH) and close > PH
+        uyari := true
+        geri  := dipSonra
+        teyit := hiM
+
+donus  = s != oncekiS and oncekiS != 0
+yukari = donus and s == 1
+asagi  = donus and s == -1
+basamak = s == 1 ? PL : s == -1 ? PH : na
+
+// --- çizim ---
+bgcolor(gosZem and s != 0 ? color.new(s == 1 ? renkUp : renkDn, uyari ? 94 : 85) : na, title="Zemin")
+plot(basamak, "Basamak (son pivot dip / tepe)", color=s == 1 ? renkUp : renkDn, style=plot.style_stepline, linewidth=2)
+plot(gosSev and uyari ? geri : na, "Geri alma seviyesi", color=color.new(color.white, 30), style=plot.style_linebr)
+plot(gosSev and uyari ? teyit : na, "Dönüş teyit seviyesi", color=color.new(color.orange, 20), style=plot.style_linebr)
+plotshape(gosPiv and isPH, "Pivot tepe", shape.circle, location.abovebar, color.new(renkDn, 30), offset=-k, size=size.tiny)
+plotshape(gosPiv and isPL, "Pivot dip", shape.circle, location.belowbar, color.new(renkUp, 30), offset=-k, size=size.tiny)
+plotshape(yukari, "Yükselişe dönüş", shape.triangleup, location.belowbar, renkUp, size=size.small)
+plotshape(asagi, "Düşüşe dönüş", shape.triangledown, location.abovebar, renkDn, size=size.small)
+
+d200 = math.sum(donus ? 1 : 0, 200)
+var table tb = table.new(position.top_right, 1, 2, bgcolor=color.new(#05070D, 15), border_width=1)
+if barstate.islast
+    table.cell(tb, 0, 0, "Pivot Merdiveni · son 200 mumda dönüş: " + str.tostring(d200), text_color=color.white, text_size=size.small)
+    table.cell(tb, 0, 1, "Durum: " + (s == 1 ? "YÜKSELİŞ" : s == -1 ? "DÜŞÜŞ" : "-") + (uyari ? " (uyarıda)" : ""), text_color=s == 1 ? renkUp : renkDn, text_size=size.small)
+
+alertcondition(yukari, "Pivot Merdiveni yükselişe döndü", "Pivot Merdiveni: yükselişe dönüş")
+alertcondition(asagi, "Pivot Merdiveni düşüşe döndü", "Pivot Merdiveni: düşüşe dönüş")

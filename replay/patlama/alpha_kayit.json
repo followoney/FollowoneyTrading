@@ -1,0 +1,10 @@
+{
+ "tarih": "2026-11-30T15:24 UTC (Alpha zincir üstü verisine bu kuralla bakılmadan önce)",
+ "kural": "K1 Uyanan Alpha (on_kayit_v4, değiştirilmeden): kapanış ≤ 0,25 × 90 günlük zirve VE son 72 saatin ortalama saatlik hacmi ≥ 1,5 × (önceki 30 tam günün günlük hacim medyanı ÷ 24)",
+ "evren": "vadelisi OLMAYAN Binance Alpha coinleri; ≥ 14 günlük; kapanış ≤ 1,25 × 30 günlük dip; 72 saatlik getiri ≤ +%15",
+ "sonuc": "14 günde en yüksek ≥ 2 × kapanış; aynı coinde 7 gün soğuma",
+ "hipotez": "K1 sinyallerinin ×2 oranı ≥ 2,5 × evren tabanı",
+ "not": "Alpha mumlarında alıcı/satıcı ayrımı yok; fonlama yok. Kural vadelilerde bulunduğu için bu topluluk görülmemiştir. Zincir üstü havuzlar sığ olabilir: likidite dilimleri ayrıca raporlanır.",
+ "kod": "f203be29d2d8d69f",
+ "duzeltme": "2026-11-30T16:04 UTC, sınav KOŞTURULMADAN önce: \"vadelisi olmayan\" ilk kodda listingCex alanıyla seçiliyordu; bu alan spot listelemesidir. Vadeli, sembolün USDT-M vadeli listesinde bulunmasıyla belirlenir. Kural, evren, sonuç ve hipotez değişmedi."
+}

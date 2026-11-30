@@ -1,0 +1,30 @@
+ON KAYIT - KITAP PUANI (2026-11-25, H1 ve H2 ACILMADAN yazildi)
+Kaynaklar: Gann (Truth of the Stock Tape 1923), Wyckoff (How I Trade and Invest 1922), Livermore (How to Trade in Stocks 1940), CBOT Market Profile rehberi.
+Taban sinyal K4 (Followoney Al-Sat v30) degismedi. 60 kadar ozellik BTC ETH SOL 2022-11..2026-11 verisinde olculdu; secilen 6 olcut:
+ C1 sikisma : son 5 gunun gerceklesen varyansi / 22 gun < 0.7 (denge -> dengesizlik; Profile, Livermore "dar aralik")
+ C2 ikinci  : son 400 mumda ayni yonde bir tuzak (basarisiz cikis) yasanmis (Gann: yeni zirveye IKINCI gecis daha guvenli)
+ C3 POC     : dunun (UTC) POC'u araligin yon tarafinda, (POC-lo)/(hi-lo) olcegi -1..1'de yonde > 0.2 (Profile: hacim yukarida = guc)
+ C4 geri    : bu ic geri cekilme onceki 3'un ortalamasinin > 1.3 kati
+ C5 mom28   : 28 gunluk getiri ayni yonde (akademik zaman serisi momentumu)
+ C6 Livermore piyasa anahtari (D = 5 ATR) trend sutununda ayni yonde
+Puan = saglanan olcut sayisi. Gelistirme (hepsi 5-120 dk): 0-1 -0.153 · 2 0.001 · 3 0.127 · 4 0.299 · 5-6 0.638 R.
+H2 = BTC ETH (2020-01..2022-11) SOL (2021-01..2022-11). H1 = SUI ARB OP DOT BCH UNI APT FIL 2024-26 + DOGE ADA LINK AVAX LTC NEAR 2022-24.
+Olcut: N1 H2 puan>=3 net R > 0 uc coinde de, hafta kumeli t > 1.64; N2 H2 sirali: puan>=4 > 3 > <=2; N3 H2 5 dk ve 15 dk puan>=3 > 0;
+ N4 H1 puan>=3 net > 0 ve puan<=2'den >= 0.10R iyi. Tek tek olcutler: H2 ve H1'de (var - yok) farki; ikisinde de eksi olan atilir.
+
+SONUC: N1 GECTI (H2 puan>=3 +0.139R hafta-t 2.5; BTC 0.17 ETH 0.18 SOL 0.03). N2 KALDI (puan>=4 0.124 < puan 3 0.137; puan<=2 0.057). N3 GECTI (5 dk 0.109, 15 dk 0.084). N4 KALDI (H1 puan>=3 +0.084 ama fark 0.058).
+Tek tek (var-yok farki H2 / H1): sikisma +0.016 / -0.143 (ATILDI), ikinci +0.051 / +0.027, poc -0.095 / +0.075 (ATILDI), geri +0.056 / +0.024, mom28 +0.207 / +0.103, liv +0.034 / +0.058.
+K4'un kendisi H2'de (BTC ETH SOL 2020-22, 5-120 dk) +0.108R hafta-t 2.2.
+
+EK KAYIT (1 saat A ve B'de KOSULMADAN yazildi): K5 = K4 + mom28 ayni yonde (kapi) + Livermore trend sutunu ayni yonde (kapi). Yildiz: ikinci, geri (1 saatte tek tek rapor).
+Olcut: A (6 coin 2021-26) ve B (5 coin 2017-20; BTC ETH dahil) ayri ayri: K5 net R > 0, hafta-t > 1.64 ve K4'ten iyi.
+SONUC (EK): A K5 +0.175R hafta-t 2.4 (K4 0.166), B K5 +0.234R t 2.2 (K4 0.216) -> GECTI (fark kucuk). ikinci: A 0.196/0.146, B 0.384/0.191. geri: A 0.176/0.160, B 0.264/0.215 (bes kumenin besinde ayni yon).
+
+K5 (kapilar: mom28, Livermore) tum dilimler, BTC ETH SOL 2020-26 (1/2 1R + ic iz, net R, hafta-t): 5 dk 0.064 (1.9) 10 dk 0.105 (2.4) 15 dk 0.184 (3.5) 20 dk 0.164 (2.9) 30 dk 0.284 (4.1) 45 dk 0.325 (3.9) 60 dk 0.254 (3.1) 120 dk 0.404 (3.4) 240 dk 0.356 (2.7). 14 coin: 0.031 0.102 0.124 0.071 0.125 0.099 0.202 0.148 0.151.
+Yildiz (ikinci ya da geri) 5 dk: BTC ETH SOL 0.146 (3.4) yildizsiz -0.016; 14 coin 0.100 / -0.018 -> 15 dk altinda yildiz sart.
+Cikis: Livermore zaman stopu (6-48 mum) her dilimde daha kotu; anormal tepki cikisi daha kotu; 1/2 1R + ana iz BTC ETH SOL'da her dilim ve donemde daha iyi (60 dk 0.513), 14 coin 5-30 dk esit, 60 dk 0.319 > 0.202, A 0.215 > 0.175, B 0.548 > 0.234 -> >= 1 saat 'sabirli', alti 'dengeli'.
+
+SADELESTIRME K6: Livermore kapisi 1500 mumla baslayinca %12-17 farkli (yenileme kaymasi); yerine kendi dilimi itkide (d>0): K6 = kendi itki + 1 saat itki + hicbir katman ters degil + geri < %50 + mom28 aynı yonde.
+BTC ETH SOL 2020-26 (1/2 1R + ic iz): 5 dk 0.087 (2.2) 10 0.138 (2.8) 15 0.175 (3.3) 20 0.183 (3.2) 30 0.296 (4.1) 45 0.315 (3.8) 60 0.252 (3.1) 120 0.366 (3.3) 240 0.371 (2.8). Donemler 20-22/22-24/24-26 hepsi arti (240 dk 24-26 -0.09 haric). 14 coin 0.047..0.190 hepsi arti.
+"ikinci" yildizi: 5 0.168 10 0.295 15 0.289 20 0.154 30 0.341 45 0.317 60 0.306 120 0.458 240 0.663.
+5 dk yildiz (ikinci ya da geri): 0.160 (3.1), yildizsiz -0.002; 14 coin 0.128 / -0.036 -> 10 dk altinda yildiz sart.

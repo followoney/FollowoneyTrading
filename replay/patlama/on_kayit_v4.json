@@ -1,0 +1,21 @@
+{
+ "surum": 4,
+ "ad": "Kombinasyon tarayıcıları (dipte uyanan Alpha)",
+ "tarih": "2026-11-30T15:21 UTC (sınav dönemine bu kurallarla bakılmadan önce)",
+ "evren": "Dipte bekleyen saat (on_kayit_v3 ile aynı): kontrat ≥ 14 günlük, kapanış 30 günlük dibin ≤ %25 üstü, 72 saatte ≤ +%15.",
+ "kurallar": {
+  "K1": "Uyanan Alpha: Alpha VE kapanış ≤ 0,25 × 90 günlük zirve VE son 72 saatin ortalama saatlik hacmi ≥ 1,5 × (önceki 30 tam günün günlük hacim medyanı ÷ 24)",
+  "K2": "Çöküşe para girişi: Alpha VE 30 günlük getiri ≤ −%30 VE aynı hacim şartı (≥ 1,5 kat)",
+  "K3": "Derin Alpha uyanışı: Alpha VE kapanış ≤ 0,25 × 90 günlük zirve VE son 72 saatin oynaklığı ≥ son 720 saatin oynaklığı"
+ },
+ "soguma": "kural başına aynı kontratta 7 gün",
+ "kod": {
+  "kombo_sinav.mjs": "e56f77f71013886e",
+  "dipten_oz.mjs": "e22f46cdd5620ef8"
+ },
+ "kaynak": "kombinasyon.mjs: 194 koşulun ikili/üçlüleri öğrenmede (≤ 2025) arandı; doğrulamada (2026-01 → 05) ayakta kalan \"Alpha + derin düşüş + uyanış\" ailesi seçildi. Öğrenmede iyi görünen sıkışma kombinasyonları doğrulamada çöktü (ezber).",
+ "hipotezler": {
+  "H1_tespit": "K1, K2, K3 her biri: 14 günde ×2 ≥ %6 VE ≥ 2,5 × sınav tabanı. Doğrulamada %9,8 / %9,0 / %11,6.",
+  "H2_kar": "K2: E işlemi (+%100 / −%30 / 14 gün, maliyet %0,3) ortalaması > 0 VE haftaya öbekli t ≥ 2. Doğrulamada +%4,8, t 1,45."
+ }
+}

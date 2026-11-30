@@ -1,0 +1,13 @@
+# Büyük ve yeniden üretilebilir veriler: yalnız bilgisayarda (D:\Followoney) durur, GitHub'a gitmez.
+/data/
+/veri/*
+!/veri/defterler/
+# Yeniden üretilen büyük araştırma çıktısı (14 MB)
+/replay/oruntu/karne.json
+/arastirma/oruntu/karne.json
+node_modules/
+__pycache__/
+*.pyc
+.env
+*.log
+.claude/settings.local.json

@@ -1,0 +1,5 @@
+ÖN KAYIT · Al-Sat K7 · 2026-11-25 (15 dakikalık Binance verisine bakılmadan yazıldı)
+K7 = K6 + AL sinyalinde sinyal mumunun net piyasa alıcısı (2·alıcı − hacim)/hacim ≥ %5. SAT aynı kalır (akış şartı SAT'ta 3 grupta fark etmedi).
+1 saatte üç grupta görüldü: AL K6 → akışlı AL: −0,08→+0,02 (gel), +0,16→+0,35 (b), +0,24→+0,55 (2020–22).
+Sınav: 15 dakika, 15 büyük coin, 2021-06 .. 2026-11, FyAlSat sn=900 (1s ve 4s tabandan), motorun kendi 10 bp maliyeti.
+ÖLÇÜT: GEÇTİ = akışlı AL ort. R > akışsız AL ort. R VE K7 toplam ort. R > K6 toplam ort. R VE K7 ort. R > 0. Aksi hâlde K7 kurala konmaz (yalnız bilgi olarak gösterilir).

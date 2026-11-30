@@ -1,0 +1,321 @@
+//@version=6
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+//  Zigzagson Pro
+//  Kaynak fikir : uufuk — Matriks "Zigzagson" (Zig + yüzde onayı, 2016).
+//  Yeni motor   : yönlü değişim. Fiyat son uçtan "eşik" kadar dönünce dönüş KAPANIŞTA onaylanır, bir daha silinmez.
+//                 Her bacakta tek sinyal vardır (özgün formül aynı bacakta tekrar tekrar sinyal veriyordu).
+//  Karne        : her bacağın getirisi, onay kapanışından bir sonraki onay kapanışına ölçülür. Fiyat şansa yürüyorsa
+//                 ortalaması sıfırdır; panel ölçümü bu sıfırla karşılaştırır.
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+indicator("Zigzagson Pro", "Zigzagson Pro", overlay = true, max_lines_count = 500, max_labels_count = 300, max_bars_back = 500)
+
+// ─────────────────────────────── 1. AYARLAR ───────────────────────────────
+enum Esik
+    atr   = "ATR katı (oynaklığa uyar)"
+    yuzde = "Yüzde (özgün)"
+enum PanelTur
+    kapali = "Kapalı"
+    ozet   = "Özet"
+    tam    = "Ayrıntılı"
+
+const string G1 = "① Motor"
+const string G2 = "② Görünüm"
+const string G3 = "③ Panel ve üst zaman dilimi"
+const string G4 = "④ Alarm"
+
+Esik  esikI  = input.enum(Esik.atr, "Dönüş eşiği", group = G1, tooltip = """ATR katı: eşik piyasanın oynaklığıyla büyür küçülür, her sembol ve zaman diliminde aynı anlamı taşır.
+Yüzde: uufuk'un özgün formülündeki sabit yüzde.""")
+bool  atrMi  = esikI == Esik.atr
+float anaKI  = input.float(8, "Ana ölçek", minval = 1, maxval = 40, step = 0.5, inline = "k", group = G1, active = atrMi)
+float kucKI  = input.float(3, "", minval = 0.5, maxval = 20, step = 0.5, inline = "k", group = G1, active = atrMi, tooltip = "Ana ve küçük ölçeğin eşiği, ATR(100) katı olarak.")
+float anaPI  = input.float(2.0, "Ana yüzde", minval = 0.05, maxval = 80, step = 0.1, inline = "p", group = G1, active = not atrMi)
+float kucPI  = input.float(0.5, "", minval = 0.05, maxval = 40, step = 0.1, inline = "p", group = G1, active = not atrMi, tooltip = "Ana ve küçük ölçeğin eşiği, yüzde olarak. Özgün formülün varsayılanı 0,5.")
+bool  tekI   = input.bool(false, "Bacak içi tekrar sinyalleri (özgün davranış)", group = G1, tooltip = "Özgün formül, fiyat eşiğin altına sarkıp yeniden geçtiğinde aynı yönde bir daha sinyal verir. Yalnız karşılaştırma için.")
+float malI   = input.float(10, "İşlem maliyeti (baz puan, gidiş-dönüş)", minval = 0, maxval = 200, step = 1, group = G1, tooltip = "Karneden düşülür. 10 baz puan = %0,10.")
+
+color cYuk   = input.color(#22b8a7, "Yükselen / düşen / nötr", inline = "r", group = G2)
+color cAsg   = input.color(#f0616d, "", inline = "r", group = G2)
+color cNot   = input.color(#8a94a6, "", inline = "r", group = G2)
+bool  kucukI = input.bool(true, "Küçük ölçeği çiz", group = G2)
+bool  yapiI  = input.bool(true, "Tepe/dip yapısı (YT, DT, YD, DD)", group = G2, tooltip = "YT: yükselen tepe, DT: düşen tepe, YD: yükselen dip, DD: düşen dip.")
+bool  onayI  = input.bool(true, "Onay işaretleri", group = G2, tooltip = "İşaret tepenin değil, onayın olduğu barda durur. Ne kadar geç onaylandığı ipucunda yazar.")
+bool  donusI = input.bool(true, "Dönüş seviyesi", group = G2, tooltip = "Fiyat bu seviyenin öbür yanında kapanırsa bacak döner.")
+int   bacakI = input.int(40, "Gösterilecek ana bacak", minval = 2, maxval = 120, group = G2)
+
+PanelTur panelI = input.enum(PanelTur.tam, "Panel", group = G3)
+string yerI  = input.string("Sağ üst", "Konum", options = ["Sağ üst", "Sağ alt", "Sol üst", "Sol alt"], group = G3)
+string htfI  = input.timeframe("", "Üst zaman dilimi", group = G3, tooltip = "Boş = otomatik. Yalnız kapanmış üst bardan okunur.")
+
+bool  alAnaI = input.bool(true, "Ana dönüş", group = G4)
+bool  alKucI = input.bool(false, "Küçük dönüş", group = G4)
+
+// ─────────────────────────────── 2. MOTOR ───────────────────────────────
+//@type Tek ölçeğin durumu. Yalnız kapanmış barlarda güncellenir.
+type Olcek
+    float kat
+    float yuzde
+    int   yon = 0
+    float tepe = na
+    int   tepeBar = 0
+    float dip = na
+    int   dipBar = 0
+    float esik = na
+    float onayF = na
+    int   onayBar = 0
+    float onayE = na
+    float sonT = na
+    float sonD = na
+    int   pBar = 0
+    float pFiy = na
+    int   n = 0
+    float top = 0.0
+    float top2 = 0.0
+    array<float> boylar
+
+f_atrYuzde() =>
+    float tr = math.max(high, nz(close[1], close)) - math.min(low, nz(close[1], close))
+    ta.rma(tr / close, 100)
+
+float atrY = f_atrYuzde()
+
+//@function Ölçeğin o bardaki eşiği (log uzayında).
+method esikHesap(Olcek z, float a) =>
+    math.min(math.max(atrMi ? z.kat * nz(a, 0.01) : math.log(1 + z.yuzde / 100), 0.0001), 0.6)
+
+//@returns [olay (0, +1, −1), uç barı, uç fiyatı, önceki uç barı, önceki uç fiyatı, yapı yazısı]
+method guncelle(Olcek z, float a) =>
+    int    olay = 0
+    int    uBar = 0
+    float  uFiy = na
+    int    oBar = z.pBar
+    float  oFiy = z.pFiy
+    string yapi = ""
+    float  e = z.esikHesap(a)
+    if na(z.tepe)
+        z.tepe := close
+        z.dip := close
+        z.tepeBar := bar_index
+        z.dipBar := bar_index
+    if z.yon >= 0 and close > z.tepe
+        z.tepe := close
+        z.tepeBar := bar_index
+    if z.yon <= 0 and close < z.dip
+        z.dip := close
+        z.dipBar := bar_index
+    bool asg = z.yon >= 0 and close <= z.tepe * math.exp(-e)
+    bool yuk = z.yon <= 0 and close >= z.dip * math.exp(e)
+    if asg or yuk
+        int yeni = yuk ? 1 : -1
+        // biten bacağın karnesi
+        if z.yon != 0 and not na(z.onayF)
+            float r = (math.log(close / z.onayF) * z.yon - malI / 10000) / z.onayE
+            z.n += 1
+            z.top += r
+            z.top2 += r * r
+            z.boylar.push(math.abs(math.log((z.yon > 0 ? z.tepe : z.dip) / z.onayF)) / z.onayE)
+            if z.boylar.size() > 400
+                z.boylar.shift()
+        if yeni < 0
+            uBar := z.tepeBar
+            uFiy := z.tepe
+            yapi := na(z.sonT) ? "" : z.tepe > z.sonT ? "YT" : "DT"
+            z.sonT := z.tepe
+            z.dip := close
+            z.dipBar := bar_index
+        else
+            uBar := z.dipBar
+            uFiy := z.dip
+            yapi := na(z.sonD) ? "" : z.dip > z.sonD ? "YD" : "DD"
+            z.sonD := z.dip
+            z.tepe := close
+            z.tepeBar := bar_index
+        z.yon := yeni
+        z.onayF := close
+        z.onayBar := bar_index
+        z.onayE := e
+        z.pBar := uBar
+        z.pFiy := uFiy
+        olay := yeni
+    z.esik := e
+    [olay, uBar, uFiy, oBar, oFiy, yapi]
+
+method donus(Olcek z) => z.yon > 0 ? z.tepe * math.exp(-z.esik) : z.yon < 0 ? z.dip * math.exp(z.esik) : na
+method uc(Olcek z) => z.yon > 0 ? z.tepe : z.yon < 0 ? z.dip : na
+method ucBar(Olcek z) => z.yon > 0 ? z.tepeBar : z.dipBar
+method renk(Olcek z) => z.yon > 0 ? cYuk : z.yon < 0 ? cAsg : cNot
+
+//@function Üst zaman dilimi için yalın sürüm: yön döndürür.
+f_yon(float kat, float yuzde) =>
+    var int yon = 0
+    var float tepe = close
+    var float dip = close
+    float a = f_atrYuzde()
+    float e = math.min(math.max(atrMi ? kat * nz(a, 0.01) : math.log(1 + yuzde / 100), 0.0001), 0.6)
+    if yon >= 0
+        tepe := math.max(tepe, close)
+    if yon <= 0
+        dip := math.min(dip, close)
+    if yon >= 0 and close <= tepe * math.exp(-e)
+        yon := -1
+        dip := close
+    else if yon <= 0 and close >= dip * math.exp(e)
+        yon := 1
+        tepe := close
+    yon
+
+f_yonOnceki(float kat, float yuzde) =>
+    int y = f_yon(kat, yuzde)
+    y[1]
+
+var Olcek ana = Olcek.new(anaKI, anaPI, boylar = array.new<float>())
+var Olcek kuc = Olcek.new(kucKI, kucPI, boylar = array.new<float>())
+var array<line> anaC = array.new<line>()
+var array<line> kucC = array.new<line>()
+var array<label> yaziC = array.new<label>()
+
+int  oAna = 0
+int  oKuc = 0
+bool tekrar = false
+float oncekiPc = na
+
+f_ekle(array<line> a, line l, int sinir) =>
+    a.push(l)
+    while a.size() > sinir
+        line e = a.shift()
+        e.delete()
+
+f_yazi(int b, float f, string t, color r, bool ustte, string ipucu, int boy) =>
+    yaziC.push(label.new(b, f, t, style = ustte ? label.style_label_down : label.style_label_up, color = color.new(r, 100), textcolor = r, size = boy, tooltip = ipucu))
+    while yaziC.size() > 3 * bacakI
+        label e = yaziC.shift()
+        e.delete()
+
+if barstate.isconfirmed
+    [o1, b1, f1, ob1, of1, y1] = ana.guncelle(atrY)
+    [o2, b2, f2, ob2, of2, y2] = kuc.guncelle(atrY)
+    oAna := o1
+    oKuc := o2
+    if o1 != 0
+        if not na(of1)
+            f_ekle(anaC, line.new(ob1, of1, b1, f1, color = o1 < 0 ? cYuk : cAsg, width = 2), bacakI)
+        if yapiI and y1 != ""
+            f_yazi(b1, f1, y1, color.new(chart.fg_color, 25), o1 < 0, "Ana ölçek ucu: " + str.tostring(f1, format.mintick) + "\nOnay: " + str.tostring(bar_index - b1) + " bar sonra", 10)
+        if onayI
+            f_yazi(bar_index, o1 > 0 ? low : high, o1 > 0 ? "▲" : "▼", o1 > 0 ? cYuk : cAsg, o1 < 0, "Dönüş onaylandı (kapanışta).\nUç " + str.tostring(bar_index - b1) + " bar önce: " + str.tostring(f1, format.mintick) + "\nEşik: %" + str.tostring(100 * (math.exp(ana.onayE) - 1), "#.##"), 12)
+    if o2 != 0 and kucukI
+        if not na(of2)
+            f_ekle(kucC, line.new(ob2, of2, b2, f2, color = color.new(cNot, 45), width = 1, style = line.style_dotted), bacakI * 3)
+    // özgün davranış: onaylı uçtan ölçülen pc eşiği yeniden geçerse
+    if tekI and o1 == 0 and ana.yon != 0 and not na(ana.pFiy)
+        float pc  = math.log(close / ana.pFiy) * ana.yon
+        float pc1 = math.log(close[1] / ana.pFiy) * ana.yon
+        if pc >= ana.onayE and pc1 < ana.onayE and bar_index > ana.onayBar
+            tekrar := true
+            f_yazi(bar_index, ana.yon > 0 ? low : high, "·", ana.renk(), ana.yon < 0, "Özgün formülün bacak içi tekrar sinyali", 16)
+
+// ─────────────────────────────── 3. ÜST ZAMAN DİLİMİ ───────────────────────────────
+int sn = timeframe.in_seconds()
+string htfOto = sn < 900 ? "60" : sn < 14400 ? "240" : sn < 86400 ? "D" : sn < 604800 ? "W" : "M"
+string htf = htfI == "" ? htfOto : htfI
+bool htfVar = timeframe.in_seconds(htf) > sn
+bool gunVar = sn < 86400
+int yonH = request.security(syminfo.tickerid, htfVar ? htf : timeframe.period, f_yonOnceki(anaKI, anaPI), lookahead = barmerge.lookahead_on)
+int yonG = request.security(syminfo.tickerid, gunVar ? "D" : timeframe.period, f_yonOnceki(anaKI, anaPI), lookahead = barmerge.lookahead_on)
+
+// ─────────────────────────────── 4. CANLI BACAK ───────────────────────────────
+var line c1 = na
+var line c2 = na
+var line cD = na
+var label lD = na
+if barstate.islast
+    line.delete(c1)
+    line.delete(c2)
+    line.delete(cD)
+    label.delete(lD)
+    if ana.yon != 0 and not na(ana.pFiy)
+        c1 := line.new(ana.pBar, ana.pFiy, ana.ucBar(), ana.uc(), color = ana.renk(), width = 2, style = line.style_dashed)
+        if ana.ucBar() < bar_index
+            c2 := line.new(ana.ucBar(), ana.uc(), bar_index, close, color = color.new(cNot, 30), width = 1, style = line.style_dotted)
+        if donusI
+            cD := line.new(ana.onayBar, ana.donus(), bar_index + 15, ana.donus(), color = color.new(ana.renk(), 35), width = 1, style = line.style_dashed)
+            lD := label.new(bar_index + 15, ana.donus(), "dönüş " + str.tostring(ana.donus(), format.mintick), style = label.style_label_left, color = color.new(ana.renk(), 82), textcolor = chart.fg_color, size = 10, tooltip = "Kapanış bu seviyenin " + (ana.yon > 0 ? "altında" : "üstünde") + " olursa ana bacak döner.")
+
+// ─────────────────────────────── 5. PANEL ───────────────────────────────
+string yer = yerI == "Sağ üst" ? position.top_right : yerI == "Sağ alt" ? position.bottom_right : yerI == "Sol üst" ? position.top_left : position.bottom_left
+var table pn = table.new(yer, 2, 11, bgcolor = color.new(chart.bg_color, 10), frame_color = color.new(chart.fg_color, 80), frame_width = 1)
+
+f_satir(int s, string sol, string sag, color renk, string ipucu) =>
+    pn.cell(0, s, sol, text_color = color.new(chart.fg_color, 35), text_halign = text.align_left, text_size = 10, tooltip = ipucu)
+    pn.cell(1, s, sag, text_color = renk, text_halign = text.align_right, text_size = 10, tooltip = ipucu)
+
+f_zd(string t) =>
+    int z = timeframe.in_seconds(t)
+    z < 3600 ? str.tostring(z / 60, "#") + " dk" : z < 86400 ? str.tostring(z / 3600, "#") + " saat" : z < 604800 ? "günlük" : z < 2419200 ? "haftalık" : "aylık"
+f_yonYazi(int y) => y > 0 ? "▲ yukarı" : y < 0 ? "▼ aşağı" : "◆ belirsiz"
+f_yonRenk(int y) => y > 0 ? cYuk : y < 0 ? cAsg : cNot
+
+//@function Ortalama bacak getirisi, %95 aralığı ve hüküm.
+f_karne(Olcek z) =>
+    string s = "veri az (" + str.tostring(z.n) + " bacak)"
+    color  c = cNot
+    if z.n >= 20
+        float m  = z.top / z.n
+        float sd = math.sqrt(math.max(z.top2 / z.n - m * m, 0))
+        float h  = 1.96 * sd / math.sqrt(z.n)
+        s := str.tostring(m, "+0.00;-0.00") + " ±" + str.tostring(h, "0.00") + " (" + str.tostring(z.n) + ") " + (m - h > 0 ? "trend taşıyor" : m + h < 0 ? "trend taşımıyor" : "şanstan farksız")
+        c := m - h > 0 ? cYuk : m + h < 0 ? cAsg : cNot
+    [s, c]
+
+f_yuzdelik(array<float> a, float x) =>
+    int k = 0
+    for v in a
+        if v <= x
+            k += 1
+    a.size() > 0 ? 100.0 * k / a.size() : na
+
+if barstate.islast and panelI != PanelTur.kapali
+    table.clear(pn, 0, 0, 1, 10)
+    pn.cell(0, 0, "Zigzagson Pro", text_color = chart.fg_color, text_halign = text.align_left, text_size = 11, text_formatting = text.format_bold)
+    pn.cell(1, 0, f_yonYazi(ana.yon), text_color = ana.renk(), text_halign = text.align_right, text_size = 11, text_formatting = text.format_bold)
+    int s = 1
+    if ana.yon != 0
+        f_satir(s, "Dönüş seviyesi", str.tostring(ana.donus(), format.mintick) + " · %" + str.tostring(100 * (ana.donus() / close - 1), "+0.00;-0.00"), chart.fg_color, "Bu seviyenin öbür yanında kapanış bacağı döndürür.")
+        s += 1
+        f_satir(s, "Eşik", "%" + str.tostring(100 * (math.exp(ana.esik) - 1), "#.##"), chart.fg_color, "Dönüş için gereken hareket")
+        s += 1
+        float boy = math.abs(math.log(ana.uc() / ana.onayF)) / ana.onayE
+        float yz  = f_yuzdelik(ana.boylar, boy)
+        f_satir(s, "Bacak boyu", str.tostring(boy, "0.0") + " eşik" + (na(yz) or ana.boylar.size() < 10 ? "" : " · geçmişin %" + str.tostring(yz, "#") + "'inden uzun"), chart.fg_color, "Onaydan sonra kat edilen yol, eşik cinsinden. Şansa yürüyen fiyatta 1 eşikten uzun olma payı %37, 2 eşikten uzun olma payı %14'tür.")
+        s += 1
+    f_satir(s, "Küçük ölçek", f_yonYazi(kuc.yon), f_yonRenk(kuc.yon), "Ana bacağın içindeki kısa salınım")
+    s += 1
+    if htfVar and not (gunVar and (htf == "D" or htf == "1D"))
+        f_satir(s, "Yön: " + f_zd(htf), f_yonYazi(yonH), f_yonRenk(yonH), "Kapanmış üst bardan okunur.")
+        s += 1
+    if gunVar
+        f_satir(s, "Yön: günlük", f_yonYazi(yonG), f_yonRenk(yonG), "Kapanmış günlük bardan okunur.")
+        s += 1
+    if panelI == PanelTur.tam
+        [s1, r1] = f_karne(ana)
+        [s2, r2] = f_karne(kuc)
+        f_satir(s, "Karne: ana", s1, r1, "Bacak başına ortalama getiri, eşik cinsinden, maliyet düşülmüş. Şansa yürüyen fiyatta maliyet hariç 0 olur.")
+        s += 1
+        f_satir(s, "Karne: küçük", s2, r2, "Bacak başına ortalama getiri, eşik cinsinden, maliyet düşülmüş.")
+        s += 1
+
+// ─────────────────────────────── 6. VERİ PENCERESİ, TARAYICI, ALARM ───────────────────────────────
+plot(ana.yon, "Ana yön", display = display.data_window)
+plot(kuc.yon, "Küçük yön", display = display.data_window)
+plot(ana.donus(), "Dönüş seviyesi", display = display.data_window)
+plot(oAna, "Ana dönüş olayı", display = display.data_window)
+
+f_json(string olay) => "{\"gosterge\":\"Zigzagson Pro\",\"olay\":\"" + olay + "\",\"sembol\":\"" + syminfo.tickerid + "\",\"zd\":\"" + timeframe.period + "\",\"fiyat\":" + str.tostring(close) + "}"
+if oAna != 0 and alAnaI
+    alert(f_json(oAna > 0 ? "ana_yukari" : "ana_asagi"), alert.freq_once_per_bar_close)
+if oKuc != 0 and alKucI
+    alert(f_json(oKuc > 0 ? "kucuk_yukari" : "kucuk_asagi"), alert.freq_once_per_bar_close)
+alertcondition(oAna > 0, "Ana dönüş yukarı", "Zigzagson Pro: {{ticker}} {{interval}} yukarı dönüş onaylandı, fiyat {{close}}")
+alertcondition(oAna < 0, "Ana dönüş aşağı", "Zigzagson Pro: {{ticker}} {{interval}} aşağı dönüş onaylandı, fiyat {{close}}")
+alertcondition(oKuc > 0, "Küçük dönüş yukarı", "Zigzagson Pro: {{ticker}} {{interval}} küçük ölçek yukarı, fiyat {{close}}")
+alertcondition(oKuc < 0, "Küçük dönüş aşağı", "Zigzagson Pro: {{ticker}} {{interval}} küçük ölçek aşağı, fiyat {{close}}")
+alertcondition(tekrar, "Bacak içi tekrar (özgün)", "Zigzagson Pro: {{ticker}} {{interval}} bacak içi tekrar sinyali, fiyat {{close}}")

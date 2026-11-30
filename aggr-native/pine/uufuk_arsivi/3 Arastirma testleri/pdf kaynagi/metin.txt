@@ -1,0 +1,322 @@
+@@BOLUM oku Önce bunu oku
+
+Bu dosya üç şeyi bir araya getirir: hisse.net üyesi uufuk'un Matriks formülleri, o fikirlerden yazdığımız TradingView göstergeleri ve bu göstergelerin gerçek veride aldığı notlar.
+
+## Beş cümlede sonuç
+
+1. **uufuk'tan 1.451 mesaj, 539 formül kaydı kurtarıldı.** Kapalı sanılan eski Matriks başlığının tamamı web arşivinde duruyordu. Formüllerin hepsi Ek A'da.
+2. **Dört gösterge Pine v6 ile yazıldı:** OtoTrend Pro, Zigzagson Pro, WaveTrend Pro, Yapı Pro. Dördü de TradingView derleyicisinden hatasız geçti.
+3. **İşe yarayan şey yön bilgisi.** Fiyatın hangi yapıda olduğunu söyleyen motorlar, hiç görmedikleri veride sınavı geçti.
+4. **Tek mumluk sinyallerin çoğu yazı-tura.** OB, uyumsuzluk ve aşırı bölge kesişimi tek başına para kazandırmıyor. Süpürme sonrası ters işlem ve kanal sınırında ters işlem ise kaybettiriyor.
+5. **Hiçbiri kâr garantisi değil.** Yapı yönü 2025 ve 2026'da da kaybetti; yalnız al-tut'tan daha az kaybetti.
+
+## Klasörde ne var?
+
+| Yer | İçinde |
+|---|---|
+| `uufuk_arsivi_ve_arastirma.pdf` | Bu dosya |
+| `1 Pine kodlari` | Dört yeni gösterge. TradingView'de Pine Editor'e yapıştırılır |
+| `1 Pine kodlari\Onceki calismalar` | Senin mum kurallarından yazdığımız sekiz eski Pine kodu |
+| `2 Uufuk formulleri` | Aranabilir formül dizini (çift tıkla, tarayıcıda açılır, kopyala düğmesi var) |
+| `3 Arastirma testleri` | Ölçüm betikleri, önceden yazılmış sınav kuralı ve fiyat verileri |
+
+## Bir formülü nasıl istersin?
+
+Ek A'daki her kaydın bir **numarası** var; aynı numara aranabilir dizinde de yazıyor. "237 numarayı Pine'a çevir" demen yeterli.
+
+> **D diski uyarısı.** Bu klasörün bulunduğu D diski (Toshiba) arızalanıyor: ölçümde 2.016 bekleyen, 1.258 kurtarılamayan bozuk bölüm vardı. Kodların, dizinin, testlerin ve bu PDF'in ikinci kopyası C diskinde: `Desktop\Trading\LIE_V4\aggr-native\pine`.
+
+@@BOLUM iz uufuk'un bıraktığı iz
+
+## Nerede yazdı?
+
+| Yer | Dönem | Mesaj | Bugünkü durum |
+|---|---|---|---|
+| [Eski Matriks Formülleri](https://web.archive.org/web/20190225/http://www.hisse.net:80/forum/archive/index.php/t-28162-p-25.html) | 11/2013 – 02/2017 | 942 | Canlıda kapalı, web arşivinde tam |
+| [Yeni Matriks Formülleri](https://www.hisse.net/topluluk/threads/460-matriks-formulleri) (konuyu açan) | 02/2017 – 08/2019 | 359 | Canlı |
+| [MTF ve Koklatılan İndikatörler](https://www.hisse.net/topluluk/threads/3316-multi-time-frame-ve-koklatilan-indiktorler) (konuyu açan) | 03/2017 – 02/2019 | 64 | Canlı |
+| [MetaStock'la ilgili her şey](https://www.hisse.net/topluluk/threads/505-metastock-la-ilgili-hersey) | 02/2017 – 09/2019 | 86 | Canlı |
+| [Mekanik sistemler için tepe-dip](https://web.archive.org/web/20150402005419/http://www.hisse.net/forum/showthread.php?t=126013) | 04/2014 | yaklaşık 8 | Web arşivi |
+
+Eski foruma üyeliği Şubat 2009, bulunan en yeni mesajı 19.09.2019. Dizindeki 539 kayıt ilk dört başlıktan geliyor.
+
+@@GRAFIK arsiv Formül kayıtlarının yıllara ve konulara dağılımı. Konu etiketlerini program verdi, yanılabilir.
+
+## Nasıl çalışırdı?
+
+- **Eksik fonksiyonu kendisi yazardı.** MetaStock'ta olup Matriks'te olmayan `peak`, `trough`, `mod`, `alert` gibi fonksiyonları eldeki parçalarla kurmuş.
+- **Geleceği görmeyi reddederdi.** Üst zaman diliminde yalnız kapanmış barı kullanır; bir bar gecikmeyi bilerek öder.
+- **Çeviri yapardı.** Amibroker, MT4, TradingView ve ThinkOrSwim formüllerini Matriks'e uyarlamış, kaynağını çoğu zaman yazmış.
+- **Öğretirdi.** Formülü bazen resmin üstüne yazmış, bazen yarım bırakıp "ev ödevi" vermiş.
+- **Al-sat tavsiyesi vermezdi.** Para yönetimini sistemin önüne koyardı.
+- **En güçlü olduğu yerler:** repaint yapmayan çoklu zaman dilimi (MTF), kendinden önceki değere bakan (`PREV`) formüller, MOST ve ZigZag türevleri, otomatik kanal ve Fibonacci, sistemin kendi getirisini formülün içine alan Overal.
+
+@@BOLUM fikir Temel fikirleri ve bize öğrettikleri
+
+Aşağıdaki sekiz fikir, 539 kaydın altında yatan omurgadır. Her birinin yanında bugün nasıl kullandığımız yazıyor.
+
+| uufuk'un fikri | Günlük hayattan benzetme | Bizdeki karşılığı |
+|---|---|---|
+| **Kapanmamış üst bara bakma** | Maç bitmeden skoru yazma | Bütün göstergelerde üst zaman dilimi yalnız kapanmış bardan okunur |
+| **Tepeyi yüzde dönüşle onayla** (Zigzagson) | Dağın zirvesini, epey indikten sonra kabul et | Zigzagson Pro ve Yapı Pro'nun motoru |
+| **Kanalı son barlardan ayır** (OtoTrend'deki `n`) | Sınavı, çalışmadığın sorularla yap | OtoTrend Pro kanalı kilitler, sonrasını gerçek sınav sayar |
+| **Sistem kendi getirisini bilsin** (Overal) | Arabanın kendi yakıtını ölçmesi | Panellerdeki "karne" satırları; tam çevirisi sırada |
+| **Renko yüzdeyle ve kademeye yuvarlı** (AĞAÇORMAN) | Merdiveni gerçek basamaklarla çiz | Sırada |
+| **Takip eden stop** (MOST, Zmost, SuperTrend, OTT) | Tasmayı yalnız ileri çek, geri salma | Zigzagson Pro'daki "dönüş" seviyesi; karşılaştırması sırada |
+| **Göstergeyi fiyatın üstüne taşı** (MACD fiyat üstünde) | "Hangi fiyatta döner?" sorusunun cevabı | Yapı Pro'daki BOS ve CHoCH seviyeleri aynı soruyu cevaplar |
+| **Hazır formüle güvenme, aç içini** | Motorun kapağını aç | LuxAlgo incelemesi bu yöntemle yapıldı |
+
+## Matriks'ten çevirirken unutulmaması gereken kural
+
+`Cross()` doğruyken **1**, karşılaştırmalar (`>`, `<`, `=`) doğruyken **−1** üretir. Formüllerde görülen `*-y1`, `Cross(-0.5,koşul)` ve `sum(...)=-3` kalıplarının sebebi budur. Çeviride ilk düzeltilecek şey işarettir.
+
+@@BOLUM secme Seçme formüller
+
+**İşaretler:** ✔ bu çalışmada yapay veride hesap olarak birebir tuttu · [resim] formül resimden okundu · Ö = uufuk'un kendisine ait olduğunu söylediği · U = başka platformdan uyarladığı. Hiçbir formül Matriks'te çalıştırılmadı; kârlılık iddiası yoktur.
+
+@@RAPOR
+
+@@BOLUM pine Yazdığımız Pine göstergeleri
+
+Dördü de Pine Script v6 ile sıfırdan yazıldı, durum yalnız **bar kapanışında** değişir, alarmları JSON verir ve panelinde kendi karnesini tutar. Kodlar `1 Pine kodlari` klasöründedir.
+
+| Gösterge | Satır | Derleyici | Yeniden çizim sınavı | Senin grafiğinde |
+|---|---|---|---|---|
+| OtoTrend Pro | 606 | Hatasız | Geçti | İlk sürüm LITUSDT.P'de görüldü; düzeltilmiş hâli denenmedi |
+| Zigzagson Pro | 321 | Hatasız | – | Denenmedi |
+| WaveTrend Pro | 314 | Hatasız | – | Denenmedi |
+| Yapı Pro | 712 | Hatasız | Geçti | Denenmedi |
+
+"Yeniden çizim sınavı": veri yarıda kesilip yeniden çalıştırılır, geçmişteki işaretler değişmiyorsa geçer. Tire, bu sınavın o gösterge için ayrıca koşulmadığını gösterir.
+
+## OtoTrend Pro: kanalı bulan ve kilitleyen
+
+**Özgün fikir.** Lineer regresyon kanalı; son `n` bar hesaba katılmaz (26.06.2016).
+
+**Özgün formüldeki kusurlar.**
+
+- Üst ve alt sınır `n × eğim` kadar kayıyor. Satır satır hesaplanınca fark birebir çıktı.
+- Boy hep 144 bar. BTC 1 saatlikte bu kanalların %58'inde R² 0,5'in altındaydı; yani kanal değildi.
+- Her barda yeniden çiziliyor.
+
+**Ne yaptık?**
+
+- Her barda 14 farklı uzunluk denenir, en sağlam kanal seçilir.
+- Kanal, "rastgele yürüyen fiyat da bunu üretir miydi?" testinden geçer. Rastgele seride bile en iyi R² ortancası 0,82 çıktığı için yüksek R² tek başına kanıt sayılmaz; sıfır dağılımı 90.000 yapay seriyle çıkarıldı.
+- Geçerse **kilitlenir** ve bir daha oynamaz. Kesikli kısım geçmişe uydurulan, düz kısım sonradan yaşanan bölümdür.
+
+**Nasıl okunur?** Noktalı ve soluk kanal adaydır, bakmak içindir. Kilitli kanalda ▲ ▼ kapanışla onaylı kırılım, ✕ tuzaktır. "Yön: günlük" panelin en sağlam satırıdır.
+
+**Notu.** Kırılım devamı %54,0 (2.156 olay; görülmemiş veride yalnız %52,7). Sınırdan dönüş %45,1: **sınırda ters işlem açma.** Günlük yön al/nakit: Sharpe 1,10 (al-tut 0,76), en büyük düşüş %53 (al-tut %82), 7 coinden 5'i geçti.
+
+## Zigzagson Pro: dönüşü kapanışta onaylayan
+
+**Özgün fikir.** ZigZag dönüşünden sonra fiyat belirli yüzde ilerleyince sinyal ver.
+
+**Özgün formüldeki kusur.** BTC'nin son 2.500 saatinde geçmişe bakınca 144 sinyal görünüyor, canlıda 109'u oluşuyor. **35'i hayalet.** 144'ün 60'ı da aynı bacakta tekrar.
+
+**Ne yaptık?** Yönlü değişim motoru: fiyat son uçtan eşik kadar (ana ölçek 8 ATR) dönünce dönüş kapanışta onaylanır. Her bacakta tek sinyal vardır, silinmez.
+
+**Nasıl okunur?** "Dönüş" çizgisi bacağın döneceği seviyedir, takip eden stop gibi kullanılır. ▲ ▼ tepenin değil **onayın** olduğu barda durur.
+
+**Notu.** Önceden yazılmış sınavı geçti: 2018–20'de bacak başına +0,29 eşik (t=3,6; 5 coinin 5'i). Bacakların yalnız %39'u kazanıyor; para birkaç uzun bacaktan geliyor. Sürekli al-sat (açığa da satan) hâli al-tut'tan kötü.
+
+## WaveTrend Pro: dürüst osilatör
+
+**Özgün fikir.** LazyBear WaveTrend'in Matriks çevirisi.
+
+**Ne yaptık?** Sinyallerin hepsi ölçüldü. ▲ ▼ yalnız "trend yönünde geri çekilme bitti" durumunda çıkar; diğerleri görünür ama karneleri panelde yazar.
+
+**Nasıl okunur?** Halka aşırı bölge kesişimi, **U** uyumsuzluk onayı, alttaki şerit kapanmış üst zaman diliminin yönüdür.
+
+**Notu.** Aşırı satımda yukarı kesişim %50,1. Uyumsuzluklar %50,3 ve %51,7. Trend yönünde geri çekilme %52,1 (5.447 olay). Hepsi işlem maliyetinin altında; tek başına al-sat sinyali değildir.
+
+## Yapı Pro: LuxAlgo'nun SMC fikri, uufuk'un tepe-dip motoruyla
+
+**Soru.** "LuxAlgo tepe ve dipleri neye göre çiziyor? Zigzagson ile birleştirirsek daha sağlıklı yapıları bulamaz mıyız?"
+
+**Cevap.** LuxAlgo hareketin büyüklüğüne bakmıyor, **bar sayıyor**: bir barın tepesi sağındaki 50 barın hepsinden yüksekse ona tepe diyor (iç yapıda 5 bar). Yapı Pro fiyatın 5 ATR (iç yapıda 2 ATR) dönmesini ister.
+
+@@GRAFIK uclar Aynı BTC 1 saatlik grafik, verinin son 420 barı (6–24 Kasım 2026; pencere seçilmedi, son barlar alındı). Dolu üçgen ana uç, boş üçgen iç uç. İç yapı 66 uçtan 20'ye iniyor.
+
+| | LuxAlgo ana (50) | LuxAlgo iç (5) | Yapı Pro ana |
+|---|---|---|---|
+| Uç onayı | her zaman 50 bar sonra | 5 bar sonra | ortanca 28 bar (8–69) |
+| En küçük %5'lik salınım | 4,4 ATR | 1,2 ATR | 5,3 ATR |
+| Veri kaynağı gürültüsüne dayanıklılık | %99,1 | %97,0 | %99,4 |
+
+Hakkı verilmeli: LuxAlgo'nun ana yapısı bozuk değil, uçlarının %96'sı gerçek uç. Sorun iç yapısında.
+
+**LuxAlgo kodunda bulunanlar**
+
+1. **Confluence Filter'da parantez hatası.** Düşüş kırılımlarının %98'i, yükseliş kırılımlarının %66'sı geçiyor; elenenler en güçlü kapanışlı yükselişler. Süzgeç açıkken iç yön zamanın %57–60'ında aşağıda kalıyor.
+2. **Üst zaman dilimi FVG'si geleceği görüyor.** 15 dk grafikte 1 saatlik FVG'lerin canlıda doğanlarının %31'i geçmişte yok.
+3. **Bar kapanışını beklemiyor.** Bar içinde aşılan 2.674 seviyenin %50'sinde kapanış geri döndü.
+4. **Strong/Weak etiketi boş.** Mesafeden beklenen %55,2, gerçekleşen %56,3; diğer veride %53,8 ve %52,0.
+5. **OB silerken sıradakini atlayabilir, eski kutu kalabilir.** Koddan okundu, grafikte denenmedi.
+
+**Nasıl okunur?** Sağdaki BOS seviyesi yapının devam edeceği, CHoCH bozulacağı yerdir; ikisi de kapanışla sayılır. İnce cetvelin üst yarısı pahalı, alt yarısı ucuzdur. Kutular her yanda en yakın iki bölgedir. × likidite süpürmesidir, ters işlem sinyali değildir.
+
+**Notu.** Sınav sonuçları bir sonraki bölümde. Lisans: LuxAlgo'nun kodu CC BY-NC-SA 4.0'dır ve Yapı Pro'da kullanılmadı; fikir ondan esinlendi.
+
+## Önceki Pine çalışmaları
+
+Bunlar uufuk'tan değil, senin mum kurallarından yazıldı. Her biri `LIE_V4\replay` klasöründeki testle aynı hesabı yapar.
+
+| Dosya | Ne yapar? |
+|---|---|
+| `bar_kurali` | Tek mum kararı: önceki mumun dibi korunuyorsa yükseliş sürer |
+| `bar_yapisi_trend` | Aynı kuralın yumuşatılmış hâli (geri alma ve teyit seviyesi) |
+| `bar_yapisi_ott` | OTT yumuşatması ile mum düzeyinde HH/HL yapısı |
+| `pivot_merdiveni` | Kuralın onaylı pivotlarla basamaklı hâli |
+| `kapanis_sinyali` | Kapanış önceki kapanışın altında mı üstünde mi |
+| `kirilim_sinyali` | Önceki mumun tepesi veya dibi kapanışla kırılınca; isteğe bağlı süzgeçler |
+| `trend_puani` | Üç mumlu puan mantığı |
+| `trend_puani_yapi` | Hızlı puanı piyasa yapısıyla ayıklayan sürüm |
+
+O çalışmaların ortak dersi: gün içi zaman dilimlerinde bu kuralların hiçbiri maliyetten sonra artıya geçmedi; 4 saat ve günlükte al-tut'a yaklaşan ya da düşüşü azaltan sonuçlar var.
+
+@@BOLUM kanit Kanıt defteri
+
+## Nasıl ölçüyoruz?
+
+- **Yarış testi.** Sinyal barının kapanışından iki yana 1 ATR çizilir. Önce hangisi görülür? Fiyat şansa yürüseydi sonuç tam **%50** olurdu. Aralık, %95 Wilson aralığıdır.
+- **Bacak testi.** Yön değişiminden yön değişimine getiri ölçülür, 10 baz puan (%0,10) maliyet düşülür. Şansa yürüyen fiyatta maliyet hariç ortalama sıfırdır.
+- **Önceden yazılmış sınav.** Kural ve geçme şartı, veri indirilmeden önce dosyaya yazılır. Böylece sonuca bakıp kural uydurulamaz.
+- **Ayna testi.** Barların yönü rastgele çevrilip sahte seri üretilir. Yöntem tarafsızsa sahte seride %50 çıkmalı.
+
+## Sinyallerin karnesi
+
+@@GRAFIK kanit Kapanıştan iki yana 1 ATR yarışı. Yapı Pro, LuxAlgo, OB, FVG ve süpürme satırları: 15 coin serisi 1 saatlik ve 4 seri 15 dakikalık. OtoTrend ve WaveTrend satırları kendi ölçüm havuzlarından.
+
+**Okuma.** Mavi satırlar bile %50–54 arasında. İki yana 1 ATR'lik bir işlemde bu fark işlem maliyetini çoğu zaman karşılamaz. "Şansın üstünde" demek "kazandırır" demek değildir. FVG'nin dar aralığı yalnız olay sayısının çokluğundandır; etkisi %1 puandır.
+
+## Yapı yönü sınavı
+
+**Kural** (veri indirilmeden önce yazıldı): 6 yeni coin, 1 saat, 2021–26 (BNB, DOGE, ADA, LINK, AVAX, LTC). Bacak başına net getiri artı ve t > 1,64, en az 4/6 coin artı; al/nakit Sharpe'ı LuxAlgo yönününkinden büyük. **Geçti.**
+
+| Yön kaynağı | Net getiri (8 ATR birimi) | t | Artı coin | Al/nakit Sharpe | En büyük düşüş |
+|---|---|---|---|---|---|
+| **Yapı Pro (5 ATR)** | +0,16 | 2,3 | 5/6 | **0,89** | %62 |
+| **Yapı Pro (8 ATR)** | +0,42 | 2,7 | 5/6 | **0,93** | %53 |
+| LuxAlgo ana | +0,05 | 0,9 | 4/6 | 0,78 | %66 |
+| LuxAlgo iç | yaklaşık 0 | – | – | 0,37 | %82 |
+| Al-tut | – | – | – | 0,84 | %80 |
+
+@@GRAFIK egri Sınavdaki 6 coinin eşit ağırlıklı sepeti, başlangıç 1 birim, logaritmik ölçek, maliyet düşülmüş. Yapı Pro ve LuxAlgo: yön yukarıyken al, değilse nakitte kal.
+
+**Dürüst okuma.** Toplam parada al-tut önde (7,8 kat; Yapı Pro 6,4 kat; LuxAlgo 4,6 kat). Yapı Pro'nun üstünlüğü düşüşleri küçültmesinde. Kazancın büyük kısmı 2021'den geliyor; son iki yıl ikisi de eksi:
+
+| | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 (24 Kasım'a kadar) |
+|---|---|---|---|---|---|---|
+| Yapı Pro al/nakit | +%447 | −%35 | +%122 | +%39 | −%34 | −%12 |
+| LuxAlgo ana al/nakit | +%558 | −%34 | +%63 | +%30 | −%38 | −%20 |
+| Al-tut | +%1.322 | −%68 | +%99 | +%86 | −%40 | −%24 |
+
+**Seçimden önce bakılmış veriler** (bunlar kanıt değil, tutarlılık kontrolüdür):
+
+| Veri | Yapı Pro (5 ATR) Sharpe | LuxAlgo ana | Al-tut |
+|---|---|---|---|
+| BTC + ETH, 2021–26 | 0,92 | 0,43 | 0,57 |
+| SOL + XRP, 2021–26 | 1,10 | 1,03 | 1,08 |
+| 5 coin, 2018–20 | 1,42 | 0,93 | 0,67 |
+
+## Zigzagson sınavı
+
+2018–2020 verisi indirilmeden önce kural yazıldı (1 saat, ana ölçek 8). **Geçti.**
+
+| Dönem | Bacak başına net getiri | t | Artı coin | Al/nakit Sharpe | Al-tut Sharpe | En büyük düşüş (al/nakit · al-tut) |
+|---|---|---|---|---|---|---|
+| 2018–20 (sınav) | +0,29 eşik (617 bacak) | 3,6 | 5/5 | 0,87 | 0,67 | %52 · %88 |
+| 2021–26 | +0,15 eşik (1.075 bacak) | 2,9 | 4/4 | 1,04 | 0,92 | %60 · %83 |
+
+Küçük ölçek (3 ATR) maliyetten sonra şanstan farksız: +0,025, t=1,2. Gün içinde küçük salınım kovalamanın bedeli budur.
+
+## Ölçümün kendisi sağlam mı?
+
+| Kontrol | Sonuç |
+|---|---|
+| Ayna testi, iç kırılım | %50,0 (9.786 olay) |
+| Ayna testi, süpürme tersi | %50,0 (10.121 olay) |
+| Ayna testi, Zigzagson 8 ATR bacak | −0,04 (t=−1,8): artı yönde taraflılık yok |
+| Yapı Pro motoru ile ölçülen motor | 12 karşılaştırmanın 12'si birebir |
+| Yarıda kesme (yeniden çizim) | Yapı Pro ve OtoTrend Pro geçti |
+
+## Düzelttiğimiz kendi hatalarımız
+
+- **OtoTrend kırılımı önce %54,9 denmişti.** Motorun görmediği veride %52,7 çıktı, birleşik %54,0.
+- **LuxAlgo iç kırılımı önce %49,7 (17.202 olay) denmişti.** Aynı dört veri grubunda yeniden sayılınca %49,9 (43.773 olay). Hüküm değişmedi: yazı-tura.
+- **LuxAlgo'da iç ve ana seviye çakışınca yön kopuyor şüphesi** ölçüldü, %0,0 çıktı ve iddiadan vazgeçildi.
+
+## Bu kanıtın zayıf yanları
+
+- Coinler birlikte hareket eder; 6 coin 6 bağımsız sınav değildir. Gerçek kanıt t değerlerinin gösterdiğinden zayıftır.
+- Veriler Binance spot mumlarıdır. Kaldıraçlı işlemde fonlama ve kayma maliyeti ayrıca vardır.
+- Ölçümler Python'da yapıldı. TradingView grafiğinde uzun süreli canlı deneme henüz yok.
+- Hisse ve VİOP verisinde hiçbir ölçüm yapılmadı.
+
+@@BOLUM atif Başka platformlar ve atıflar
+
+@@ATIF
+
+@@BOLUM sinir Sınırlar ve bilinen tuzaklar
+
+## Formüllerdeki bilinen tuzaklar
+
+- `LastValue`, çıplak `ZIG` ve `HLBTop/Bot` kullanan formüller geçmişi yeniden çizer; yalnız görseldir.
+- ORB çevirisindeki `Ref(...,1-0)` gelecek barı okur.
+- MTF EMA, veri kısaysa uzun peryotta sapar.
+- 16.04.2017 tarihli standart sapma kodunda ortalama 14, bölen 20; tutarsız.
+- Gapless EMA'nın ilk sürümü hatalıdır; 4. bölümdeki düzeltilmiş olandır.
+- Forum yazılımı uzun satırları bölmüştü (`valuewh en` gibi). 25 kayıtta 60 yerde program bu boşlukları kaldırdı; gözden kaçan olabilir.
+
+## Taranmayanlar
+
+- VİOP/VOB24 günlük başlıkları ve iDeal başlığı (627 sayfa). Ekim 2018'de yeni forumda 993 mesajı vardı, 509'u bulundu.
+- 2009–2013 mesajları Matriks başlığında yok; başka başlıklarda olabilir.
+- 393 resim bağlantısının yaklaşık 60'ı okundu. Bazı kayıtların asıl formülü resimdedir; resimler bu dosyada yok, yalnız bağlantıları var.
+- Üçüncü taraf ürün şifreleri ve korsan yazılım mesajları bilerek dışarıda bırakıldı.
+
+## Kullanım hakkı
+
+Formüller uufuk'a ve adı geçen kaynak sahiplerine aittir; burada kişisel çalışma arşivi olarak, kaynak bağlantısıyla durur. Yeni Pine kodları sıfırdan yazıldı. Yayınlanacaksa uufuk, LazyBear ve LuxAlgo esin kaynağı olarak anılmalı, kendi adları ürün adı gibi kullanılmamalıdır.
+
+@@BOLUM yol Yol haritası: nasıl daha iyi olur?
+
+Ölçümlerin gösterdiği yol şu: **tek mumluk sinyal aramak yerine yön bilgisini ve çıkışı iyileştirmek.** Aşağıdaki her adım bir hipotezdir; önce geçme şartı yazılır, sonra veriye bakılır.
+
+## Birinci öncelik: eldeki dördünü sağlamlaştırmak
+
+| Adım | Neden? | Bitti sayılma şartı |
+|---|---|---|
+| Dördünü senin grafiğinde denemek | Üç tanesi hiç denenmedi | Üst üste binen yazı yok, panel okunuyor |
+| Zigzagson Pro ve WaveTrend Pro'ya yarıda kesme sınavı | Diğer ikisinde var, bunlarda yok | Geçmişteki hiçbir işaret değişmiyor |
+| Göstergeleri tek pakette birleştirmek (kanal + yapı + yön, tek panel) | Ekran sade kalır, TradingView'de tek yer kaplar | Tek tek sürümlerle aynı sonucu verir |
+| 2025–26 kaybını incelemek | Yön al/nakit son iki yılda eksi | Sebep bulunur; çözüm görülmemiş veride sınanır |
+
+## İkinci öncelik: yönü ve çıkışı iyileştirmek
+
+| Hipotez | Nasıl sınanır? | Geçme şartı |
+|---|---|---|
+| Günlük yön (OtoTrend) ile yapı yönü (Yapı Pro) aynı tarafı gösterdiğinde sonuç daha iyidir | Ayrı ayrı ve birlikte al/nakit | Görülmemiş veride ikisinden de yüksek Sharpe |
+| Pozisyonu oynaklığa göre küçültmek düşüşü azaltır | Sabit pozisyonla yan yana | En büyük düşüş belirgin küçülür, Sharpe düşmez |
+| Takip eden stoplardan biri (MOST, Zmost, SuperTrend, OTT) bacağı daha iyi taşır | Dördü ve "dönüş" seviyesi aynı testte | Bacak başına net getiri artar, en az 4/6 coin |
+| AĞAÇORMAN renkosu yönlü değişimden farklı bilgi taşır | Aynı eşikle yan yana | Fark gürültüden büyük; değilse elenir |
+
+## Çevrilecek formüllerin sırası
+
+| Sıra | Formül | Beklenti (dürüst tahmin) |
+|---|---|---|
+| 1 | Overal | En değerlisi: her göstergeyi kendi grafiğinde ölçen terazi |
+| 2 | AĞAÇORMAN | Zigzagson motoruna çok yakın çıkabilir |
+| 3 | MOST ve Zmost | Takip eden stop; çıkış için aday |
+| 4 | MTF seti | Repaint'siz üst zaman dilimi araç kutusu |
+| 5 | OtoFibo | Yapı Pro'nun cetveliyle birleşebilir |
+| 6 | QQE | RSI üstüne takip; osilatör olduğu için beklenti düşük |
+| 7 | Sniper | WaveTrend'e akraba; beklenti düşük |
+| 8 | MACD fiyat üstünde | Sinyal değil, "hangi fiyatta döner" haritası |
+| 9 | SuperTrend ve OTT | MOST ailesi; aynı testte yan yana |
+| 10 | MIDAS ve VWAP | Hacimli seviye haritası |
+| 11 | Squeeze | Oynaklık daralması; yön söylemez |
+
+**Öneri:** Overal ile başlamak. Terazi kurulunca sonraki bütün çeviriler aynı ölçüyle tartılır.

@@ -1,0 +1,47 @@
+:root{--ink:#17191c;--mut:#5b6068;--line:#d9dce0;--soft:#f4f5f7;--acc:#1f5fae}
+@page{size:A4;margin:19mm 17mm 18mm 17mm;@bottom-left{content:"uufuk arşivi ve Pine çalışmaları";font:7.5pt "Segoe UI";color:#8a8f97}@bottom-right{content:counter(page);font:8pt "Segoe UI";color:#5b6068}}
+@page :first{margin:0;@bottom-left{content:none}@bottom-right{content:none}}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:10pt/1.5 "Segoe UI",sans-serif;color:var(--ink)}
+a{color:var(--acc);text-decoration:none}
+p{margin:0 0 7pt;max-width:165mm;break-inside:avoid}
+/* kapak */
+.kapak{height:297mm;padding:34mm 24mm 24mm;display:flex;flex-direction:column;background:#10243f;color:#fff;break-after:page}
+.kapak .ust{font-size:10pt;color:#a9bdd8}
+.kapak .ad{font-size:38pt;line-height:1.12;font-weight:600;letter-spacing:-.4pt;margin:58mm 0 9mm}
+.kapak .alt{font-size:13pt;line-height:1.5;color:#d4dfee;max-width:130mm}
+.kapak dl{display:flex;gap:14mm;margin:auto 0 12mm}
+.kapak dt{font-size:8.5pt;color:#a9bdd8}.kapak dd{margin:1mm 0 0;font-size:19pt;font-weight:600;font-variant-numeric:tabular-nums}
+.kapak .tar{font-size:9pt;color:#a9bdd8;border-top:.5pt solid #3a5375;padding-top:4mm}
+/* icindekiler */
+.icin{break-after:page}.ib{font-size:20pt;font-weight:600;margin:0 0 3mm}
+.icin a{display:flex;color:var(--ink);gap:3mm;align-items:baseline}
+.icin .t1{font-weight:600;font-size:10pt;line-height:1.3;margin-top:1.9mm}.icin .t2{font-size:8.6pt;color:var(--mut);padding-left:9mm;line-height:1.24}
+.icin .tn{min-width:6mm;color:var(--acc)}.icin .t2 .tn{min-width:9mm;color:var(--mut)}.icin .ta{flex:1}.icin .ts{font-variant-numeric:tabular-nums}
+/* basliklar */
+.bolum{break-before:page}.bolum.sinir{break-before:auto;margin-top:14mm}
+h1{font-size:22pt;line-height:1.2;font-weight:600;margin:0 0 7mm;padding-bottom:4mm;border-bottom:.7pt solid var(--line);letter-spacing:-.2pt}
+h1 .no{display:inline-block;min-width:11mm;color:var(--acc)}
+h2{font-size:13.5pt;line-height:1.3;font-weight:600;margin:7mm 0 2.5mm;break-after:avoid}
+h2 .no{color:var(--mut);font-weight:400;font-size:11pt;margin-right:1mm}
+p:has(>strong:first-child){break-after:avoid-page}
+ul,ol{margin:0 0 7pt;padding-left:5.5mm;max-width:165mm}li{margin-bottom:2pt}
+blockquote{margin:4mm 0;padding:3.5mm 4.5mm;background:#fdf3e7;border:.6pt solid #f0d3ad;border-radius:1.5mm;break-inside:avoid}blockquote p{margin:0}
+code{font:9pt Consolas,monospace;background:var(--soft);padding:0 .5mm;border-radius:.6mm}
+pre{margin:1.5mm 0 4mm;padding:2.6mm 3.2mm;background:var(--soft);border-radius:1.2mm;font:8.1pt/1.4 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid}
+pre code{background:none;padding:0;font:inherit}
+table{border-collapse:collapse;width:100%;margin:2.5mm 0 5mm;font-size:8.9pt;line-height:1.4;break-inside:avoid}
+th{text-align:left;font-weight:600;border-bottom:.8pt solid #9aa0a8;padding:1.3mm 3mm 1.3mm 0;vertical-align:bottom}
+td{border-bottom:.4pt solid var(--line);padding:1.3mm 3mm 1.3mm 0;vertical-align:top;font-variant-numeric:tabular-nums}
+td:last-child,th:last-child{padding-right:0}td code{font-size:8pt;overflow-wrap:anywhere}
+figure{margin:4mm 0 6mm;break-inside:avoid}figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:8.5pt;line-height:1.45;color:var(--mut);margin-top:2mm;max-width:165mm}
+/* ek */
+.kat{margin-top:8mm;padding-bottom:1.5mm;border-bottom:.5pt solid var(--line)}.kat .say{font-size:9pt;font-weight:400;color:var(--mut);margin-left:2mm}
+.kol{column-count:2;column-gap:7mm;column-rule:.4pt solid var(--line)}
+.kay{margin:0 0 3.4mm}.kay.kisa{break-inside:avoid}.kt,.kb{break-inside:avoid}
+.kb{display:flex;flex-wrap:wrap;gap:0 2mm;font-size:7pt;line-height:1.4;color:var(--mut);break-after:avoid}.kb b{color:var(--acc);font-size:8pt;line-height:1.25}
+.kt{font-size:7.6pt;line-height:1.35;margin:.2mm 0 .8mm;overflow-wrap:anywhere;break-after:avoid}
+.kay pre{font-size:6.7pt;line-height:1.36;padding:1.5mm 1.8mm;margin:0;break-inside:auto;border-radius:.8mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;break-inside:avoid}
+.kb i{font-style:normal;font-weight:600;color:var(--ink);font-size:7.8pt}

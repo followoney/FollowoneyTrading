@@ -1,0 +1,30 @@
+sixlots (Instagram) · 104 gönderi (2026-06-19 .. 2026-11-28) · kendi özetim, gönderi metni kopyalanmadı
+Okul: ICT / SMC. Gönderilerin hemen hepsi bir kavramı anlatıp "tek başına sinyal değildir, onay bekle" diye bitiyor.
+
+A) SETUP (mekanik kurala çevrilip sınandı: ig.mjs, onkayit_instagram.txt)
+ CRT (mum aralığı): 2 mum, 3 mum, çok mumlu, çift süpürme (double purge), içeride mum; "CRT öncelikle 4 saatte" (slayt);
+   haftalıktan 4 saate inme (W1→H4); H4 dönüşü (önceki 4s dibini süpür + 5 dk yapı kırılımı); ayı CRT'si (FVG/IFVG/OB/RJB/BRK girişleri)
+ AMD / AMDX / PO3 ve "her seansın 4 çeyreği" (birikim, manipülasyon, dağıtım, genişleme)
+ Seans modelleri: Londra dönüşü → NY devamı, New York dönüşü, NY manipülasyonu (Judas swing), Seek & Destroy; CISD onayı; en az 2R
+ Turtle Soup / TBS (gövdeli kapanış onayı), Liquidity grab, ret bloğu (günlük CRT fitili), mitigasyon bloğu, breaker, unicorn
+ FVG / CE (%50), IFVG, BPR, evrensel sıra (süpür → MSS → itiş → FVG/OB'ye dönüş → devam), MMSD
+ SMT (BTC–ETH gibi ilişkili iki varlıkta uyumsuzluk), PSP
+ Inside bar kırılımı, OTE (%61,8–78,6)
+ M15 mumunu 1 dk'ya bölme, OHLC modeli, mum önyargısı
+B) BAĞLAM / ARAÇ (harita; sinyal değil)
+ Günlük önyargı (önceki gün tepe/dip, haftalıktan günlüğe), zaman dilimi hizası (W1–H4, D1–H1, H4–M15, H1–M5, M30–M3)
+ IRL ↔ ERL (iç / dış likidite), likidite tepe/dipleri (eşit tepeler), likidite müzayede teorisi
+ Hacim profili (POC, VAH, VAL, LVN, B-profil), TPO, Delta, footprint, hacim dengesizliği
+ Çeyrek teorisi (yuvarlak sayılar), HTF Fibonacci, korelasyon
+C) BİZDE ZATEN OLAN
+ Followoney: BOS/CHoCH, iç/ana yapı, OB/FVG bölgeleri (defterle beslenen), likidite süpürmesi, itki/aralık
+ Sağ panel: delta, emilim (Kyle λ), hacim profili / değer alanı, müzayede haritası, gün seviyeleri (önceki gün POC/VAH/VAL, tepe/dip)
+ Pusu: emir akışı tabanlı üç strateji
+D) SONUÇ (ayrıntı: gel.txt, s1.txt, s2.txt)
+ Geliştirme (BTC ETH SOL 2022–24/6): 37 varyant + 12 "A+ 4 süzgeç" + 20 emilim varyantı; ücret ÖNCESİ kazanç hepsinde ≈ 0 (rastgele kontrolle aynı).
+ Sınav 1 (BTC ETH SOL 2024/7–2026/11) ve Sınav 2 (XRP DOGE BNB ADA LINK AVAX LTC 2022–2026), her aileden geliştirmede en iyi iki varyant:
+   ikisinde de artı kalan yalnız iki varyant: CRT-3 günlük (+0,11R / +0,05R; birlikte 741 işlem +0,06R, t 1,25) ve inside bar 4s
+   (+0,03 / +0,00R; birlikte +0,006R). Ölçüt (t ≥ 1,65) karşılanmadı → HİÇBİR setup sinyal olarak eklenmedi.
+   Geliştirmenin en iyisi günlük ret bloğu (+0,08R) sınavda −0,23R ve −0,14R oldu (kazananın laneti).
+   Rastgele kontrol: brüt +0,01R, ücret sonrası −0,11…−0,15R. Setup'ların brüt kazancı da bu bantta: giriş kuralı yön bilgisi taşımıyor;
+   ücret, dar stoplu (5 dk – 1 s) setup'ları −0,2…−0,4R'ye itiyor.

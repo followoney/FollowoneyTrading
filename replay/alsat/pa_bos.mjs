@@ -1,0 +1,5 @@
+import { DEV, YENI, kos, ozet, yaz } from './pa_sina.mjs';
+import { yukleU } from './pa_ust.mjs';
+import { eski, DV } from './pa_k3.mjs';
+const T = (s) => s.d < 0 || s.hd < 0 || s.h1 < 0 || s.h4 < 0, K = (t) => (s) => t.includes(s.tip) && s.rA < 6 && !T(s) && s.dr < 0.5 && DV(s);
+for (const [ad, C, oku] of [['GEL 2024-26 12 coin', [...DEV, ...YENI]], ['SINAV 2022-24 10 coin', [...DEV, 'DOGE', 'ADA', 'LINK', 'AVAX', 'LTC', 'NEAR'], eski]]) { console.log('== ' + ad); for (const sn of [300, 900, 1800, 3600]) { const V = oku ? yukleU(C, sn, oku) : yukleU(C, sn); console.log(sn / 60 + ' dk'); yaz('iç CHoCH', ozet(kos(V, K(['icdonus']), '½1R+iz'), V)); yaz('iç BOS', ozet(kos(V, K(['icbos']), '½1R+iz'), V)); yaz('ikisi', ozet(kos(V, K(['icdonus', 'icbos']), '½1R+iz'), V)); yaz('ikisi risk<4ATR', ozet(kos(V, (s) => K(['icdonus', 'icbos'])(s) && s.rA < 4, '½1R+iz'), V)); yaz('CHoCH risk<4ATR', ozet(kos(V, (s) => K(['icdonus'])(s) && s.rA < 4, '½1R+iz'), V)); yaz('CHoCH · 1R', ozet(kos(V, K(['icdonus']), '1R'), V)); yaz('CHoCH · 2R', ozet(kos(V, K(['icdonus']), '2R'), V)); yaz('CHoCH · ana iz', ozet(kos(V, K(['icdonus']), 'ana iz'), V)); } }

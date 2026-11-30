@@ -1,0 +1,6 @@
+ON KAYIT (veri indirilmeden once yazildi, 2026-11-24)
+Veri: BNB DOGE ADA LINK AVAX LTC USDT, 1 saat, 2021-01..2026-11 (bu motorla hic bakilmadi)
+Motor: DC k=5 x ATR100(log), kapanis ucu; yapi yonu = kapanisin son tepe/dip ucunu gecmesi (BOS/CHoCH)
+H1: bacak basina net getiri (10bp maliyet, esik=8xATR birimi) > 0, t>1.64, en az 4/6 coin arti
+H2: al/nakit Sharpe (esit agirlik) LuxAlgo swing(50) yonunden buyuk
+H3: ayni k=8 icin H1 ve H2 (ikincil)

@@ -1,0 +1,25 @@
+{
+  "surum": 1,
+  "tarih": "2026-11-30 (sınav dönemine bakılmadan önce)",
+  "veri": "Binance USDT-M sürekli vadeli, 653 kontrat (518 işlemde + 135 listeden çıkmış), 1 saatlik mum; sınav dönemi 2026-06-01 → bugün − 8 gün",
+  "hedef": "sinyal saatinin kapanışında alınsaydı 7 gün içinde en yüksek fiyat ≥ 2 × kapanış (ikiye katlanma)",
+  "hazirlik": "H = Alpha etiketli YA DA 250 günden genç kontrat",
+  "kurallar": [
+    { "ad": "herşey (her saat)", "kosul": "true" },
+    { "ad": "BIST abdullah (düzeltilmiş)", "kosul": "x.abdullah" },
+    { "ad": "BIST üst 1a", "kosul": "x.ust1a" },
+    { "ad": "BIST profesör", "kosul": "x.profesor" },
+    { "ad": "R1 hazırlık: alpha", "kosul": "x.alpha === 1" },
+    { "ad": "R2 ateş: H+ vk3≥5 r3 2..15%", "kosul": "(x.alpha === 1 || x.yas < 250) && x.vk3 >= 5 && x.r3 >= 0.02 && x.r3 <= 0.15" },
+    { "ad": "R3 güçlü ateş: H+ vk1≥20 r1 5..25%", "kosul": "(x.alpha === 1 || x.yas < 250) && x.vk1 >= 20 && x.r1 >= 0.05 && x.r1 <= 0.25" },
+    { "ad": "R4 alıcılı ateş: buy3≥.55 vk3≥3 r3>0", "kosul": "x.buy3 >= 0.55 && x.vk3 >= 3 && x.r3 > 0" },
+    { "ad": "R5 dipten ateş: H+ tepe90<.4 vk3≥5 r3≥2%", "kosul": "(x.alpha === 1 || x.yas < 250) && x.tepe90 < 0.4 && x.vk3 >= 5 && x.r3 >= 0.02" }
+  ],
+  "hipotezler": {
+    "H1_tespit": "R2, R3, R5: isabet ≥ 2 × taban (EVAA ve FIGHT hariç satırda). Geliştirmede 4,4 / 7,9 / 5,2 kattı.",
+    "H2_yon": "R2, R3, R4, R5: 7 günlük yarışta önce ×1,5 payı, aynı dönemin 'herşey' satırından en az 5 puan yüksek. Geliştirmede 58,9 / 57,9 / 60,7 / 60,6 (taban 49,1).",
+    "H3_kar": "R2, R3, R5: D işlemi (+%50 / −%33 / 7 gün, maliyet %0,3) ortalaması > 0 VE haftaya öbekli t ≥ 2. Geliştirmede GEÇMEDİ (t ≤ 0,4): geçmesi beklenmiyor.",
+    "H4_bist": "Kullanıcının BIST taramaları kriptoda patlama radarı olarak: isabet < 2 × taban beklenir (geliştirmede 1,4 / 2,6 / 2,2)."
+  },
+  "gelistirmede_denenen": "1. tur 24 kural, 2. tur 17 kural ('ilk uyanış' fikri dahil, BAŞARISIZ), 4 çıkış kuralı (A, B, C, D), 2 yarış (7 gün ×1,5; 24 saat ×1,2). Seçilenler en iyiler olduğu için sınavda bir miktar gerileme beklenir."
+}

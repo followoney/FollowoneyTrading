@@ -1,0 +1,32 @@
+ÖN KAYIT · sixlots (Instagram, 104 gönderi, 2026-06..11) setup'ları · 2026-11-28 · sonuçlara bakılmadan yazıldı
+Veri: Binance USDT vadeli 5 dakikalık mum + piyasa alıcı hacmi, 2022-01 .. 2026-11. Üst dilimler 5 dakikalıktan toplanır (UTC).
+Giriş: sinyal mumunun kapanışında piyasa emri (gidiş-dönüş 12 bp) ya da limit (8 bp). Stop ve hedef 5 dakikalık mumlarla yürür;
+aynı mumda ikisi de görülürse STOP sayılır. Limit emir, dolduğu mumda stop da görüldüyse STOP sayılır. Fonlama yok.
+GELİŞTİRME: BTC ETH SOL 2022-01 .. 2024-06. Her aileden en çok 2 varyant (dilim, çıkış) burada seçilir.
+SINAV 1: BTC ETH SOL 2024-07 .. 2026-11.  SINAV 2: XRP DOGE BNB ADA LINK AVAX LTC 2022-01 .. 2026-11.
+Seçilen varyantlar sınavda DEĞİŞTİRİLMEZ.
+ÖLÇÜT: GEÇTİ = Sınav 1 ve Sınav 2'de ort. net R > 0 VE iki sınav birlikte hafta-kümeli t ≥ 1,65. Aksi hâlde ekrana sinyal olarak girmez.
+Kontrol: rastgele saatlerde aynı stop/hedef geometrisiyle aynı yönde işlem (yön ve geometri yanlılığını görmek için).
+AİLELER (gönderilerdeki tarifin mekanik hâli):
+ 1 CRT-2: önceki mum A [Ha, La]; sonraki mum B tek tarafı süpürür (B.h > Ha, B.l > La) ve aralığa geri kapanır (La < B.c < Ha) → ters yön,
+   B kapanışında giriş, stop B'nin süpürme ucu, hedef A'nın karşı ucu (ya da 2R). Dilim 1s / 4s / 1g. Süre 3 referans mumu.
+ 2 CRT-3: B süpürür, C, A'nın karşı ucunun ötesinde kapanır (genişleme mumu) → C kapanışında giriş, stop B ucu, hedef 2R.
+ 3 H4 dönüşü (CRT + 5 dk yapı kırılımı): 4s mum B, A'nın dibini (tepesini) süpürür; süpürmeden sonra 5 dk kapanış son 5 dk salınım
+   tepesinin (dibinin) ötesine geçerse giriş; stop süpürme ucu; hedef A'nın karşı ucu ya da 2R. Geçerlilik: B ve ondan sonraki 4s mum.
+ 4 Turtle Soup: kapanış, en az 4 mum önceki 20 mumluk tepeyi (dibi) fitille aşıp geri içeride kapanır → ters yön; stop yeni uç; hedef 2R.
+ 5 New York manipülasyonu (Judas): Londra aralığı 02:00–05:00 New York saati; NY 08:30–11:00 arasında tek taraf süpürülür ve
+   CISD olur (süpürmeyi yapan art arda mumların en düşük açılışının altında kapanış) → giriş; stop süpürme ucu; hedef Londra'nın
+   karşı ucu ya da 2R.
+ 6 Londra dönüşü: Londra (02:00–05:00 NY) önceki günün (NY günü) tepe/dibini süpürür + CISD → giriş; stop uç; hedef 2R, NY 12:00'de kapanır.
+ 7 AMDX çeyrekleri (NY günü: Q1 18–24, Q2 00–06, Q3 06–12, Q4 12–18): Q2 yalnız Q1'in bir tarafını süpürür ve Q2 kapanışı Q1 aralığına
+   döner → Q3 açılışında ters yön; stop Q2 ucu; hedef Q1 karşı ucu ya da 2R; Q4 sonunda kapanır.
+ 8 FVG / CE (evrensel sıra): 20 mumluk dip (tepe) süpürülür, ardından 1,5 ATR gövdeli itiş mumu FVG bırakıp son salınım tepesini
+   (dibini) kapanışla kırar → FVG'nin %50'sine (CE) limit; stop süpürme ucu; hedef 2R; 12 mum geçerli. Dilim 5 dk / 15 dk / 1s.
+ 9 SMT (BTC–ETH): biri 20 mumluk tepeyi (dibi) aşarken öbürü aşamaz → ikisinde de ters yön, aşanın kapanışı aralığa dönünce;
+   stop yeni uç; hedef 2R. Dilim 15 dk / 1s.
+10 Inside bar: anne mumun içinde kalan mum; anne ucunun kapanışla kırılması, 50 mumluk ortalama yönünde → stop iç mumun karşı ucu, hedef 2R.
+11 Ret bloğu (günlük CRT + geri dönüş): CRT-2 koşulu; B'nin süpürme fitilinin ortasına limit; stop fitil ucu; hedef A'nın karşı ucu.
+SINANMAYAN (mekanik değil ya da veri yok): SMT dışında korelasyon, footprint, TPO/hacim profili şekilleri (B-profil), çeyrek teorisi
+(yuvarlak sayılar), günlük önyargı "anlatısı", OTE (daha önce 4s'te sınandı, kaldı), mitigasyon/breaker/unicorn/BPR/IFVG bölgeleri
+(bölge haritası; Followoney'de OB/FVG daha önce yazı-tura çıktı).
+SEÇİLEN (geliştirmede her aileden en iyi iki, net R): crt2_1440_2R crt2_1440_karsi_rr2 ret_1440 ret_240 crt3_240 crt3_1440 donus_1440_2R donus_240_2R turtle_240 turtle_1440 nyman_2R nyman_karsi londra amdx_2R amdx_karsi fvg_60 fvg_15 smt_60 smt_15 inside_1440 inside_240 aplus_gun_choch_ema aplus_gun_choch_ema_yapi kontrol

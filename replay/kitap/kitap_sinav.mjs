@@ -1,0 +1,11 @@
+import { UC, hazir, K4, ICK } from './kitap.mjs';
+import { kos } from './pa_sina.mjs';
+import { C } from './kitap_c.mjs';
+const m = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1), TF = [5, 10, 15, 30, 60, 120], puan = (s) => Object.values(C).filter((f) => f(s)).length;
+export const kume = (R) => { const mm = m(R.map((r) => r.R)), g = new Map(); R.forEach((r) => { const k = Math.floor(r.t / 604800); g.set(k, (g.get(k) || 0) + r.R - mm); }); return mm / (Math.sqrt([...g.values()].reduce((a, v) => a + v * v, 0)) / R.length); };
+const satir = (ad, R, coins) => { if (R.length < 5) return console.log(ad.padEnd(26), R.length); const x = R.map((r) => r.R); console.log(ad.padEnd(26), String(R.length).padStart(5), '%' + (100 * x.filter((v) => v > 0).length / x.length).toFixed(0), 'net', m(x).toFixed(3).padStart(6), 'haftaT', kume(R).toFixed(1).padStart(4), '|', coins.map((c) => { const q = R.filter((r) => r.o.ad === c).map((r) => r.R); return c + ' ' + (q.length ? m(q).toFixed(2) : '-'); }).join(' ')); };
+const G = { H2: [[...UC.map((c) => [c, ['m5g']])]], H1: [[...['SUI', 'ARB', 'OP', 'DOT', 'BCH', 'UNI', 'APT', 'FIL'].map((c) => [c, ['m5']]), ...['DOGE', 'ADA', 'LINK', 'AVAX', 'LTC', 'NEAR'].map((c) => [c, ['m5e']])]] };
+for (const [ad, [L]] of Object.entries(G)) { const V = {}; for (const k of TF) V[k] = L.map(([c, d]) => hazir(c, k * 60, d).o); const coins = L.map((x) => x[0]), hep = (f, tf = TF) => tf.flatMap((k) => kos(V[k], (s) => K4(s) && f(s), '½1R+iz'));
+  console.log('=== ' + ad); satir('süzgeçsiz iç kırılım', TF.flatMap((k) => kos(V[k], ICK, '½1R+iz')), coins); satir('K4', hep(() => 1), coins); for (const p of [[0, 1], [2], [3], [4], [5, 6]]) satir('puan ' + p.join('-'), hep((s) => p.includes(puan(s))), coins); satir('puan≤2', hep((s) => puan(s) <= 2), coins); satir('puan≥3', hep((s) => puan(s) >= 3), coins); satir('puan≥4', hep((s) => puan(s) >= 4), coins);
+  for (const k of TF) { satir(k + 'dk puan≥3', hep((s) => puan(s) >= 3, [k]), coins); satir(k + 'dk puan≥4', hep((s) => puan(s) >= 4, [k]), coins); }
+  for (const [a, f] of Object.entries(C)) { const v = hep(f), y = hep((s) => !f(s)); console.log('   ' + a.padEnd(10), 'var', v.length, m(v.map((r) => r.R)).toFixed(3), 'yok', y.length, m(y.map((r) => r.R)).toFixed(3), 'fark', (m(v.map((r) => r.R)) - m(y.map((r) => r.R))).toFixed(3)); } }

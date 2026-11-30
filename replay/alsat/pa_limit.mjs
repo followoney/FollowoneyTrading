@@ -1,0 +1,10 @@
+// kırılan iç seviyeye limitle giriş (geri çekilmede) — 12 coin geliştirme; giriş maker 2 bp + çıkış 5 bp = 7 bp
+import { DEV, YENI, CIKIS } from './pa_sina.mjs';
+import { yukleU } from './pa_ust.mjs';
+const C = [...DEV, ...YENI], ic = (s) => s.tip === 'icdonus' && s.rA < 6, ort = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+const F = { KURAL: (s) => ic(s) && s.d >= 0 && s.hd >= 0 && (s.d > 0 || s.hd > 0 || (s.sw <= 24 && s.swA)) && s.dr < 0.5, '1s itki + kendi itki': (s) => ic(s) && s.h1 > 0 && s.d > 0, '1s+4s itki': (s) => ic(s) && s.h1 > 0 && s.h4 > 0, '1s itki geri<.5': (s) => ic(s) && s.h1 > 0 && s.dr < 0.5, filtresiz: ic };
+for (const sn of [300, 900]) { const V = yukleU(C, sn); for (const [ad, f] of Object.entries(F)) for (const [g, oran, mal] of [['kapanışta piyasa', 0, 0.001], ['limit ¼ geri', 0.25, 0.0007], ['limit ½ geri', 0.5, 0.0007]]) {
+  const R = [], bp = []; let top = 0; for (const o of V) { let bos = -1; for (const s of o.sig) { if (s.i <= bos || !f(s)) continue; top++; let gi = s.i, gp = s.c; if (oran) { gp = s.c - s.y * oran * Math.abs(s.c - s.stop); gi = -1; for (let j = s.i + 1; j <= s.i + 24 && j < o.n; j++) { if (s.y > 0 ? o.l[j].l < gp : o.l[j].h > gp) { gi = j; break; } if ((o.l[j].c - s.c) * s.y > Math.abs(s.c - s.stop)) break; } if (gi < 0) continue; }
+    let q = { ...s, i: gi - (oran ? 1 : 0), c: gp }; if (oran) { const b = o.l[gi]; if (s.y > 0 ? b.l <= s.stop : b.h >= s.stop) { const r = Math.abs(gp - s.stop) / gp; R.push((-r - mal) / r); bp.push((-r - mal) * 1e4); bos = gi; continue; } q = { ...s, i: gi, c: gp }; }
+    const [j, p] = CIKIS['½1R+iz'](o, q), gg = (p / gp - 1) * s.y, r = Math.abs(gp - s.stop) / gp; R.push((gg - mal) / r); bp.push((gg - mal) * 1e4); bos = j; } }
+  const m = ort(R), sd = Math.sqrt(ort(R.map((v) => (v - m) ** 2))); console.log(sn / 60 + 'dk', ad.padEnd(22), g.padEnd(18), 'n', R.length, 'doluş %' + (100 * R.length / top).toFixed(0), 'kazanan %' + (100 * R.filter((v) => v > 0).length / R.length).toFixed(0), 'net', m.toFixed(3) + 'R', 't', (m / sd * Math.sqrt(R.length)).toFixed(1), ort(bp).toFixed(1) + ' bp'); } }

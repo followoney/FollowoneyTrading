@@ -1,0 +1,87 @@
+//@version=5
+// Trend Puanı (sade sürüm) — A / B / C puan mantığı + isteğe bağlı ERKEN TETİK atomu. replay/trend_puani.mjs ve replay/erken_tetik.mjs ile AYNI hesap.
+//   1,1 ayarında kural tek atoma iner: yükselişte kapanış < önceki dip (düşüşte kapanış > önceki tepe) → dönüş.
+//   Erken tetik (bir mum önce var olan bilgi): "Derin kapanis" = kapanış önceki mumun 0,705–1 bölgesinde; "Ret mumu" = yeni tepe ama
+//   kendi aralığının alt üçte birinde kapanış (düşüşte aynası). Ölçüm: 1,1 sinyalinden ~%20 oranında 1 mum önce, ama sinyal sayısı ~1,5 kat
+//   ve sahte oranı ~%95 (standart 1,1: ~%83).
+indicator("Trend Puani", "T-Puan", overlay=true, max_bars_back=50)
+
+esik    = input.float(1.0, "Donus esigi (puan)", step=0.5, minval=0.5)
+pencere = input.int(1, "Puan penceresi (mum)", minval=1, maxval=20)
+tetik   = input.string("Standart", "Erken tetik", options=["Standart", "Derin kapanis (0,705)", "Ret mumu (fitil)"])
+gosZem  = input.bool(true, "Zemin rengi")
+renkUp  = input.color(#29E7FF, "Yukselis rengi")
+renkDn  = input.color(#FF3DA6, "Dusus rengi")
+
+h1 = nz(high[1], high)
+l1 = nz(low[1], low)
+c1 = nz(close[1], close)
+h2 = nz(high[2], h1)
+l2 = nz(low[2], l1)
+
+var int   s         = 0
+var bool  uyariOnce = false
+var int   kac       = 0
+var float S         = 0.0
+pt      = 0.0
+uyari   = false
+ekTetik = false
+oncekiS = s
+
+if bar_index >= 2
+    if s == 0
+        if close > h1
+            s := 1
+        else if close < l1
+            s := -1
+    else
+        uyari := s > 0 ? close < l1 : close > h1
+        R = h1 - l1
+        if uyariOnce
+            if s > 0
+                pt := close < l1 ? -2.0 : close < c1 ? -1.0 : close <= h1 ? 0.0 : high > h2 ? 2.0 : 1.0
+            else
+                pt := close > h1 ? -2.0 : close > c1 ? -1.0 : close >= l1 ? 0.0 : low < l2 ? 2.0 : 1.0
+        else
+            if s > 0
+                dYuk = R > 0 ? (h1 - close) / R : 0.5
+                pt := close > h1 ? 1.0 : uyari ? -1.0 : R > 0 ? (dYuk < 0.382 ? 0.5 : dYuk < 0.705 ? 0.0 : -0.5) : 0.0
+            else
+                dDus = R > 0 ? (close - l1) / R : 0.5
+                pt := close < l1 ? 1.0 : uyari ? -1.0 : R > 0 ? (dDus < 0.382 ? 0.5 : dDus < 0.705 ? 0.0 : -0.5) : 0.0
+        kac := math.min(kac + 1, pencere)
+        toplam = 0.0
+        for j = 0 to kac - 1
+            toplam += pt[j]
+        S := toplam
+        uyariOnce := uyari
+        boy = high - low
+        if tetik == "Derin kapanis (0,705)"
+            ekTetik := R > 0 and (s > 0 ? (h1 - close) / R >= 0.705 : (close - l1) / R >= 0.705)
+        else if tetik == "Ret mumu (fitil)"
+            ekTetik := boy > 0 and (s > 0 ? high > h1 and (close - low) / boy < 1.0 / 3.0 : low < l1 and (high - close) / boy < 1.0 / 3.0)
+        if S <= -esik or ekTetik
+            s := -s
+            kac := 0
+            uyariOnce := false
+            S := 0.0
+
+donus  = s != oncekiS and oncekiS != 0
+yukari = donus and s == 1
+asagi  = donus and s == -1
+renk   = s == 1 ? renkUp : renkDn
+
+bgcolor(gosZem and s != 0 ? color.new(renk, uyari ? 93 : 85) : na, title="Zemin")
+plotshape(yukari, "Yukselise donus", shape.triangleup, location.belowbar, renkUp, size=size.small)
+plotshape(asagi, "Dususe donus", shape.triangledown, location.abovebar, renkDn, size=size.small)
+plot(S, "Trend puani", color=color.new(color.white, 100), display=display.data_window)
+
+d200 = math.sum(donus ? 1 : 0, 200)
+var table tb = table.new(position.top_right, 1, 2, bgcolor=color.new(#05070D, 15), border_width=1)
+if barstate.islast
+    durum = s == 1 ? "YUKSELIS" : s == -1 ? "DUSUS" : "-"
+    table.cell(tb, 0, 0, "Trend: " + durum + (uyari ? " (uyari)" : "") + "  · tetik: " + tetik, text_color=renk, text_size=size.small)
+    table.cell(tb, 0, 1, "Trend puani: " + str.tostring(S, "#.##") + "  · son 200 mumda donus: " + str.tostring(d200), text_color=color.white, text_size=size.small)
+
+alertcondition(yukari, "Trend Puani yukselise dondu", "Trend Puani: yukselise donus")
+alertcondition(asagi, "Trend Puani dususe dondu", "Trend Puani: dususe donus")

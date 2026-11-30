@@ -1,0 +1,9 @@
+ÖN KAYIT 2 · v32 pusu taraması, düzeltilmiş kurallar · 2026-11-25 (2020–2022 verisine BAKILMADAN yazıldı)
+Birinci sınav sonucu: S1 alıcı patlaması KALDI (eski −0,18R), S2 sessiz patlama KALDI (eski −0,08R), S4 çöküş tepkisi ≈ 0 (+0,02R), S3 toplama ve S6 dağıtım ZAYIF (hep artı, t 0,9–1,2), S5 sıkışma GEÇTİ (b +0,14R t2,1; eski +0,08R).
+Bu kurallar 2024-07 sonrası bütün coinlerde (geliştirme) doz-yanıtına bakılarak netleştirildi:
+T1 SIKIŞMA: WMA 55/89/144/233 bandı son 24 saatte ≤ 1,5 ATR; kapanış 48 saat tepesinin (dibinin) ve bandın dışında; v > 2; yönde akış > %12; BTC 24 saatte ters yönde %1'den fazla gitmemiş. AL/SAT.
+T2 DAĞITIM: 72 saat akışı ≤ −%6; 72 saat aralığı ≤ 14 ATR; kapanış < 72 saat dip; v > 1,5; akış < 0. SAT.
+T3 TOPLAMA: 72 saat akışı ≥ +%3; aralık ≤ 14 ATR; kapanış > 72 saat tepe; v > 1,5; akış > 0; BTC 50 günlük ortalamasının üstünde. AL.
+Ortak: günlük hacim (7 gün ort.) ≥ 25 M$; stop 3 ATR; hedef 2R, en çok 168 saat; maliyet 12–24 bp.
+Sınav 3: 2020-02 .. 2022-12, Binance USDT vadeli, o dönemde listede olup bugün de işlem gören coinler.
+ÖLÇÜT: GEÇTİ = ort. R > 0 ve hafta-kümeli t ≥ 1,3 · ZAYIF = ort. R > 0 · KALDI = ort. R ≤ 0. Üçü birleşik t ≥ 1,65 ise sistem bütünü GEÇTİ.

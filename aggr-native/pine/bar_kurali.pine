@@ -1,0 +1,73 @@
+//@version=5
+// Bar Kuralı — kullanıcının "tek mum kararı" trend kuralı (replay/bar_kurali.mjs ile AYNI hesap; ayar ve yumuşatma yok).
+//   Yükseliş: kapanış > önceki mumun dibi → sürer; tepe > önceki tepe → GÜÇLÜ.
+//   Kapanış < önceki dip → UYARI. Sonraki mum: kapanış > uyarı mumunun dibi VE tepe > uyarıdan önceki mumun tepesi → sürer;
+//   değilse → DÜŞÜŞE DÖNÜŞ. Düşüş bunun aynası.
+indicator("Bar Kuralı", "Bar-Kural", overlay=true)
+
+gosZem   = input.bool(true, "Zemin rengi (soluk = uyarı mumu, karar sonraki mumda)")
+gosGuc   = input.bool(true, "Güçlü trend mumlarını işaretle")
+gosSev   = input.bool(true, "Uyarıda karar seviyelerini çiz")
+renkUp   = input.color(#29E7FF, "Yükseliş rengi")
+renkDn   = input.color(#FF3DA6, "Düşüş rengi")
+
+var int   s    = 0
+var bool  uy   = false
+var float uL   = na   // uyarı mumunun dibi
+var float uH   = na   // uyarı mumunun tepesi
+var float oncH = na   // uyarıdan önceki mumun tepesi
+var float oncL = na   // uyarıdan önceki mumun dibi
+guclu   = false
+oncekiS = s
+
+if s == 0
+    if close > high[1]
+        s := 1
+    else if close < low[1]
+        s := -1
+else if uy
+    if s == 1
+        s := close > uL and high > oncH ? 1 : -1
+    else
+        s := close < uH and low < oncL ? -1 : 1
+    uy := false
+else if s == 1
+    if close < low[1]
+        uy   := true
+        uL   := low
+        uH   := high
+        oncH := high[1]
+        oncL := low[1]
+    else if high > high[1]
+        guclu := true
+else
+    if close > high[1]
+        uy   := true
+        uL   := low
+        uH   := high
+        oncH := high[1]
+        oncL := low[1]
+    else if low < low[1]
+        guclu := true
+
+donus  = s != oncekiS and oncekiS != 0
+yukari = donus and s == 1
+asagi  = donus and s == -1
+
+bgcolor(gosZem and s != 0 ? color.new(s == 1 ? renkUp : renkDn, uy ? 93 : 85) : na, title="Zemin")
+plot(gosSev and uy ? (s == 1 ? oncH : oncL) : na, "Geçilmesi gereken (2 mum önceki tepe / dip)", color=color.new(color.white, 25), style=plot.style_linebr)
+plot(gosSev and uy ? (s == 1 ? uL : uH) : na, "Üstünde / altında kapanmalı (uyarı mumu)", color=color.new(color.orange, 20), style=plot.style_linebr)
+plotshape(gosGuc and guclu and s == 1, "Güçlü yükseliş", shape.circle, location.belowbar, color.new(renkUp, 20), size=size.tiny)
+plotshape(gosGuc and guclu and s == -1, "Güçlü düşüş", shape.circle, location.abovebar, color.new(renkDn, 20), size=size.tiny)
+plotshape(yukari, "Yükselişe dönüş", shape.triangleup, location.belowbar, renkUp, size=size.small)
+plotshape(asagi, "Düşüşe dönüş", shape.triangledown, location.abovebar, renkDn, size=size.small)
+
+d200 = math.sum(donus ? 1 : 0, 200)
+var table tb = table.new(position.top_right, 1, 2, bgcolor=color.new(#05070D, 15), border_width=1)
+if barstate.islast
+    table.cell(tb, 0, 0, "Bar Kuralı · son 200 mumda dönüş: " + str.tostring(d200), text_color=color.white, text_size=size.small)
+    table.cell(tb, 0, 1, "Durum: " + (s == 1 ? "YÜKSELİŞ" : s == -1 ? "DÜŞÜŞ" : "-") + (uy ? " (uyarı: karar sonraki mumda)" : guclu ? " · GÜÇLÜ" : ""), text_color=s == 1 ? renkUp : renkDn, text_size=size.small)
+
+alertcondition(yukari, "Bar Kuralı yükselişe döndü", "Bar Kuralı: yükselişe dönüş")
+alertcondition(asagi, "Bar Kuralı düşüşe döndü", "Bar Kuralı: düşüşe dönüş")
+alertcondition(uy, "Bar Kuralı uyarı", "Bar Kuralı: uyarı mumu, karar sonraki mumda")

@@ -1,0 +1,134 @@
+// Ağaçorman al-sat: motor bağımsız karşılıkla her mumda aynı mı; geleceğe bakıyor mu; sayfa yenilenince (başlangıç kayınca) sinyal
+// değişiyor mu; süzgeç gerçekten eliyor mu; karne, eğri ve ters dönüş seviyesi doğru mu.
+// Bölgeler: OB + FVG birleşimi, defterden dolu / boş ölçüsü, canlı dokunuş karnesi. Efektler: hepsi hatasız çizilir ve kendiliğinden biter.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { motoruYukle } from '../aggr-native/engine/birlestir.mjs';
+
+const L = motoruYukle(), { Agacorman, Followoney } = L, B = L.bolge;
+function rast(t) { let z = t; return () => (z = (z * 48271) % 2147483647) / 2147483647; }
+function seri(n, tohum, p0 = 100) {
+  const r = rast(tohum), o = []; let lp = Math.log(p0), hiz = 0, kal = 0, yatay = false, orta = lp;
+  for (let i = 0; i < n; i++) {
+    if (kal-- <= 0) { kal = 20 + Math.floor(r() * 70); yatay = r() < 0.3; hiz = (r() - 0.5) * 0.009; orta = lp; }
+    const a = Math.exp(lp); lp += (yatay ? (orta - lp) * 0.1 : hiz) + (r() + r() - 1) * 0.005;
+    const c = Math.exp(lp), u = Math.max(a, c), d = Math.min(a, c);
+    o.push({ t: 1700000000 + i * 300, o: a, h: u * (1 + r() * 0.003), l: d * (1 - r() * 0.003), c, v: 500 + r() * 1500 });
+  }
+  return o;
+}
+const ayna = (l) => l.map((b) => ({ ...b, o: 1e4 / b.o, h: 1e4 / b.l, l: 1e4 / b.h, c: 1e4 / b.c }));
+const yk = (a, b, ad) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), ad + ': ' + a + ' ≠ ' + b);
+/* ---------- bağımsız karşılık: adımlar liste olarak tutulur, yön son iki adımdan okunur ---------- */
+function referans(m, P) {
+  const C = m.map((b) => b.c), yz = []; let a = 0;
+  m.forEach((b, i) => { const tr = (i ? Math.max(b.h, C[i - 1]) - Math.min(b.l, C[i - 1]) : b.h - b.l) / b.c; a = i ? a + (tr - a) / Math.min(i + 1, 100) : tr; yz[i] = a; });
+  const adim = [{ i: 0, p: C[0], y: 0 }], yon = [0];
+  for (let i = 1; i < C.length; i++) {
+    const s = adim[adim.length - 1], kt = (P.tur === 'yuzde' ? P.yuzde / 100 : P.k * yz[i]) * C[i], f = C[i] - s.p;
+    if (Math.abs(f) > kt) adim.push({ i, p: C[i], y: Math.sign(f) });
+    yon[i] = adim[adim.length - 1].y;
+  }
+  const bas = C.map((_, i) => { let q = adim[0]; for (const x of adim) if (x.i <= i) q = x; else break; return q.p; });
+  const f = new Followoney({ ana: 5, ic: 2 }), tak = [], isl = []; let p = 0, g = null;
+  m.forEach((b, i) => { f.ekle(b); if (p && yon[i] !== p) { isl.push({ yon: p, gi: g.i, ci: i, net: (Math.log(C[i] / g.p) * p - 0.001) / g.a, bp: (C[i] / g.p - 1) * p * 1e4 - 10 }); p = 0; } if (!p && yon[i] && (P.onay === 'duz' || f.durum === yon[i]) && i >= 60) { p = yon[i]; g = { i, p: C[i], a: yz[i] }; } tak[i] = p; });
+  const ham = []; let h = null; yon.forEach((y, i) => { if (!i || y === yon[i - 1] || !y) return; if (h && i > 60) ham.push((C[i] / h.p - 1) * h.y * 1e4 - 10); h = { y, p: C[i] }; });
+  return { yon, bas, tak, isl, ham };
+}
+function karsilastir(m, P) {
+  P = { tur: 'atr', k: 5, yuzde: 1, onay: 'itki', ...P }; const R = referans(m, P), z = new Agacorman(P), hepsi = []; const asil = z.kapat; z.kapat = function (i, c) { asil.call(this, i, c); hepsi.push(this.islemler[this.islemler.length - 1]); };
+  m.forEach((b, i) => { z.ekle(b); assert.equal(z.yon[i], R.yon[i], 'yön ' + i); yk(z.bas[i], R.bas[i], 'basamak ' + i); assert.equal(z.tak[i], R.tak[i], 'sinyal ' + i); });
+  assert.equal(hepsi.length, R.isl.length); R.isl.forEach((t, q) => { assert.deepEqual([hepsi[q].yon, hepsi[q].gi, hepsi[q].ci], [t.yon, t.gi, t.ci]); yk(hepsi[q].net, t.net, 'net'); yk(hepsi[q].bp, t.bp, 'bp'); });
+  const K = z.karne(); if (R.isl.length > 1) { const N = R.isl.map((t) => t.net), o = N.reduce((a, b) => a + b, 0) / N.length; yk(K.net, o, 'ort'); yk(K.kaz, N.filter((x) => x > 0).length / N.length, 'kazanan'); yk(z.egri[z.egri.length - 1], R.isl.reduce((a, t) => a + t.bp, 0), 'eğri toplamı'); }
+  assert.equal(z.ham.n, R.ham.length, 'süzgeçsiz sayı'); if (R.ham.length) yk(z.ham.bp, R.ham.reduce((a, b) => a + b, 0), 'süzgeçsiz toplam');
+  return { isl: R.isl.length, ham: R.ham.length, al: R.isl.filter((t) => t.yon > 0).length, sat: R.isl.filter((t) => t.yon < 0).length, elenen: z.elenen.length };
+}
+test('motor: basamak, yön, sinyal, işlem, karne ve süzgeçsiz kıyas her mumda bağımsız karşılıkla aynı', () => {
+  const t = { isl: 0, ham: 0, al: 0, sat: 0, elenen: 0 }, dene = (m, P) => { const s = karsilastir(m, P); for (const k in t) t[k] += s[k]; };
+  dene(seri(6000, 7), {}); dene(ayna(seri(6000, 7)), {}); dene(seri(6000, 19, 60000), { k: 3 }); dene(ayna(seri(6000, 23)), { k: 3 }); dene(seri(6000, 31), { k: 8 }); dene(seri(3000, 3), { onay: 'duz' }); dene(seri(3000, 5), { tur: 'yuzde', yuzde: 2 }); dene(ayna(seri(3000, 9)), { tur: 'yuzde', yuzde: 1.2, onay: 'duz' });
+  assert.ok(t.isl > 60 && t.al > 20 && t.sat > 20 && t.ham > t.isl && t.elenen > 5, JSON.stringify(t));
+});
+test('yeniden çizmez: yarıda kesilen hesapla tam hesap aynı geçmişi verir', () => {
+  const m = seri(2600, 61), tam = new Agacorman({}); m.forEach((b) => tam.ekle(b));
+  for (const N of [700, 1333, 2400]) { const z = new Agacorman({}); m.slice(0, N).forEach((b) => z.ekle(b)); assert.deepEqual(tam.bas.slice(0, N), z.bas); assert.deepEqual(tam.tak.slice(0, N), z.tak); z.islemler.forEach((t) => assert.deepEqual(tam.islemler.find((x) => x.gi === t.gi), t)); }
+});
+test('yenilenince kaymaz: geçmiş farklı bir mumdan başlasa da son 230 mumun sinyalleri aynıdır', () => {
+  let n = 0;
+  for (const tohum of [3, 17, 77, 101, 255]) for (const P of [{}, { k: 3 }, { tur: 'yuzde', yuzde: 2.5 }]) {
+    const m = seri(4400, tohum), a = new Agacorman(P), b = new Agacorman(P), c = new Agacorman(P); m.forEach((x) => a.ekle(x)); m.slice(137).forEach((x) => b.ekle(x)); m.slice(911).forEach((x) => c.ekle(x));
+    assert.deepEqual(a.tak.slice(-230), b.tak.slice(-230), tohum + ''); assert.deepEqual(a.tak.slice(-230), c.tak.slice(-230), tohum + ''); yk(a.a, b.a, 'basamak'); n++;
+  }
+  assert.equal(n, 15);
+});
+test('süzgeç: sinyal ancak fiyat aralıktan aynı yönde çıkmışken gelir; elenen dönüşler sinyal olmamıştır; sinyal sayısı azalır', () => {
+  const m = seri(16000, 13), a = new Agacorman({ onay: 'duz' }), b = new Agacorman({}), f = new Followoney({ ana: 5, ic: 2 });
+  m.forEach((x, i) => { a.ekle(x); const p0 = b.p; b.ekle(x); f.ekle(x); if (b.p && b.p !== p0) assert.equal(f.durum, b.p, 'itki ' + i); });
+  assert.ok(b.k.n > 20 && b.k.n < a.k.n * 0.8, b.k.n + '/' + a.k.n);
+  const gir = new Set(b.islemler.map((t) => t.gi)); b.elenen.forEach((e) => { let k = e.i; while (k < b.yon.length && b.yon[k] === e.yon) { assert.notEqual(b.tak[k], e.yon, 'elenen ' + e.i); k++; } assert.ok(!gir.has(e.i)); });
+});
+test('ters dönüş seviyesi: o seviyenin hemen ötesindeki kapanış yönü çevirir, berisindeki çevirmez', () => {
+  let n = 0;
+  for (const P of [{ tur: 'yuzde', yuzde: 2 }, { tur: 'yuzde', yuzde: 0.8 }, {}]) for (const tohum of [5, 8, 21]) {
+    const m = seri(900, tohum);
+    for (const N of [300, 520, 777, 899]) {
+      const kur = () => { const z = new Agacorman(P); m.slice(0, N).forEach((b) => z.ekle(b)); return z; }, z = kur(); if (!z.d) continue; const s = z.sev(), d = z.d; assert.ok((z.C[N - 1] - s) * d > 0, 'seviye fiyatın doğru tarafında');
+      if (P.tur === 'yuzde') for (const [e, bek] of [[1e-6, -d], [-1e-6, d]]) { const c = s * (1 - d * e), q = kur(); q.ekle({ t: 0, o: c, h: c, l: c, c, v: 1 }); assert.equal(q.d, bek, N + ' ' + e); n++; }
+      // ATR kutuda seviye, ATR değişmezse geçerlidir: denklemin kendisi sınanır
+      else { const q = z.kutu(); yk(d > 0 ? z.a - q * s : z.a + q * s, s, 'denklem'); n++; }
+    }
+  }
+  assert.ok(n > 30, n + '');
+});
+test('cümle: sinyal varken ve yokken doğru söyler, kazanç vaat etmez', () => {
+  const z = new Agacorman({}), gor = {}; seri(6000, 7).forEach((b) => { z.ekle(b); const s = L.agCumle(z, 'itki'); assert.doesNotMatch(s, /kesin|garanti|kazan/i); if (z.p > 0) { gor.al = 1; assert.match(s, /^Al sinyali sürüyor\..* altında kapanış/); } else if (z.p < 0) { gor.sat = 1; assert.match(s, /^Sat sinyali sürüyor\..* üstünde kapanış/); } else if (z.d) { gor.yok = 1; assert.match(s, /sinyal verilmedi/); } });
+  assert.deepEqual(Object.keys(gor).sort(), ['al', 'sat', 'yok']);
+});
+
+/* =========================== BÖLGELER =========================== */
+const mumlar = Array.from({ length: 50 }, (_, i) => ({ t: 1000 + i * 60 }));
+const w = (tur, yon, i, alt, ust, ek) => ({ tur, yon, i, ust, alt, cu: ust, ca: alt, ...ek });
+test('bölge: FVG komşu OB\'ye katılır; üst üste OB\'ler birleşir; fiyatın geçtiği bölge gösterilmez; küçük FVG elenir', () => {
+  const f = (l) => ({ atr: 1, bolgeler: l });
+  let z = B.tek(f([w('ob', 1, 5, 90, 91), w('fvg', 1, 6, 91.2, 92)]), mumlar, 100, '');
+  assert.equal(z.length, 1); assert.deepEqual([z[0].ob, z[0].fvg, z[0].alt, z[0].ust, z[0].t], [true, true, 90, 91, 1000 + 5 * 60]);
+  z = B.tek(f([w('ob', 1, 5, 90, 91), w('fvg', 1, 6, 91.6, 92.6)]), mumlar, 100, ''); assert.equal(z.length, 2, 'uzak FVG ayrı');
+  z = B.tek(f([w('ob', 1, 5, 90, 91), w('fvg', -1, 6, 90.2, 90.9)]), mumlar, 90.1, ''); assert.equal(z.filter((q) => q.fvg && q.ob).length, 0, 'ters yönler birleşmez');
+  z = B.tek(f([w('ob', 1, 5, 90, 91), w('ob', 1, 9, 90.3, 91.4)]), mumlar, 100, ''); assert.equal(z.length, 1); assert.deepEqual([z[0].alt, z[0].ust, z[0].kat, z[0].i], [90, 91.4, 2, 9]);
+  z = B.tek(f([w('ob', 1, 5, 88, 90.4), w('ob', 1, 9, 90, 91)]), mumlar, 100, ''); assert.equal(z.length, 1); assert.deepEqual([z[0].alt, z[0].ust], [90, 91], '2 ATR\'den geniş birleşim büyümez');
+  z = B.tek(f([w('ob', 1, 5, 90, 91), w('ob', -1, 6, 110, 111)]), mumlar, 89, ''); assert.deepEqual(z.map((q) => q.yon), [-1], 'altına inilen talep gitti');
+  z = B.tek(f([w('ob', 1, 5, 90, 91), w('ob', -1, 6, 110, 111)]), mumlar, 112, ''); assert.deepEqual(z.map((q) => q.yon), [1], 'üstüne çıkılan arz gitti');
+  z = B.tek(f([w('fvg', 1, 5, 90, 90.2), w('fvg', 1, 6, 95, 95.5)]), mumlar, 100, ''); assert.deepEqual(z.map((q) => q.alt), [95]);
+  assert.equal(B.tek({ atr: NaN, bolgeler: [w('ob', 1, 5, 90, 91)] }, mumlar, 100, '').length, 0);
+  assert.equal(B.ortak({ ust: 10, alt: 8 }, { ust: 9, alt: 5 }), 0.5); assert.equal(B.ortak({ ust: 10, alt: 8 }, { ust: 7, alt: 5 }), 0);
+});
+// yapay defter: fiyat 100, adım 0,1, her kademede "v" dolar; bölge içine "ek" dolar eklenebilir
+function defter(v, ek = [], uzak = 10) {
+  const n = 200, base = 90, step = 0.1, bid = new Float64Array(n), ask = new Float64Array(n);
+  for (let r = 0; r < n; r++) { const p = base + (r + 0.5) * step; if (Math.abs(p - 100) > uzak) continue; if (p < 100) bid[r] = v; else ask[r] = v; }
+  ek.forEach(([p, d]) => { const r = Math.floor((p - base) / step); if (p < 100) bid[r] += d; else ask[r] += d; });
+  return { n, base, step, bid, ask, canli: ['x'] };
+}
+const TA = { yon: 1, alt: 96, ust: 97 }, AR = { yon: -1, alt: 103, ust: 104 };
+test('defter: ölçü karşı tarafta aynı uzaklığa göredir; dolu / normal / boş; uzaklık ölçüyü bozmaz', () => {
+  let d = B.defter(TA, defter(10), 100, []); yk(d.oran, 1, 'eşit defter'); yk(d.top, 100, 'toplam'); assert.equal(B.hal(d), 'normal');
+  d = B.defter(AR, defter(10), 100, []); yk(d.oran, 1, 'arz'); assert.equal(B.hal(d), 'normal');
+  d = B.defter(TA, defter(10, [[96.55, 100]]), 100, []); yk(d.oran, 2, 'alıcı eklendi'); assert.equal(B.hal(d), 'dolu'); assert.equal(d.sat.indexOf(Math.max(...d.sat)), 3);
+  d = B.defter(TA, defter(10, [[103.55, 100]]), 100, []); yk(d.oran, 0.5, 'karşıda çok'); assert.equal(B.hal(d), 'bos');
+  d = B.defter(AR, defter(10, [[103.55, 100]]), 100, []); yk(d.oran, 2, 'satıcı eklendi'); assert.equal(B.hal(d), 'dolu');
+  // fiyata yakın kalın, uzakta ince defter: iki yan eşitse oran yine 1
+  const p = defter(10); for (let r = 0; r < p.n; r++) { const u = Math.abs(p.base + (r + 0.5) * p.step - 100); p.bid[r] *= 1 / (1 + u); p.ask[r] *= 1 / (1 + u); }
+  yk(B.defter(TA, p, 100, []).oran, 1, 'eğimli defter');
+  // fiyat bölgenin içindeyken yalnız doğru taraf sayılır
+  d = B.defter({ yon: 1, alt: 99, ust: 101 }, defter(10), 100, []); yk(d.top, 100, 'yalnız alıcı tarafı'); yk(d.oran, 1, 'içeride');
+  const cap = defter(10); cap.bid[104] = 500; d = B.defter({ yon: 1, alt: 99, ust: 101 }, cap, 100, []); yk(d.top, 100, 'borsalar kesişse de fiyatın üstündeki alıcı sayılmaz');
+  assert.equal(B.hal(null), 'yok'); assert.equal(B.hal(B.defter({ yon: 1, alt: 100.5, ust: 101 }, defter(10), 100, [])), 'yok', 'fiyatın yanlış tarafı');
+});
+test('defter: bölgenin dörtte üçünü görmeyen defter hüküm vermez; duvar ancak büyükse ve içerideyse sayılır', () => {
+  assert.equal(B.hal(B.defter(TA, defter(10, [], 3.4), 100, [])), 'yok', 'defter 3,4 uzağı görüyor, bölge 3–4');
+  assert.notEqual(B.hal(B.defter(TA, defter(10, [], 3.9), 100, [])), 'yok');
+  const tek = defter(10); for (let r = 0; r < tek.n; r++) if (tek.base + (r + 0.5) * tek.step > 103.2) tek.ask[r] = 0; tek.ask[199] = 50; assert.equal(B.hal(B.defter(TA, tek, 100, [])), 'yok', 'karşı taraf kısa, uzaktaki tek emir kandırmaz');
+  const sey = defter(10, [], 2); [96.05, 96.55, 96.95].forEach((q) => { sey.bid[Math.floor((q - 90) / 0.1)] = 900; }); [103.15, 103.75].forEach((q) => { sey.ask[Math.floor((q - 90) / 0.1)] = 5; }); assert.equal(B.hal(B.defter(TA, sey, 100, [])), 'yok', 'seyrek uzak emirler');
+  const D = (v, p, yon = 1) => B.defter(TA, defter(10), 100, [{ p, v, yon }]);
+  assert.equal(B.hal(D(30, 96.5)), 'dolu'); assert.equal(B.hal(D(20, 96.5)), 'normal', 'küçük duvar'); assert.equal(B.hal(D(30, 95)), 'normal', 'dışarıda'); assert.equal(B.hal(D(30, 96.5, -1)), 'normal', 'ters yön');
+  const z = B.defter(TA, defter(10, [[103.5, 60]]), 100, [{ p: 96.5, v: 90, yon: 1 }]); assert.equal(B.hal(z), 'bos', 'karşı taraf çok üstünse duvar boşu dolu yapmaz');
+});

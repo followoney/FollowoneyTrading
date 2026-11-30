@@ -1,0 +1,145 @@
+//@version=5
+// Trend Puanı + Yapı Süzgeci — hızlı Trend Puanı sinyallerini piyasa yapısıyla (HL / LH, CHoCH) ayıklar.
+// replay/yapi_suzgeci.mjs ile AYNI hesap.
+//   Hızlı katman: Trend Puanı (varsayılan eşik 1, pencere 1).
+//   Yapı katmanı: yükselişteyken satış ancak hızlı katman da düşüşteyken ve kapanış SON YÜKSELEN DİBİN (HL) altına inince kabul edilir;
+//   dönüşten sonra henüz HL oluşmadıysa eski dip kullanılır. Düşüşte aynası (son alçalan tepe, LH). Süzülen hızlı sinyaller soluk gösterilir.
+indicator("Trend Puani + Yapi", "TP-Yapi", overlay=true, max_bars_back=80)
+
+esik    = input.float(1.0, "Hizli katman: donus esigi (puan)", step=0.5, minval=0.5)
+pencere = input.int(1, "Hizli katman: puan penceresi (mum)", minval=1, maxval=20)
+k       = input.int(3, "Yapi: pivot gucu (sol / sag mum; buyuk = daha temiz, daha gec)", minval=1, maxval=10)
+gosAra  = input.bool(true, "Suzulen ara sinyalleri soluk goster")
+gosSev  = input.bool(true, "Izlenen yapi seviyesini ciz (HL / LH)")
+gosZem  = input.bool(true, "Zemin rengi")
+renkUp  = input.color(#29E7FF, "Yukselis rengi")
+renkDn  = input.color(#FF3DA6, "Dusus rengi")
+
+// ---------- hızlı katman: Trend Puanı ----------
+h1 = nz(high[1], high)
+l1 = nz(low[1], low)
+c1 = nz(close[1], close)
+h2 = nz(high[2], h1)
+l2 = nz(low[2], l1)
+
+var int   f         = 0
+var bool  uyariOnce = false
+var int   kac       = 0
+pt    = 0.0
+uyari = false
+
+if bar_index >= 2
+    if f == 0
+        if close > h1
+            f := 1
+        else if close < l1
+            f := -1
+    else
+        uyari := f > 0 ? close < l1 : close > h1
+        R = h1 - l1
+        if uyariOnce
+            if f > 0
+                pt := close < l1 ? -2.0 : close < c1 ? -1.0 : close <= h1 ? 0.0 : high > h2 ? 2.0 : 1.0
+            else
+                pt := close > h1 ? -2.0 : close > c1 ? -1.0 : close >= l1 ? 0.0 : low < l2 ? 2.0 : 1.0
+        else
+            if f > 0
+                dYuk = R > 0 ? (h1 - close) / R : 0.5
+                pt := close > h1 ? 1.0 : uyari ? -1.0 : R > 0 ? (dYuk < 0.382 ? 0.5 : dYuk < 0.705 ? 0.0 : -0.5) : 0.0
+            else
+                dDus = R > 0 ? (close - l1) / R : 0.5
+                pt := close < l1 ? 1.0 : uyari ? -1.0 : R > 0 ? (dDus < 0.382 ? 0.5 : dDus < 0.705 ? 0.0 : -0.5) : 0.0
+        kac := math.min(kac + 1, pencere)
+        toplam = 0.0
+        for j = 0 to kac - 1
+            toplam += pt[j]
+        uyariOnce := uyari
+        if toplam <= -esik
+            f := -f
+            kac := 0
+            uyariOnce := false
+fOnce = nz(f[1])
+
+// ---------- yapı katmanı ----------
+var int   o        = 0
+var float refLow   = na
+var float refHigh  = na
+var float extHigh  = na
+var float extLow   = na
+var int   donusBar = -1
+extHigh := na(extHigh) ? high : math.max(extHigh, high)
+extLow  := na(extLow) ? low : math.min(extLow, low)
+
+isPH = bar_index >= 2 * k
+isPL = bar_index >= 2 * k
+if bar_index >= 2 * k
+    for j = 1 to k
+        if high[k] <= high[k + j] or high[k] <= high[k - j]
+            isPH := false
+        if low[k] >= low[k + j] or low[k] >= low[k - j]
+            isPL := false
+if bar_index - k > donusBar
+    if isPL and o == 1
+        refLow := low[k]
+    if isPH and o == -1
+        refHigh := high[k]
+
+oncekiO = o
+araSinyal = false
+if o == 0
+    if f != 0
+        o := f
+        donusBar := bar_index
+        lo10 = low
+        hi10 = high
+        for j = 1 to math.min(9, bar_index)
+            lo10 := math.min(lo10, low[j])
+            hi10 := math.max(hi10, high[j])
+        refLow  := lo10
+        refHigh := hi10
+        extHigh := high
+        extLow  := low
+else if o == 1
+    if f == -1 and close < refLow
+        o := -1
+        refHigh := extHigh
+        refLow := na
+        donusBar := bar_index
+        extHigh := high
+        extLow := low
+    else if f != fOnce and fOnce != 0
+        araSinyal := true
+else
+    if f == 1 and close > refHigh
+        o := 1
+        refLow := extLow
+        refHigh := na
+        donusBar := bar_index
+        extHigh := high
+        extLow := low
+    else if f != fOnce and fOnce != 0
+        araSinyal := true
+
+donus  = o != oncekiO and oncekiO != 0
+yukari = donus and o == 1
+asagi  = donus and o == -1
+renk   = o == 1 ? renkUp : renkDn
+seviye = o == 1 ? refLow : o == -1 ? refHigh : na
+
+bgcolor(gosZem and o != 0 ? color.new(renk, 85) : na, title="Zemin")
+plot(gosSev ? seviye : na, "Izlenen yapi seviyesi (HL / LH)", color=color.new(o == 1 ? renkDn : renkUp, 10), style=plot.style_stepline, linewidth=2)
+plotshape(yukari, "Yukselise donus (yapi onayli)", shape.triangleup, location.belowbar, renkUp, size=size.normal)
+plotshape(asagi, "Dususe donus (yapi onayli)", shape.triangledown, location.abovebar, renkDn, size=size.normal)
+plotshape(gosAra and araSinyal and f == 1, "Suzulen ara sinyal (al)", shape.triangleup, location.belowbar, color.new(color.gray, 55), size=size.tiny)
+plotshape(gosAra and araSinyal and f == -1, "Suzulen ara sinyal (sat)", shape.triangledown, location.abovebar, color.new(color.gray, 55), size=size.tiny)
+
+d200 = math.sum(donus ? 1 : 0, 200)
+a200 = math.sum(araSinyal ? 1 : 0, 200)
+var table tb = table.new(position.top_right, 1, 2, bgcolor=color.new(#05070D, 15), border_width=1)
+if barstate.islast
+    durum = o == 1 ? "YUKSELIS" : o == -1 ? "DUSUS" : "-"
+    table.cell(tb, 0, 0, "Trend (yapi onayli): " + durum + "  · izlenen seviye: " + str.tostring(seviye, format.mintick), text_color=renk, text_size=size.small)
+    table.cell(tb, 0, 1, "Son 200 mum: " + str.tostring(d200) + " donus, " + str.tostring(a200) + " ara sinyal suzuldu", text_color=color.white, text_size=size.small)
+
+alertcondition(yukari, "Yapi onayli yukselis", "Trend Puani + Yapi: yukselise donus")
+alertcondition(asagi, "Yapi onayli dusus", "Trend Puani + Yapi: dususe donus")

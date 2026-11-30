@@ -1,0 +1,8 @@
+import { hazirla, kos, ozet, yaz } from './pa_sina.mjs';
+import { npy } from '../followoney/fy_py.mjs';
+import { readdirSync } from 'node:fs';
+const D = process.argv[2] + '/uufuk/3 Arastirma testleri/', GR = { A: readdirSync(D).filter((f) => f.startsWith('y_') && f.endsWith('1h.npy')), B: readdirSync(D).filter((f) => f.startsWith('eski_') && f.endsWith('1h.npy')) };
+const ic = (s) => s.tip === 'icdonus' && s.rA < 6, ters = (s) => s.d >= 0 && s.hd >= 0, dev = (s) => s.d > 0 || s.hd > 0, sup = (s) => s.sw <= 24 && s.swA, KURAL = (s) => ic(s) && ters(s) && (dev(s) || sup(s)) && s.dr < 0.5;
+for (const g of ['A', 'B']) { const V = GR[g].map((f) => hazirla(f, npy(D + f), 3600)); console.log('== ' + g + ' 1 saat (' + V.length + ') ' + new Date(V[0].l[0].t * 1000).toISOString().slice(0, 10) + '..' + new Date(V[0].l[V[0].n - 1].t * 1000).toISOString().slice(0, 10));
+  for (const ck of ['½1R+iz', '1R', '2R', 'ana iz']) { yaz('KURAL · ' + ck, ozet(kos(V, KURAL, ck), V)); } yaz('filtresiz · ½1R+iz', ozet(kos(V, ic, '½1R+iz'), V)); yaz('A0 itki · ½1R+iz', ozet(kos(V, (s) => ic(s) && s.d > 0 && s.hd >= 0, '½1R+iz'), V)); yaz('yalnız süpürme · ½1R+iz', ozet(kos(V, (s) => KURAL(s) && !dev(s), '½1R+iz'), V)); yaz('yalnız üst itki (kendi 0)', ozet(kos(V, (s) => ic(s) && s.d === 0 && s.hd > 0 && s.dr < 0.5, '½1R+iz'), V));
+  const R = kos(V, KURAL, '½1R+iz'), Y = {}; R.forEach((r) => { const y = new Date(r.t * 1000).getUTCFullYear(); (Y[y] = Y[y] || []).push(r.R); }); console.log('  yıllar ' + Object.entries(Y).map(([y, a]) => y + ': ' + a.length + ' ' + (a.reduce((p, q) => p + q, 0) / a.length).toFixed(2)).join(' · ')); }

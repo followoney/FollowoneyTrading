@@ -1,0 +1,6 @@
+ON KAYIT (sinav kodu calistirilmadan once yazildi, 2026-11-24)
+Veri: A = y_ 6 coin 1s 2021-26; B = eski_ 5 coin 1s 2017-20. (Gelistirme: BTC ETH SOL XRP 1s+15dk)
+E1 korunan (k5): bacak neti A'da >0 ve t>1.64, en az 4/6 coin arti; donus sayisi temelin %60'indan az; sahte bacak orani temelden dusuk; al/nakit Sharpe temelden en cok 0.15 dusuk. A ve B ayri.
+E2 durum: 'aralik disi ilerde' bar basina yonlu getiri A ve B'de ayri ayri t>1.96; 'aralik ici' (0<=Q<=1) t<1.96 her ikisinde.
+E3 itis: k2 kirilimda govde>=1.8 ATR14 ve rvol>=2 -> 3 ATR yarisi A+B havuzu %53.5+ ve Wilson alt siniri >50 ve itissiz kirilimdan yuksek.
+E4 'aralikta ucuz yari' yonlu getirisi A ve B'de pozitif ve anlamli DEGIL (SMC'nin 'ucuzda al' kurali kanitsiz kalir).

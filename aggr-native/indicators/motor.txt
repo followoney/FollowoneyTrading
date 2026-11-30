@@ -1,0 +1,30 @@
+// ===== LIE V4 · MOTOR (OKX USDT vadeli) · sürüm 29 · TradingView düzeni =====
+// ÜST ÇUBUK: sembol ara · favori zaman dilimleri + bütün dilimler (1 saniyeye kadar, özel dilim) · İndikatörler · favori indikatörler ·
+//   bildirim · geri al / yinele · risk · mum rengi · görünüm (karanlık / açık) · görüntü · tam ekran.
+// SOL ÇUBUK: imleç, çizgiler (trend, ışın, uzatılmış, yatay, yatay ışın, dikey, kanal), fib, dikdörtgen, long / short pozisyon, metin, cetvel;
+//   mıknatıs, çizimde kal, kilitle, gizle, sil. Çizimler sembol başına ayrı saklanır.
+// SAĞ ÇUBUK: simgeye bas = panel sola açılır, bir daha bas = kapanır. Emir defteri, DOM, ısı haritası, işlemler, piyasa, haberler, bildirimler.
+// İNDİKATÖRLER: grafiğe yapışık hiçbir çizim yok. Yapı (BOS / CHoCH), bölgeler, likidite, önceki dönem, duvarlar, kurulum, OTE… hepsi
+//   eklenir, ayarlanır, gizlenir, kaldırılır; yıldızla favorilenir. Alt bölmeler (RSI, MACD, CVD) sürüklenerek boyutlanır.
+// KISAYOL: harf = sembol ara, rakam = zaman dilimi, / = indikatörler, Alt+T/H/J/V/F çizim, Alt+1…7 paneller, Ctrl+Z / Ctrl+Y, Delete, Esc.
+// GEÇMİŞ: aggr sunucusunda olmayan coin ve dilimlerin mumları OKX'ten tamamlanır (o mumlarda alış/satış ayrımı yoktur).
+// ARKA PLAN: sekme arkadayken de defter ve ısı haritası toplanır; dönünce kopan bağlantılar hemen kurulur.
+// HABER: Tree of Alpha (X/Twitter önemli hesaplar, borsa duyuruları), Blockchair haber toplayıcı, Binance/Bybit/Bitget duyuruları;
+//   başlıklar Türkçeye çevrilir (tarayıcının çevirmeni ya da Google Çeviri).
+// BİLDİRİMLER: sağdan sola açılır, bekler, kaybolur (yapı, bölge, likidite, duvarlar, emilim, OI, büyük işlem, kurulum, haber).
+// SENİN STRATEJİN: 1H/4H trend yönündeki OB → 5m CHoCH → %61,8 limit → stop 5m dip altı → 2R. 3 YIL (2023-11..2026-10, maliyet
+//   sonrası): BTC 278 işlem −0,10R/işlem, ETH −0,08, SOL −0,07. 72 varyantın hiçbiri 3 yılın her birinde artı değil. KANIT YOK.
+//   Neden: ortalama stop ~37 bp, ücret ~8 bp → her işlemde ~0,2R ücret ("⚠ dar stop" uyarısı bunu gösterir).
+// OTE 4H (mor): Followoney iç yapısıyla 15 coin serisi (2017–2026), 1.179 işlem, maliyet dahil +0,08R/işlem, t≈1,9. ZAYIF KANIT (garanti değil).
+// RİSK (%) düğmesi: hesap ve işlem başı risk % → kurulumlarda pozisyon boyutu (kâğıt hesap; emir gönderilmez).
+// ACİL DURDURMA: adrese ?lie=kapali eklenirse motor hiç başlamaz (çalışma alanına girip silmek/değiştirmek için).
+// Motor onaltılık metni 32 karakterlik parçalar hâlinde (aggr çözümleyicisi uzun kesintisiz dizide donuyor).
+var lkod = '__MOTOR_HEX__'
+var lkapat = /lie=kapali/.test(window.location.search)
+if (!lkapat && (!window.LIE || window.LIE.surum !== __SURUM__)) {
+  new Function(decodeURIComponent(lkod.replace(/ /g, '').replace(/../g, function (h) { return '%' + h })))()
+}
+var mum = avg_ohlc(bar)
+var kapali = bar.timestamp + bar.timeframe <= Date.now() / 1000
+var lieok = !lkapat && window.LIE ? window.LIE.mum({ t: time, ts: bar.timestamp, tf: bar.timeframe, o: mum.open, h: mum.high, l: mum.low, c: mum.close, va: vbuy, vt: vsell, kapali: kapali, opt: options }) : 0
+line(null, lastValueVisible=false, priceLineVisible=false)

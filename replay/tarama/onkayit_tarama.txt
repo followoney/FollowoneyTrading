@@ -1,0 +1,14 @@
+ÖN KAYIT · v32 pusu taraması · 2026-11-25 (sınav verisine bakılmadan yazıldı)
+Veri: Binance USDT vadeli, 1 saatlik mum + piyasa emriyle alınan hacim (taker). Bugün listede olan coinler (hayatta kalma yanlılığı VAR).
+Geliştirme: adı özetine göre çift coinler, 2024-07 sonrası. Sınav 1: tek coinler, 2024-07 sonrası. Sınav 2 ("eski"): bütün coinler, 2023-01..2024-06.
+Maliyet: gidiş-dönüş 12 / 16 / 24 bp (günlük hacme göre). Günlük hacim ≥ 10 M$. Giriş mum kapanışında. Aynı stratejide coin başına tek açık işlem.
+Ortak: ATR = son 48 saatin ort. gerçek aralığı (%). v = saatlik hacim / 7 gün ort. akış = (alıcı − satıcı) / hacim (saatlik).
+Stop 3×ATR. Çıkış B = yarısı 1R'de, kalan stop başa baş ve son 48 saatin dibi (tepesi). E = 24 saat sonra çık.
+S1 ALICI PATLAMASI: kapanış > 7 gün tepe, v > 4, akış > %15, AL, çıkış B. (geliştirme n=170 +0,48R t2,5)
+S2 SESSİZ PATLAMA: kapanış > 7 gün tepe, v > 4, ATR < %1,2, mum üst %30'da kapanır, akış > 0, AL, çıkış B. (n=260 +0,32R t1,5)
+S3 TOPLAMA KIRILIMI: son 72 saat akışı ≥ %3, 72 saat aralığı ≤ 14 ATR, kapanış > 72 saat tepe, v > 1,5, akış > 0, AL, çıkış B.
+S4 ÇÖKÜŞ TEPKİSİ: 24 saat dibi 48 saat tepesinin ≥ %20 altında; 24 saat VWAP'ı aşağıdan yukarı kapanışla keser, akış > %10, AL, çıkış E. (n=896 +0,16R t2,4)
+S5 ORTALAMA SIKIŞMASI (uufuk #356): WMA 55/89/144/233 bandı son 24 saatte dar (≤ 0,8 ATR ya da ≤ %1,2); kapanış bandın ve 48 saat tepesinin (dibinin) dışında, v > 2, yönde akış > %10, AL/SAT, çıkış B. (n=2608 +0,10R t1,6)
+S6 DAĞITIM KIRILIMI: son 72 saat akışı ≤ −%6, aralık ≤ 14 ATR, kapanış < 72 saat dip, v > 1,5, akış < 0, SAT, çıkış B. (n=735 +0,10R t1,1)
+ÖLÇÜT: GEÇTİ = Sınav 1'de ort. R > 0 ve hafta-kümeli t ≥ 1,65 VE Sınav 2'de ort. R > 0. ZAYIF = ikisinde de > 0 ama t < 1,65. Gerisi KALDI (sinyal vermez).
+Kontrol: rastgele saatlerde aynı stop/çıkışla AL ve SAT (piyasa sürüklenmesi).

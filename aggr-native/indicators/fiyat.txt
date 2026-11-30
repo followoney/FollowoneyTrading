@@ -1,0 +1,5 @@
+// LIE V4 · Fiyat — OKX BTC-USDT-SWAP mumları. Yükselen açık mavi, düşen açık pembe.
+// trendRenk açıksa mumlar LIE Yapı trendine göre boyanır (yükseliş mavi, düşüş pembe).
+var mum = avg_ohlc(bar)
+var yon = options.trendRenk && window.LIE ? window.LIE.trend(time) : 0
+plotcandlestick(yon === 0 ? mum : { time: time, open: mum.open, high: mum.high, low: mum.low, close: mum.close, color: yon > 0 ? options.upColor : options.downColor, borderColor: yon > 0 ? options.borderUpColor : options.borderDownColor, wickColor: yon > 0 ? options.wickUpColor : options.wickDownColor })

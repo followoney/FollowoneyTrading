@@ -1,0 +1,7 @@
+ON KAYIT - iz suren stop (sinav kodu A ve B gruplarinda calistirilmadan once yazildi)
+Kural "itkiGir": MOST(ATR) k=5, EMA n=3; pozisyon ancak Followoney itkisi stop yonuyle ayniysa acilir; stop kapanisla kirilinca kapanir; arada nakit. Maliyet gidis-donus 10 bp.
+Veri: A = 6 coin 1s 2021-26, B = 5 coin 1s 2017-20 (itki kurali bu verilerde sinandi; STOP secimi gelistirme verisinde yapildi, A ve B'de hic bakilmadi).
+P1: A ve B ayri ayri islem basina net ATR > 0, t > 1.64; arti coin A>=4/6, B>=4/5.
+P2: duz MOST k5 n3'e gore islem sayisi <= %50, al/nakit en buyuk dusus en az 10 puan kucuk, Sharpe >= duz (A ve B).
+P3: Followoney itki (araliga donunce cik) kiyasina gore islem basina net ATR daha buyuk (A ve B).
+Ikincil (hukum degil): k3 n3, k5 n10, k8 n10, atriz k5; 4 saat.

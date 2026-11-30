@@ -1,0 +1,712 @@
+//@version=6
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+//  Yapı Pro
+//  Fikir        : piyasa yapısı (BOS, CHoCH, OB, FVG, likidite). Kod sıfırdan yazıldı; başka bir göstergenin kodu kullanılmadı.
+//  Tepe ve dip  : Zigzagson motoru. Fiyat uçtan "eşik" kadar dönünce uç KAPANIŞTA onaylanır, bir daha değişmez.
+//  Yapı yönü    : kapanış son onaylı tepeyi geçerse yukarı, son onaylı dibi geçerse aşağı.
+//  Bölgeler     : OB, FVG ve likidite bilgi içindir; her birinin karnesi panelde yazar.
+//  Karne        : olay barının kapanışından iki yana 1 ATR. Önce hangisi görülür? Şans payı tam %50'dir.
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+indicator("Yapı Pro", "Yapı Pro", overlay = true, max_lines_count = 500, max_labels_count = 400, max_boxes_count = 200, max_bars_back = 500)
+
+// ─────────────────────────────── 1. AYARLAR ───────────────────────────────
+enum Uc
+    kapanis = "Kapanış ucu (ölçülen)"
+    fitil   = "Fitil ucu"
+enum PanelTur
+    kapali = "Kapalı"
+    ozet   = "Özet"
+    tam    = "Ayrıntılı"
+
+const string G1 = "① Motor"
+const string G2 = "② Yapı"
+const string G3 = "③ Bölgeler"
+const string G4 = "④ Panel ve üst zaman dilimi"
+const string G5 = "⑤ Renk"
+const string G6 = "⑥ Alarm"
+
+float anaKI = input.float(5, "Ana / iç ölçek", minval = 1, maxval = 40, step = 0.5, inline = "k", group = G1)
+float icKI  = input.float(2, "", minval = 0.5, maxval = 20, step = 0.5, inline = "k", group = G1, tooltip = "Bir ucun onaylanması için gereken dönüş, ATR(100) katı olarak. Ana 8 daha seyrek ve daha büyük yapı verir.")
+Uc    ucI   = input.enum(Uc.kapanis, "Kırılım seviyesi", group = G1, tooltip = "Kırılım her zaman kapanışla sayılır. Seviye, bacağın en uç kapanışı ya da en uç fitili olabilir.")
+float malI  = input.float(10, "İşlem maliyeti (baz puan, gidiş-dönüş)", minval = 0, maxval = 200, step = 1, group = G1, tooltip = "Yapı yönü karnesinden düşülür. 10 baz puan = %0,10.")
+
+bool  anaI  = input.bool(true, "Ana BOS / CHoCH", group = G2)
+bool  icI   = input.bool(true, "İç kırılımlar", group = G2)
+bool  zigI  = input.bool(true, "Tepe-dip çizgisi", group = G2)
+bool  sevI  = input.bool(true, "Canlı BOS ve CHoCH seviyeleri", group = G2)
+bool  cetI  = input.bool(true, "Aralık cetveli (pahalı / ucuz)", group = G2, tooltip = "Sağda, son ana tepe ile dip arasını gösterir. Orta çizgi dengedir. Çerçeveli kısım yapı yönündeki %62–79 geri çekilmedir.")
+int   sayI  = input.int(25, "Gösterilecek kırılım", minval = 2, maxval = 80, group = G2)
+bool  mumI  = input.bool(false, "Mumları yapı yönüne boya", group = G2)
+bool  karsI = input.bool(false, "Karşılaştırma: sabit 50 bar uçları", group = G2, tooltip = "Her barı yalnız sağındaki 50 barla kıyaslayan yaygın yöntemin uçları. Farkı görmek için.")
+
+bool  obI   = input.bool(true, "OB (kırılımın kök mumu)", group = G3)
+bool  fvgI  = input.bool(true, "FVG (fiyat boşluğu)", group = G3)
+bool  likI  = input.bool(true, "Likidite (EQH / EQL)", group = G3)
+bool  supI  = input.bool(true, "Süpürme işareti", group = G3, tooltip = "Fitil onaylı ucu aşar, kapanış geri döner. Ölçümde bunun ardından ters işlem kaybettirdi; sinyal değil, bilgidir.")
+bool  yonI  = input.bool(true, "Yalnız yapı yönündeki OB ve FVG", group = G3)
+int   adetI = input.int(2, "Her yanda en yakın kaç bölge", minval = 1, maxval = 8, group = G3)
+
+PanelTur panelI = input.enum(PanelTur.tam, "Panel", group = G4)
+string yerI = input.string("Sağ üst", "Konum", options = ["Sağ üst", "Sağ alt", "Sol üst", "Sol alt"], group = G4)
+string htfI = input.timeframe("", "Üst zaman dilimi", group = G4, tooltip = "Boş = otomatik. Yalnız kapanmış üst bardan okunur.")
+
+color cYuk = input.color(#22b8a7, "Yükselen / düşen / nötr", inline = "r", group = G5)
+color cAsg = input.color(#f0616d, "", inline = "r", group = G5)
+color cNot = input.color(#8a94a6, "", inline = "r", group = G5)
+
+bool  alAI = input.bool(true, "Ana BOS / CHoCH", group = G6)
+bool  alII = input.bool(false, "İç kırılım", group = G6)
+bool  alSI = input.bool(false, "Süpürme", group = G6)
+bool  alBI = input.bool(false, "OB / FVG ilk dokunuş", group = G6)
+
+// ─────────────────────────────── 2. TÜRLER ───────────────────────────────
+//@type Tek ölçeğin durumu. Yalnız kapanmış barlarda güncellenir.
+type Olcek
+    float kat
+    int   yon = 0
+    float tepe = na
+    int   tepeB = 0
+    float tepeF = na
+    int   tepeFB = 0
+    float dip = na
+    int   dipB = 0
+    float dipF = na
+    int   dipFB = 0
+    float tkU = na
+    float tkA = na
+    int   tkB = 0
+    float dkU = na
+    float dkA = na
+    int   dkB = 0
+    float ust = na
+    float ustF = na
+    int   ustB = 0
+    int   ustFB = 0
+    bool  ustK = true
+    float ukU = na
+    float ukA = na
+    int   ukB = 0
+    float alt = na
+    float altF = na
+    int   altB = 0
+    int   altFB = 0
+    bool  altK = true
+    float akU = na
+    float akA = na
+    int   akB = 0
+    int   yapi = 0
+    float esik = na
+    float gf = na
+    float ge = na
+    int   n = 0
+    float top = 0.0
+    float top2 = 0.0
+    int   pB = 0
+    float pF = na
+
+//@type OB (tur 0) veya FVG (tur 1).
+type Bolge
+    int   tur
+    int   yon
+    float ust
+    float alt
+    float canU
+    float canA
+    int   sol
+    int   dogum
+    bool  ana
+    bool  dok = false
+
+//@type Henüz aşılmamış onaylı uç.
+type Likit
+    int   yon
+    float fit
+    int   bar
+    int   uc
+    int   adet = 1
+    bool  ana = false
+
+//@type Simetrik yarış: kapanıştan iki yana 1 ATR.
+type Yaris
+    float ref
+    float hedef
+    int   yon
+    int   bitis
+    int   tur
+
+// ─────────────────────────────── 3. MOTOR ───────────────────────────────
+f_atrYuzde() =>
+    float tr = math.max(high, nz(close[1], close)) - math.min(low, nz(close[1], close))
+    ta.rma(tr / close, 100)
+
+float atrY = f_atrYuzde()
+float atr  = ta.atr(14)
+float hacO = nz(volume / ta.sma(volume, 20), 1)
+bool  kapU = ucI == Uc.kapanis
+
+// Son ters renkli mumlar: OB kökü buradan seçilir
+var float dmU = na
+var float dmA = na
+var int   dmB = 0
+var float ymU = na
+var float ymA = na
+var int   ymB = 0
+if barstate.isconfirmed
+    if close < open
+        dmU := high
+        dmA := low
+        dmB := bar_index
+    if close > open
+        ymU := high
+        ymA := low
+        ymB := bar_index
+
+//@function Tepe fitilini ve kökündeki mumu kaydeder.
+method tepeFitil(Olcek z) =>
+    z.tepeF := high
+    z.tepeFB := bar_index
+    bool var_ = not na(ymU) and bar_index - ymB <= 10
+    z.tkU := var_ ? ymU : high
+    z.tkA := var_ ? ymA : low
+    z.tkB := var_ ? ymB : bar_index
+
+//@function Dip fitilini ve kökündeki mumu kaydeder.
+method dipFitil(Olcek z) =>
+    z.dipF := low
+    z.dipFB := bar_index
+    bool var_ = not na(dmU) and bar_index - dmB <= 10
+    z.dkU := var_ ? dmU : high
+    z.dkA := var_ ? dmA : low
+    z.dkB := var_ ? dmB : bar_index
+
+//@returns [uç olayı (+1 dip, −1 tepe onaylandı), kırılım (+1, −1), CHoCH mu, kırılan seviye, seviyenin barı, zigzag önceki bar, önceki fiyat]
+method guncelle(Olcek z) =>
+    int   uc = 0
+    int   kir = 0
+    bool  cho = false
+    float sev = na
+    int   sevB = 0
+    int   oB = z.pB
+    float oF = z.pF
+    float e = math.min(math.max(z.kat * nz(atrY, 0.01), 0.0001), 0.6)
+    z.esik := e
+    if na(z.tepe)
+        z.tepe := close
+        z.dip := close
+        z.tepeB := bar_index
+        z.dipB := bar_index
+        z.tepeFitil()
+        z.dipFitil()
+    // fitil uçları
+    if high > z.tepeF
+        z.tepeFitil()
+    if low < z.dipF
+        z.dipFitil()
+    // kapanış uçları; yeni uç, karşı bacağın fitil takibini baştan başlatır
+    if z.yon >= 0 and close > z.tepe
+        z.tepe := close
+        z.tepeB := bar_index
+        z.dipFitil()
+    if z.yon <= 0 and close < z.dip
+        z.dip := close
+        z.dipB := bar_index
+        z.tepeFitil()
+    if z.yon >= 0 and close <= z.tepe * math.exp(-e)
+        uc := -1
+        z.yon := -1
+        z.ust := kapU ? z.tepe : z.tepeF
+        z.ustF := z.tepeF
+        z.ustB := kapU ? z.tepeB : z.tepeFB
+        z.ustFB := z.tepeFB
+        z.ustK := false
+        z.ukU := z.tkU
+        z.ukA := z.tkA
+        z.ukB := z.tkB
+        z.pB := z.ustB
+        z.pF := z.ust
+        z.dip := close
+        z.dipB := bar_index
+        z.tepeFitil()
+    else if z.yon <= 0 and close >= z.dip * math.exp(e)
+        uc := 1
+        z.yon := 1
+        z.alt := kapU ? z.dip : z.dipF
+        z.altF := z.dipF
+        z.altB := kapU ? z.dipB : z.dipFB
+        z.altFB := z.dipFB
+        z.altK := false
+        z.akU := z.dkU
+        z.akA := z.dkA
+        z.akB := z.dkB
+        z.pB := z.altB
+        z.pF := z.alt
+        z.tepe := close
+        z.tepeB := bar_index
+        z.dipFitil()
+    if not na(z.ust) and not z.ustK and close > z.ust
+        z.ustK := true
+        kir := 1
+        sev := z.ust
+        sevB := z.ustB
+    else if not na(z.alt) and not z.altK and close < z.alt
+        z.altK := true
+        kir := -1
+        sev := z.alt
+        sevB := z.altB
+    if kir != 0
+        cho := z.yapi == -kir
+        if z.yapi != kir
+            if z.yapi != 0 and not na(z.gf)
+                float r = (math.log(close / z.gf) * z.yapi - malI / 10000) / z.ge
+                z.n += 1
+                z.top += r
+                z.top2 += r * r
+            z.gf := close
+            z.ge := e
+        z.yapi := kir
+    [uc, kir, cho, sev, sevB, oB, oF]
+
+//@function Üstteki en yakın canlı seviye: kırılmamış tepe, yoksa gelişen tepe.
+method ustSev(Olcek z) => not z.ustK and not na(z.ust) ? z.ust : z.yon > 0 ? (kapU ? z.tepe : z.tepeF) : na
+method altSev(Olcek z) => not z.altK and not na(z.alt) ? z.alt : z.yon < 0 ? (kapU ? z.dip : z.dipF) : na
+method ustBar(Olcek z) => not z.ustK and not na(z.ust) ? z.ustB : kapU ? z.tepeB : z.tepeFB
+method altBar(Olcek z) => not z.altK and not na(z.alt) ? z.altB : kapU ? z.dipB : z.dipFB
+
+f_renk(int y) => y > 0 ? cYuk : y < 0 ? cAsg : cNot
+
+//@function Üst zaman dilimi için yalın sürüm: yapı yönünü döndürür.
+f_yapiYon(float kat) =>
+    var int   yon = 0
+    var float tepe = close
+    var float dip = close
+    var float ust = na
+    var float alt = na
+    var int   yapi = 0
+    float a = f_atrYuzde()
+    float e = math.min(math.max(kat * nz(a, 0.01), 0.0001), 0.6)
+    if yon >= 0
+        tepe := math.max(tepe, close)
+    if yon <= 0
+        dip := math.min(dip, close)
+    if yon >= 0 and close <= tepe * math.exp(-e)
+        ust := tepe
+        yon := -1
+        dip := close
+    else if yon <= 0 and close >= dip * math.exp(e)
+        alt := dip
+        yon := 1
+        tepe := close
+    if not na(ust) and close > ust
+        yapi := 1
+        ust := na
+    if not na(alt) and close < alt
+        yapi := -1
+        alt := na
+    yapi
+
+f_yapiOnceki(float kat) =>
+    int y = f_yapiYon(kat)
+    y[1]
+
+// ─────────────────────────────── 4. OLAYLAR ───────────────────────────────
+var Olcek ana = Olcek.new(anaKI)
+var Olcek ic  = Olcek.new(icKI)
+var array<Bolge> bolgeler = array.new<Bolge>()
+var array<Likit> likitler = array.new<Likit>()
+var array<Yaris> yarislar = array.new<Yaris>()
+var array<int>   sayi   = array.new<int>(6, 0)
+var array<int>   kazanc = array.new<int>(6, 0)
+var array<line>  zigC = array.new<line>()
+var array<line>  anaC = array.new<line>()
+var array<line>  icC  = array.new<line>()
+var array<label> anaL = array.new<label>()
+var array<label> icL  = array.new<label>()
+var array<label> supL = array.new<label>()
+
+int  oAna = 0
+bool oCho = false
+int  oIc = 0
+int  oSup = 0
+int  oDok = 0
+
+f_yaris(int tur, int yon) =>
+    if not na(atr)
+        yarislar.push(Yaris.new(close, atr, yon, bar_index + 200, tur))
+
+f_cizgiEkle(array<line> a, line l, int sinir) =>
+    a.push(l)
+    while a.size() > sinir
+        line e = a.shift()
+        e.delete()
+
+f_yaziEkle(array<label> a, label l, int sinir) =>
+    a.push(l)
+    while a.size() > sinir
+        label e = a.shift()
+        e.delete()
+
+f_kirilimCiz(int kir, bool cho, float sev, int sevB, bool buyuk) =>
+    color  r = buyuk ? f_renk(kir) : color.new(f_renk(kir), 35)
+    string t = cho ? "CHoCH" : "BOS"
+    string ip = (buyuk ? "Ana " : "İç ") + t + ", kapanışta onaylı\nSeviye: " + str.tostring(sev, format.mintick) + "\nKapanış " + str.tostring(math.abs(close - sev) / nz(atr, close), "0.0") + " ATR ötede · hacim ×" + str.tostring(hacO, "0.0") + "\nUç " + str.tostring(bar_index - sevB) + " bar önce"
+    line  l = line.new(sevB, sev, bar_index, sev, color = r, width = buyuk ? 2 : 1, style = buyuk ? line.style_solid : line.style_dashed)
+    label y = label.new(int(math.round((sevB + bar_index) / 2)), sev, t, style = kir > 0 ? label.style_label_down : label.style_label_up, color = color.new(r, 100), textcolor = r, size = buyuk ? 10 : 8, tooltip = ip)
+    f_cizgiEkle(buyuk ? anaC : icC, l, sayI)
+    f_yaziEkle(buyuk ? anaL : icL, y, sayI)
+
+//@function Kırılımın kökündeki son ters mum OB olur.
+f_obEkle(Olcek z, int kir, bool buyuk) =>
+    float u = kir > 0 ? z.akU : z.ukU
+    float a = kir > 0 ? z.akA : z.ukA
+    int   b = kir > 0 ? z.akB : z.ukB
+    bool  yeni = not na(u) and not na(a)
+    if yeni and bolgeler.size() > 0
+        for w in bolgeler
+            if w.tur == 0 and w.yon == kir and w.sol == b
+                w.ana := w.ana or buyuk
+                yeni := false
+                break
+    if yeni
+        bolgeler.push(Bolge.new(0, kir, u, a, u, a, b, bar_index, buyuk))
+
+//@function Yeni onaylı ucu likidite listesine ekler; yakın uçları birleştirir (EQH / EQL).
+f_likitEkle(int yon, float fit, int b, bool buyuk) =>
+    bool yeni = true
+    if likitler.size() > 0
+        for w in likitler
+            if w.yon == yon and w.uc == b
+                w.ana := w.ana or buyuk
+                yeni := false
+                break
+            if not buyuk and w.yon == yon and math.abs(w.fit - fit) <= 0.15 * nz(atr, 0)
+                w.adet += 1
+                w.fit := yon > 0 ? math.max(w.fit, fit) : math.min(w.fit, fit)
+                w.uc := b
+                yeni := false
+                break
+    if yeni
+        likitler.push(Likit.new(yon, fit, b, b, 1, buyuk))
+        if likitler.size() > 80
+            likitler.shift()
+
+if barstate.isconfirmed
+    // açık yarışlar
+    if yarislar.size() > 0
+        for i = yarislar.size() - 1 to 0
+            Yaris w = yarislar.get(i)
+            bool yk = high - w.ref >= w.hedef
+            bool as_ = w.ref - low >= w.hedef
+            if yk and as_
+                yarislar.remove(i)
+            else if yk or as_
+                sayi.set(w.tur, sayi.get(w.tur) + 1)
+                if (yk and w.yon > 0) or (as_ and w.yon < 0)
+                    kazanc.set(w.tur, kazanc.get(w.tur) + 1)
+                yarislar.remove(i)
+            else if bar_index >= w.bitis
+                yarislar.remove(i)
+
+    // bölgeler: dokunuş, dolum, bozulma
+    if bolgeler.size() > 0
+        for i = bolgeler.size() - 1 to 0
+            Bolge w = bolgeler.get(i)
+            if (w.yon > 0 ? low <= w.ust : high >= w.alt) and not w.dok
+                w.dok := true
+                f_yaris(w.tur == 0 ? 3 : 4, w.yon)
+                oDok := w.yon
+            bool bitti = bar_index - w.dogum > 1500
+            if w.tur == 0
+                bitti := bitti or (w.yon > 0 ? close < w.alt : close > w.ust)
+            else
+                if w.yon > 0
+                    w.canU := math.min(w.canU, low)
+                else
+                    w.canA := math.max(w.canA, high)
+                bitti := bitti or w.canU <= w.canA
+            if bitti
+                bolgeler.remove(i)
+
+    // likidite: aşıldı mı, süpürüldü mü
+    if likitler.size() > 0
+        for i = likitler.size() - 1 to 0
+            Likit w = likitler.get(i)
+            if w.yon > 0 ? high > w.fit : low < w.fit
+                bool geri = w.yon > 0 ? close < w.fit : close > w.fit
+                if geri
+                    f_yaris(5, -w.yon)
+                    oSup := w.yon
+                    if supI and (w.ana or w.adet > 1)
+                        label sl = label.new(bar_index, w.yon > 0 ? high : low, "×", style = w.yon > 0 ? label.style_label_down : label.style_label_up, color = color.new(cNot, 100), textcolor = cNot, size = 12, tooltip = "Likidite süpürüldü: fitil " + str.tostring(w.fit, format.mintick) + " seviyesini aştı, kapanış geri döndü.\nTers yönün karnesi panelde.")
+                        f_yaziEkle(supL, sl, 30)
+                likitler.remove(i)
+
+    // motor
+    [u1, k1, c1, s1, b1, ob1, of1] = ana.guncelle()
+    [u2, k2, c2, s2, b2, ob2, of2] = ic.guncelle()
+    oAna := k1
+    oCho := c1
+    oIc := k2
+    if u1 != 0 and zigI and not na(of1)
+        f_cizgiEkle(zigC, line.new(ob1, of1, ana.pB, ana.pF, color = color.new(cNot, 35), width = 1), 80)
+    if k1 != 0
+        f_yaris(c1 ? 1 : 0, k1)
+        f_obEkle(ana, k1, true)
+        if anaI
+            f_kirilimCiz(k1, c1, s1, b1, true)
+    if k2 != 0
+        f_yaris(2, k2)
+        f_obEkle(ic, k2, false)
+        if icI and not (k1 == k2 and b1 == b2)
+            f_kirilimCiz(k2, c2, s2, b2, false)
+    if u2 != 0
+        f_likitEkle(-u2, u2 < 0 ? ic.ustF : ic.altF, u2 < 0 ? ic.ustFB : ic.altFB, false)
+    if u1 != 0
+        f_likitEkle(-u1, u1 < 0 ? ana.ustF : ana.altF, u1 < 0 ? ana.ustFB : ana.altFB, true)
+
+    // FVG: üç mum, ortadaki güçlü, boşluk en az 0,25 ATR
+    if bar_index > 2 and not na(atr)
+        float gv = close[1] - open[1]
+        if low > high[2] and gv > 0.5 * atr and low - high[2] > 0.25 * atr
+            bolgeler.push(Bolge.new(1, 1, low, high[2], low, high[2], bar_index - 1, bar_index, false))
+        if high < low[2] and -gv > 0.5 * atr and low[2] - high > 0.25 * atr
+            bolgeler.push(Bolge.new(1, -1, low[2], high, low[2], high, bar_index - 1, bar_index, false))
+    while bolgeler.size() > 120
+        bolgeler.shift()
+
+// ─────────────────────────────── 5. ÜST ZAMAN DİLİMİ ───────────────────────────────
+int sn = timeframe.in_seconds()
+string htfOto = sn < 900 ? "60" : sn < 14400 ? "240" : sn < 86400 ? "D" : sn < 604800 ? "W" : "M"
+string htf = htfI == "" ? htfOto : htfI
+bool htfVar = timeframe.in_seconds(htf) > sn
+bool gunVar = sn < 86400
+int yonH = request.security(syminfo.tickerid, htfVar ? htf : timeframe.period, f_yapiOnceki(anaKI), lookahead = barmerge.lookahead_on)
+int yonG = request.security(syminfo.tickerid, gunVar ? "D" : timeframe.period, f_yapiOnceki(anaKI), lookahead = barmerge.lookahead_on)
+
+// ─────────────────────────────── 6. CANLI SEVİYELER ───────────────────────────────
+float sU = ana.ustSev()
+float sA = ana.altSev()
+bool  sVar = not na(sU) and not na(sA) and sU > sA and close < sU and close > sA
+float pUst = sVar ? math.log(close / sA) / math.log(sU / sA) : na
+float arU = ana.yon > 0 ? math.max(ana.tepe, nz(sU, ana.tepe)) : ana.ust
+float arA = ana.yon < 0 ? math.min(ana.dip, nz(sA, ana.dip)) : ana.alt
+bool  arVar = not na(arU) and not na(arA) and arU > arA
+float arP = arVar ? (close - arA) / (arU - arA) : na
+
+var array<box>   cBox = array.new<box>()
+var array<line>  cCiz = array.new<line>()
+var array<label> cYaz = array.new<label>()
+
+f_temizle() =>
+    for b in cBox
+        b.delete()
+    cBox.clear()
+    for l in cCiz
+        l.delete()
+    cCiz.clear()
+    for y in cYaz
+        y.delete()
+    cYaz.clear()
+
+f_sevCiz(int sol, float f, string t, color r, string ip) =>
+    cCiz.push(line.new(math.max(sol, bar_index - 4000), f, bar_index + 8, f, color = color.new(r, 25), width = 1, style = line.style_dashed))
+    cYaz.push(label.new(bar_index + 8, f, t + "  " + str.tostring(f, format.mintick), style = label.style_label_left, color = color.new(r, 84), textcolor = chart.fg_color, size = 10, tooltip = ip))
+
+//@function Fiyatın bir yanındaki en yakın bölgeleri çizer.
+f_bolgeCiz(int tur, bool ustte) =>
+    array<float> uzak = array.new<float>()
+    array<int>   no   = array.new<int>()
+    if bolgeler.size() > 0
+        for [i, w] in bolgeler
+            if w.tur == tur and (not yonI or ana.yapi == 0 or w.yon == ana.yapi)
+                float orta = (w.canU + w.canA) / 2
+                if ustte ? orta > close : orta <= close
+                    uzak.push(math.abs(orta - close))
+                    no.push(i)
+    if uzak.size() > 0
+        array<int> sira = uzak.sort_indices()
+        for k = 0 to math.min(adetI, sira.size()) - 1
+            Bolge w = bolgeler.get(no.get(sira.get(k)))
+            color r = f_renk(w.yon)
+            bool ob = w.tur == 0
+            float dol = ob ? 0.0 : 100 * (1 - (w.canU - w.canA) / (w.ust - w.alt))
+            string t = ob ? (w.ana ? "OB ana" : "OB") : "FVG" + (dol > 1 ? " %" + str.tostring(dol, "#") + " doldu" : "")
+            cBox.push(box.new(math.max(w.sol, bar_index - 4000), w.canU, bar_index + 2, w.canA, border_color = color.new(r, ob ? (w.ana ? 40 : 65) : 80), border_style = ob ? line.style_solid : line.style_dotted, bgcolor = color.new(r, ob ? 86 : 92), text = t + (w.dok ? " · denendi" : ""), text_size = 8, text_color = color.new(r, 10), text_halign = text.align_right, text_valign = text.align_center))
+
+//@function Fiyatın bir yanındaki en yakın likidite seviyelerini çizer.
+f_likitCiz(bool ustte) =>
+    array<float> uzak = array.new<float>()
+    array<int>   no   = array.new<int>()
+    if likitler.size() > 0
+        for [i, w] in likitler
+            if (w.ana or w.adet > 1) and (ustte ? w.fit > close : w.fit <= close)
+                uzak.push(math.abs(w.fit - close))
+                no.push(i)
+    if uzak.size() > 0
+        array<int> sira = uzak.sort_indices()
+        for k = 0 to math.min(adetI, sira.size()) - 1
+            Likit w = likitler.get(no.get(sira.get(k)))
+            string t = w.adet > 1 ? (w.yon > 0 ? "EQH ×" : "EQL ×") + str.tostring(w.adet) : w.yon > 0 ? "likidite ↑" : "likidite ↓"
+            cCiz.push(line.new(math.max(w.bar, bar_index - 4000), w.fit, bar_index + 2, w.fit, color = color.new(cNot, 20), width = 1, style = line.style_dotted))
+            cYaz.push(label.new(bar_index + 2, w.fit, t, style = w.yon > 0 ? label.style_label_lower_right : label.style_label_upper_right, color = color.new(cNot, 100), textcolor = cNot, size = 8, tooltip = "Henüz aşılmamış uç fitili; stopların biriktiği yer."))
+
+if barstate.islast
+    f_temizle()
+    if zigI and not na(ana.pF) and ana.yon != 0
+        cCiz.push(line.new(ana.pB, ana.pF, ana.yon > 0 ? (kapU ? ana.tepeB : ana.tepeFB) : (kapU ? ana.dipB : ana.dipFB), ana.yon > 0 ? (kapU ? ana.tepe : ana.tepeF) : (kapU ? ana.dip : ana.dipF), color = color.new(cNot, 35), width = 1, style = line.style_dashed))
+    if obI
+        f_bolgeCiz(0, true)
+        f_bolgeCiz(0, false)
+    if fvgI
+        f_bolgeCiz(1, true)
+        f_bolgeCiz(1, false)
+    if likI
+        f_likitCiz(true)
+        f_likitCiz(false)
+    if sevI and ana.yapi != 0
+        if not na(sU)
+            f_sevCiz(ana.ustBar(), sU, ana.yapi > 0 ? "BOS" : "CHoCH", cYuk, "Kapanış bu seviyenin üstünde olursa yapı " + (ana.yapi > 0 ? "yukarı devam eder." : "yukarı döner."))
+        if not na(sA)
+            f_sevCiz(ana.altBar(), sA, ana.yapi < 0 ? "BOS" : "CHoCH", cAsg, "Kapanış bu seviyenin altında olursa yapı " + (ana.yapi < 0 ? "aşağı devam eder." : "aşağı döner."))
+    if cetI and arVar
+        float ort = (arU + arA) / 2
+        cBox.push(box.new(bar_index + 3, arU, bar_index + 5, ort, border_color = color.new(cAsg, 100), bgcolor = color.new(cAsg, 70)))
+        cBox.push(box.new(bar_index + 3, ort, bar_index + 5, arA, border_color = color.new(cYuk, 100), bgcolor = color.new(cYuk, 70)))
+        if ana.yapi != 0
+            float o1 = ana.yapi > 0 ? arU - 0.618 * (arU - arA) : arA + 0.618 * (arU - arA)
+            float o2 = ana.yapi > 0 ? arU - 0.786 * (arU - arA) : arA + 0.786 * (arU - arA)
+            cBox.push(box.new(bar_index + 3, math.max(o1, o2), bar_index + 5, math.min(o1, o2), border_color = chart.fg_color, bgcolor = color.new(chart.fg_color, 90)))
+
+barcolor(mumI and ana.yapi != 0 ? f_renk(ana.yapi) : na)
+
+// Karşılaştırma: yalnız sağa bakan sabit 50 bar uçları
+var int bac = 0
+int bacOnce = bac
+float enY = ta.highest(50)
+float enD = ta.lowest(50)
+if high[50] > enY
+    bac := -1
+else if low[50] < enD
+    bac := 1
+plotshape(karsI and bac != bacOnce and bac < 0, "Sabit 50 tepe", shape.xcross, location.abovebar, color.new(cNot, 10), offset = -50, size = size.tiny, display = display.pane)
+plotshape(karsI and bac != bacOnce and bac > 0, "Sabit 50 dip", shape.xcross, location.belowbar, color.new(cNot, 10), offset = -50, size = size.tiny, display = display.pane)
+
+// ─────────────────────────────── 7. PANEL ───────────────────────────────
+string yer = yerI == "Sağ üst" ? position.top_right : yerI == "Sağ alt" ? position.bottom_right : yerI == "Sol üst" ? position.top_left : position.bottom_left
+var table pn = table.new(yer, 2, 16, bgcolor = color.new(chart.bg_color, 10), frame_color = color.new(chart.fg_color, 80), frame_width = 1)
+
+f_satir(int s, string sol, string sag, color renk, string ipucu) =>
+    pn.cell(0, s, sol, text_color = color.new(chart.fg_color, 35), text_halign = text.align_left, text_size = 10, tooltip = ipucu)
+    pn.cell(1, s, sag, text_color = renk, text_halign = text.align_right, text_size = 10, tooltip = ipucu)
+
+f_zd(string t) =>
+    int z = timeframe.in_seconds(t)
+    z < 3600 ? str.tostring(z / 60, "#") + " dk" : z < 86400 ? str.tostring(z / 3600, "#") + " saat" : z < 604800 ? "günlük" : z < 2419200 ? "haftalık" : "aylık"
+f_yonYazi(int y) => y > 0 ? "▲ yükselen" : y < 0 ? "▼ düşen" : "◆ belirsiz"
+f_uzak(float f) => str.tostring(f, format.mintick) + " · %" + str.tostring(100 * (f / close - 1), "+0.0;-0.0")
+
+f_karne(int tur) =>
+    int n = sayi.get(tur)
+    int w = kazanc.get(tur)
+    string s = "veri az (n=" + str.tostring(n) + ")"
+    color  c = cNot
+    if n >= 20
+        float z   = 1.96
+        float p   = w / n
+        float pay = p + z * z / (2 * n)
+        float yar = z * math.sqrt(p * (1 - p) / n + z * z / (4.0 * n * n))
+        float bol = 1 + z * z / n
+        float a   = (pay - yar) / bol
+        float u   = (pay + yar) / bol
+        s := "%" + str.tostring(100 * p, "#") + " (" + str.tostring(n) + ") " + (a > 0.5 ? "şansın üstünde" : u < 0.5 ? "şansın altında" : "şanstan farksız")
+        c := a > 0.5 ? cYuk : u < 0.5 ? cAsg : cNot
+    [s, c]
+
+f_bacakKarne(Olcek z) =>
+    string s = "veri az (" + str.tostring(z.n) + " dönüş)"
+    color  c = cNot
+    if z.n >= 20
+        float m  = z.top / z.n
+        float sd = math.sqrt(math.max(z.top2 / z.n - m * m, 0))
+        float h  = 1.96 * sd / math.sqrt(z.n)
+        s := str.tostring(m, "+0.00;-0.00") + " ±" + str.tostring(h, "0.00") + " (" + str.tostring(z.n) + ") " + (m - h > 0 ? "trend taşıyor" : m + h < 0 ? "trend taşımıyor" : "şanstan farksız")
+        c := m - h > 0 ? cYuk : m + h < 0 ? cAsg : cNot
+    [s, c]
+
+if barstate.islast and panelI != PanelTur.kapali
+    table.clear(pn, 0, 0, 1, 15)
+    pn.cell(0, 0, "Yapı Pro", text_color = chart.fg_color, text_halign = text.align_left, text_size = 11, text_formatting = text.format_bold)
+    pn.cell(1, 0, f_yonYazi(ana.yapi), text_color = f_renk(ana.yapi), text_halign = text.align_right, text_size = 11, text_formatting = text.format_bold)
+    int s = 1
+    if ana.yapi != 0
+        float bozul = ana.yapi > 0 ? sA : sU
+        float devam = ana.yapi > 0 ? sU : sA
+        if not na(bozul)
+            f_satir(s, "Bozulma (CHoCH)", f_uzak(bozul), chart.fg_color, "Kapanış bu seviyenin ötesine geçerse yapı yönü değişir.")
+            s += 1
+        if not na(devam)
+            f_satir(s, "Devam (BOS)", f_uzak(devam), chart.fg_color, "Kapanış bu seviyenin ötesine geçerse yapı aynı yönde devam eder.")
+            s += 1
+        if not na(pUst)
+            f_satir(s, "Önce hangisi görülür", "▲ %" + str.tostring(100 * pUst, "#") + " · ▼ %" + str.tostring(100 * (1 - pUst), "#"), pUst > 0.5 ? cYuk : cAsg, "Yalnız mesafeden gelen pay: fiyat şansa yürüseydi üst ve alt seviyeden hangisi önce görülürdü. Ölçümde 'güçlü/zayıf uç' etiketi bu paya kayda değer bilgi katmadı.")
+            s += 1
+    if arVar
+        f_satir(s, "Aralıkta yer", (arP > 0.55 ? "pahalı" : arP < 0.45 ? "ucuz" : "denge") + " · %" + str.tostring(100 * arP, "#"), arP > 0.55 ? cAsg : arP < 0.45 ? cYuk : cNot, "0 = ana dip, 100 = ana tepe")
+        s += 1
+    f_satir(s, "İç yapı", f_yonYazi(ic.yapi), f_renk(ic.yapi), "Küçük ölçeğin yapı yönü")
+    s += 1
+    if htfVar and not (gunVar and (htf == "D" or htf == "1D"))
+        f_satir(s, "Yapı: " + f_zd(htf), f_yonYazi(yonH), f_renk(yonH), "Kapanmış üst bardan okunur.")
+        s += 1
+    if gunVar
+        f_satir(s, "Yapı: günlük", f_yonYazi(yonG), f_renk(yonG), "Kapanmış günlük bardan okunur.")
+        s += 1
+    if panelI == PanelTur.tam
+        [t0, r0] = f_bacakKarne(ana)
+        f_satir(s, "Karne: yapı yönü", t0, r0, "Yön değişiminden yön değişimine ortalama getiri, eşik cinsinden, maliyet düşülmüş. Şansa yürüyen fiyatta maliyet hariç 0 olur.")
+        s += 1
+        string ip = "Olay barının kapanışından iki yana 1 ATR yarışı. Şans payı %50."
+        [t1, r1] = f_karne(0)
+        f_satir(s, "Karne: ana BOS", t1, r1, ip)
+        s += 1
+        [t2, r2] = f_karne(1)
+        f_satir(s, "Karne: ana CHoCH", t2, r2, ip)
+        s += 1
+        [t3, r3] = f_karne(2)
+        f_satir(s, "Karne: iç kırılım", t3, r3, ip)
+        s += 1
+        [t4, r4] = f_karne(3)
+        f_satir(s, "Karne: OB dokunuşu", t4, r4, ip)
+        s += 1
+        [t5, r5] = f_karne(4)
+        f_satir(s, "Karne: FVG dokunuşu", t5, r5, ip)
+        s += 1
+        [t6, r6] = f_karne(5)
+        f_satir(s, "Karne: süpürme tersi", t6, r6, ip + " Süpürmenin ters yönüne bakar.")
+        s += 1
+
+// ─────────────────────────────── 8. VERİ PENCERESİ, TARAYICI, ALARM ───────────────────────────────
+plot(ana.yapi, "Ana yapı", display = display.data_window)
+plot(ic.yapi, "İç yapı", display = display.data_window)
+plot(oAna == 0 ? 0 : oCho ? 2 * oAna : oAna, "Ana olay (1 BOS, 2 CHoCH)", display = display.data_window)
+plot(sU, "Üst seviye", display = display.data_window)
+plot(sA, "Alt seviye", display = display.data_window)
+plot(100 * pUst, "Önce üst %", display = display.data_window)
+plot(100 * arP, "Aralıkta yer %", display = display.data_window)
+plot(yonG, "Günlük yapı", display = display.data_window)
+
+f_json(string olay) => "{\"gosterge\":\"Yapi Pro\",\"olay\":\"" + olay + "\",\"sembol\":\"" + syminfo.tickerid + "\",\"zd\":\"" + timeframe.period + "\",\"fiyat\":" + str.tostring(close) + "}"
+if oAna != 0 and alAI
+    alert(f_json((oCho ? "choch_" : "bos_") + (oAna > 0 ? "yukari" : "asagi")), alert.freq_once_per_bar_close)
+if oIc != 0 and alII
+    alert(f_json("ic_" + (oIc > 0 ? "yukari" : "asagi")), alert.freq_once_per_bar_close)
+if oSup != 0 and alSI
+    alert(f_json("supurme_" + (oSup > 0 ? "ust" : "alt")), alert.freq_once_per_bar_close)
+if oDok != 0 and alBI
+    alert(f_json("bolge_" + (oDok > 0 ? "destek" : "direnc")), alert.freq_once_per_bar_close)
+alertcondition(oAna > 0 and not oCho, "Ana BOS yukarı", "Yapı Pro: {{ticker}} {{interval}} BOS yukarı, fiyat {{close}}")
+alertcondition(oAna < 0 and not oCho, "Ana BOS aşağı", "Yapı Pro: {{ticker}} {{interval}} BOS aşağı, fiyat {{close}}")
+alertcondition(oAna > 0 and oCho, "Ana CHoCH yukarı", "Yapı Pro: {{ticker}} {{interval}} CHoCH yukarı, fiyat {{close}}")
+alertcondition(oAna < 0 and oCho, "Ana CHoCH aşağı", "Yapı Pro: {{ticker}} {{interval}} CHoCH aşağı, fiyat {{close}}")
+alertcondition(oIc > 0, "İç kırılım yukarı", "Yapı Pro: {{ticker}} {{interval}} iç kırılım yukarı, fiyat {{close}}")
+alertcondition(oIc < 0, "İç kırılım aşağı", "Yapı Pro: {{ticker}} {{interval}} iç kırılım aşağı, fiyat {{close}}")
+alertcondition(oSup != 0, "Likidite süpürme", "Yapı Pro: {{ticker}} {{interval}} likidite süpürüldü, fiyat {{close}}")

@@ -1,0 +1,12 @@
+import { hazir, K4, ozellikler } from './kitap.mjs';
+import { kos, CIKIS, hazirla } from './pa_sina.mjs';
+import { kume } from './kitap_kume.mjs';
+import { npy } from './fy_py.mjs';
+import { readdirSync } from 'node:fs';
+const m = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+CIKIS['½1R+ana iz'] = (o, s) => { const r = Math.abs(s.c - s.stop), h = s.c + s.y * r; let st = s.stop, yari = false, top = 0; for (let j = s.i + 1; j < o.n; j++) { const b = o.l[j]; if (s.y > 0 ? b.l <= st : b.h >= st) { const p = s.y > 0 ? Math.min(b.o, st) : Math.max(b.o, st); return [j, yari ? (top + p) / 2 : p]; } if (!yari && (s.y > 0 ? b.h >= h : b.l <= h)) { yari = true; top = h; st = s.c; } const iz = s.y > 0 ? o.anA[j] : o.anU[j]; if (yari && iz > 0 && (b.c - iz) * s.y > 0) st = s.y > 0 ? Math.max(st, iz) : Math.min(st, iz); } return [o.n - 1, o.l[o.n - 1].c]; };
+const K5 = (s) => K4(s) && s.mom28 > 0 && s.lv === 1, yz = (s) => s.tzk > 0 || s.adOrt > 1.3, sat = (ad, R) => console.log('  ' + ad.padEnd(26), String(R.length).padStart(5), '%' + (100 * R.filter((r) => r.R > 0).length / R.length).toFixed(0), 'net', m(R.map((r) => r.R)).toFixed(3), 'haftaT', kume(R).toFixed(1), 'artı coin', [...new Set(R.map((r) => r.o.ad))].filter((c) => m(R.filter((r) => r.o.ad === c).map((r) => r.R)) > 0).length + '/' + new Set(R.map((r) => r.o.ad)).size);
+const L = [...['SUI', 'ARB', 'OP', 'DOT', 'BCH', 'UNI', 'APT', 'FIL'].map((c) => [c, ['m5']]), ...['DOGE', 'ADA', 'LINK', 'AVAX', 'LTC', 'NEAR'].map((c) => [c, ['m5e']])];
+for (const k of [5, 15, 30, 60]) { const V = L.map(([c, d]) => hazir(c, k * 60, d).o); console.log('H1 14 coin ' + k + ' dk'); for (const [ad, f] of [['K4', K4], ['K5', K5], ['K5 ★', (s) => K5(s) && yz(s)], ['K5 yıldızsız', (s) => K5(s) && !yz(s)]]) for (const c of ['½1R+iz', '½1R+ana iz']) sat(ad + ' · ' + c, kos(V, f, c)); }
+const D = process.argv[2] + '/uufuk/3 Arastirma testleri/', k4 = (s) => (s.tip === 'icdonus' || s.tip === 'icbos') && s.rA < 6 && s.d > 0 && s.hd >= 0 && s.dr < 0.5;
+for (const [g, on] of [['A', 'y_'], ['B', 'eski_']]) { const V = readdirSync(D).filter((f) => f.startsWith(on) && f.endsWith('1h.npy')).map((f) => { const l = npy(D + f); return ozellikler(hazirla(f.replace(on, '').slice(0, 4), l, 3600), l); }); console.log(g + ' 1 saat'); for (const [ad, f] of [['K5', (s) => k4(s) && s.mom28 > 0 && s.lv === 1], ['K5 ★', (s) => k4(s) && s.mom28 > 0 && s.lv === 1 && yz(s)]]) for (const c of ['½1R+iz', '½1R+ana iz']) sat(ad + ' · ' + c, kos(V, f, c)); }

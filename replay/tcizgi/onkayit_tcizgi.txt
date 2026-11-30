@@ -1,0 +1,29 @@
+ÖN KAYIT · Trend Çizgileri (fitilden, sağlıklı) kırılımı · 2026-11-28 · sonuçlara bakılmadan yazıldı
+Soru: Ekranda görünen sağlıklı çizgi kapanışla kırılınca fiyat kırılım yönünde mi gider?
+Gösterge: varsayılan ayar (uçlar hepsi, fraktal 10, en az 3 dokunuş, pay 0,15 ATR, pencere 1000, her yönde 2 çizgi).
+  Ayarlar yalnız çizgi sayısına bakarak seçildi; hiçbir sonuç (kazanç, isabet) görülmeden.
+Veri: Binance USDT vadeli 1 saat. Dönem A 2020-02..2022-12 (bn201h), Dönem B 2023-01..2026-11 (bn1h).
+  Coinler: BTC ETH SOL XRP DOGE BNB ADA LINK AVAX LTC. 4 saat: aynı 1 saatlik mumlardan UTC 4 saat kovaları (eksik kova atılır).
+Olay: ekrandaki kuralın aynısı: her kapanan mumda hesap; bir önceki mumda görünen (her yönde en iyi 2) çizgi bu mumda
+  kapanışla kırıldı. Isınma: ilk 1200 mum olay sayılmaz. Giriş: kırılım mumunun kapanışı.
+Ölçüm 1 (ASIL): ±1 ATR yarışı (ATR = Followoney ATR × kapanış, kırılım mumunda), en çok 48 mum. Aynı mumda ikisi de
+  görülürse ya da süre dolarsa sayılmaz (ayrıca yazılır). İsabet = kırılım yönündeki 1 ATR önce görüldü.
+Ölçüm 2: tuzak = kırılımdan sonraki 5 mum içinde kapanış çizginin geri öbür yanına döner.
+Ölçüm 3: dokunuş sayısına (3, 4, 5+) ve çizgi türüne (üstten / alttan) göre isabet.
+Taban: aynı coin ve dönemde 24 mumda bir rastgele mumda rastgele yön, aynı yarış (beklenen ≈ %50).
+ÖLÇÜT: "kırılım yön bilgisi taşıyor" = Dönem A ve Dönem B, 1 saat ve 4 saat (dört hücre) hepsinde isabetin
+  Wilson %95 alt sınırı > %50. Aksi hâlde ekranda "harita olarak kullan; kırılım tek başına sinyal değil" yazılır.
+
+EK · 2026-11-29 · v2 sonuçlarına bakılmadan yazıldı
+Çizgi tanımı değişti (kullanıcı isteği ve görsel nedenle, sonuçtan değil): v2 = pencerenin (200 mum) en büyük tepesinden /
+  en derin dibinden fitil uçlarına TEĞET; iki uç arası ≥ 10 mum, başlangıç ≥ 50 mum önce; kısa ölçek pencere 50.
+  Kırılım, pay (0,15 ATR), dokunuş (ayrı salınım), yarış (±1 ATR, 48 mum) ve ÖLÇÜT aynen geçerli. Olay: aktif çizginin kapanışla kırılması.
+Açıklama: v1 (eski tanım: dokunuş sayısına göre seçilen çizgiler) ölçümü yarıda durduruldu; görülen kısmi sonuçlar:
+  4 saat Dönem A %57,4 (2394 olay), Dönem B %54,0 (3711); 1 saat Dönem A %53,9 (11185). v1 1 saat Dönem B tamamlanmadı.
+  Bu sonuçlar v2 ayarlarını seçmekte KULLANILMADI.
+SONUÇ v2 (2026-11-29, sonuc_v2.txt; tc_olc.mjs): ÖLÇÜT GEÇTİ, ama etki küçük.
+  İsabet (±1 ATR yarışı, kırılım yönü önce): A 1s %52,6 (Wilson alt %51,9; 17623 olay) · A 4s %55,2 (%53,6; 3726)
+  · B 1s %51,3 (%50,7; 26341) · B 4s %52,9 (%51,6; 5891). Taban (rastgele) %48,7–%50,0.
+  Alttan çizginin aşağı kırılımı her hücrede daha güçlü (%52,0–%59,0); üstten çizginin yukarı kırılımı ("düşeni kıranlar")
+  yazı-turaya yakın (%50,5–%51,5). Dokunuş arttıkça biraz daha iyi (betimleyici: B 4s 4 dokunuş %56,7, 5+ %59,5).
+  Tuzak (5 mumda geri dönüş) %34–%38. Ücret: 1s'te kazanç ≈ 0,03 ATR, ücretten küçük; tek başına işlem sebebi değil.

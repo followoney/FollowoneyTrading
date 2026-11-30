@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lie-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["service/server.mjs", "--mode", "demo", "--port", "8788"],
+      "port": 8788
+    },
+    {
+      "name": "lie-live",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["service/server.mjs", "--port", "8787"],
+      "port": 8787
+    },
+    {
+      "name": "lie-replay",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["service/server.mjs", "--mode", "replay", "--speed", "30", "--port", "8789"],
+      "port": 8789
+    }
+  ]
+}

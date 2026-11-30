@@ -1,0 +1,3 @@
+import { AILE, oku5, ozet, COIN } from './ig.mjs';
+const T1 = Date.parse('2024-07-01') / 1000, T0 = Date.parse('2022-01-01') / 1000;
+for (const ad of process.argv[3].split(',')) { const R = [], G = []; for (const c of [...COIN.s1, ...COIN.s2]) { const s = oku5(c); AILE[ad](s, null).forEach((r) => { if (r.t < T0) return; if (COIN.s2.includes(c) || r.t >= T1) R.push(r); else G.push(r); }); } const z = ozet(R), g = ozet(G), h = ozet(R.concat(G)); console.log(ad.padEnd(14), 'iki sınav birlikte', z.n, (z.R >= 0 ? '+' : '') + z.R.toFixed(3) + 'R', 't', z.t.toFixed(2), '| geliştirme dahil hepsi', h.n, (h.R >= 0 ? '+' : '') + h.R.toFixed(3) + 'R', 't', h.t.toFixed(2)); }

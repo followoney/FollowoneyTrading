@@ -1,0 +1,21 @@
+import { hazirla, kos2, STR2, CIK2 } from './pz2.mjs'; import { yaz } from './pz.mjs';
+const T1 = Date.parse('2024-07-01') / 1000, f = (s, i) => s.t0 + i * 3600 >= T1, V = hazirla('gel'); console.log(V.length);
+const at = (s, P, i, y, k) => s.c[i] * (1 - y * k * P.atr[i]);
+const dene = (ad, fn, cik = ['B ½1R+iz48', 'E 24s']) => { STR2.__x = fn; for (const c of cik) yaz(ad + ' · ' + c, kos2(V, '__x', c, f)); };
+// doz: akış oranı
+for (const [lo, hi] of [[-1, 0], [0, 0.05], [0.05, 0.1], [0.1, 0.15], [0.15, 0.2], [0.2, 1]]) dene(`h7 v4 akış ${lo}..${hi}`, (s, P, i) => { const x = P.d[i] / s.v[i]; return s.c[i] > P.h7[i - 1] && s.v[i] > 4 * P.vo[i - 1] && x >= lo && x < hi ? { y: 1, stop: at(s, P, i, 1, 3) } : null; });
+for (const v of [1, 2, 3, 4, 8]) dene(`h7 akış>.15 v>${v}`, (s, P, i) => s.c[i] > P.h7[i - 1] && s.v[i] > v * P.vo[i - 1] && P.d[i] > 0.15 * s.v[i] ? { y: 1, stop: at(s, P, i, 1, 3) } : null);
+for (const h of ['h2', 'h7', 'h30']) dene(`${h} akış>.12 v>3`, (s, P, i) => s.c[i] > P[h][i - 1] && s.v[i] > 3 * P.vo[i - 1] && P.d[i] > 0.12 * s.v[i] ? { y: 1, stop: at(s, P, i, 1, 3) } : null);
+dene('kırılımsız akış>.15 v>4', (s, P, i) => s.v[i] > 4 * P.vo[i - 1] && P.d[i] > 0.15 * s.v[i] ? { y: 1, stop: at(s, P, i, 1, 3) } : null);
+dene('akış>.15 v>4 fiyat düşük atr', (s, P, i) => s.c[i] > P.h7[i - 1] && s.v[i] > 4 * P.vo[i - 1] && P.atr[i] < 0.015 ? { y: 1, stop: at(s, P, i, 1, 3) } : null);
+dene('pat4 atr<.015 akış<.1', (s, P, i) => s.c[i] > P.h7[i - 1] && s.v[i] > 4 * P.vo[i - 1] && P.atr[i] < 0.015 && P.d[i] < 0.1 * s.v[i] ? { y: 1, stop: at(s, P, i, 1, 3) } : null);
+dene('pat4 atr>=.015 akış>.12', (s, P, i) => s.c[i] > P.h7[i - 1] && s.v[i] > 4 * P.vo[i - 1] && P.atr[i] >= 0.015 && P.d[i] > 0.12 * s.v[i] ? { y: 1, stop: at(s, P, i, 1, 3) } : null);
+dene('z-akış>6 h7', (s, P, i) => s.c[i] > P.h7[i - 1] && P.d[i] > 6 * P.ds[i - 1] ? { y: 1, stop: at(s, P, i, 1, 3) } : null);
+dene('SAT l7 v4 akış<-.15', (s, P, i) => s.c[i] < P.l7[i - 1] && s.v[i] > 4 * P.vo[i - 1] && P.d[i] < -0.15 * s.v[i] ? { y: -1, stop: at(s, P, i, -1, 3) } : null);
+dene('SAT l7 v4 akış<-.2', (s, P, i) => s.c[i] < P.l7[i - 1] && s.v[i] > 4 * P.vo[i - 1] && P.d[i] < -0.2 * s.v[i] ? { y: -1, stop: at(s, P, i, -1, 3) } : null);
+dene('SAT l2 v3 akış<-.15', (s, P, i) => s.c[i] < P.l2[i - 1] && s.v[i] > 3 * P.vo[i - 1] && P.d[i] < -0.15 * s.v[i] ? { y: -1, stop: at(s, P, i, -1, 3) } : null);
+dene('TERS: l7 v4 akış<-.15 AL', (s, P, i) => s.c[i] < P.l7[i - 1] && s.v[i] > 4 * P.vo[i - 1] && P.d[i] < -0.15 * s.v[i] ? { y: 1, stop: at(s, P, i, 1, 3) } : null);
+dene('akış 6s>.12 h7 (hacim şartsız)', (s, P, i) => { let D = 0, Q = 0; for (let q = i - 5; q <= i; q++) { D += P.d[q]; Q += s.v[q]; } return s.c[i] > P.h7[i - 1] && D > 0.12 * Q && Q > 6 * 1.5 * P.vo[i - 1] ? { y: 1, stop: at(s, P, i, 1, 3) } : null; });
+dene('u356 + akış>.1', (s, P, i, ) => { const k = STR2.u356(s, P, i); return k && P.d[i] * k.y > 0.1 * s.v[i] ? k : null; });
+dene('cok20 + akış>.1', (s, P, i) => { const k = STR2.cok20(s, P, i); return k && P.d[i] > 0.1 * s.v[i] ? k : null; });
+dene('pomDon + akış>.1', (s, P, i) => { const k = STR2.pomDon(s, P, i); return k && P.d[i] > 0.1 * s.v[i] ? k : null; });

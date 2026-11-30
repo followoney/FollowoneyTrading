@@ -1,0 +1,78 @@
+//@version=5
+// Bar Yapısı OTT — OTT (Optimized Trend Tracker, Anıl Özekşi) yumuşatması + mum düzeyinde HH/HL – LH/LL yapısı.
+// replay/ott_yapi.mjs ile AYNI hesap (testlerde kullanılan kod).
+//   CMO (9 mum): "Bar yapısı" seçiliyse yukarı = (tepe farkı + dip farkı) yalnız HH ve HL birlikteyse; aşağı = yalnız LH ve LL
+//   birlikteyse; iç / dış / karışık mumlar (yatay) = 0. "Kapanış" seçiliyse orijinal OTT (kapanış farkları).
+//   Uyarlanır ortalama: α·|CMO|·kaynak + (1 − α·|CMO|)·önceki  (α = 2 / (periyot + 1)) → kararsız piyasada çizgi donar.
+//   Stop: ortalama ± yüzde; yalnız trend yönünde ilerler. Yön, ortalama önceki stopu geçince değişir. AL: ortalama OTT'nin üstüne çıkınca.
+indicator("Bar Yapısı OTT", "BY-OTT", overlay=true)
+
+kaynakTip  = input.string("Bar yapısı", "CMO kaynağı", options=["Bar yapısı", "Kapanış"])
+src        = input.source(close, "Kaynak")
+periyot    = input.int(2, "OTT Periyodu", minval=1)
+yuzde      = input.float(1.4, "OTT Yüzdesi", step=0.1, minval=0.0)
+cmoUz      = input.int(9, "CMO penceresi (mum)", minval=2)
+gosterOrt  = input.bool(true, "Uyarlanır ortalamayı göster")
+gosterZem  = input.bool(true, "Zemin rengi (long / short)")
+gosterSin  = input.bool(true, "AL / SAT etiketleri")
+gosterHam  = input.bool(false, "Ham bar yapısı noktaları (HH+HL / LH+LL)")
+renkUp     = input.color(#29E7FF, "Yükseliş rengi")
+renkDn     = input.color(#FF3DA6, "Düşüş rengi")
+renkOtt    = input.color(#FFC857, "OTT rengi")
+
+// --- bar yapısı ve CMO ---
+dh  = nz(high - high[1])
+dl  = nz(low - low[1])
+yuk = kaynakTip == "Bar yapısı" ? (dh > 0 and dl > 0 ? dh + dl : 0.0) : (nz(src - src[1]) > 0 ? src - src[1] : 0.0)
+asg = kaynakTip == "Bar yapısı" ? (dh < 0 and dl < 0 ? -(dh + dl) : 0.0) : (nz(src[1] - src) > 0 ? src[1] - src : 0.0)
+U   = nz(math.sum(yuk, cmoUz))
+D   = nz(math.sum(asg, cmoUz))
+cmo = U + D > 0 ? (U - D) / (U + D) : 0.0
+
+// --- uyarlanır ortalama ---
+alfa = 2.0 / (periyot + 1)
+var float ort = na
+k = alfa * math.abs(cmo)
+ort := na(ort) ? src : k * src + (1 - k) * ort
+
+// --- yüzde bantlı stop (cırcır) ve yön ---
+fark = ort * yuzde * 0.01
+var float uzunStop = na
+var float kisaStop = na
+uzunOnce = na(uzunStop) ? ort - fark : uzunStop
+kisaOnce = na(kisaStop) ? ort + fark : kisaStop
+uzunStop := ort > uzunOnce ? math.max(ort - fark, uzunOnce) : ort - fark
+kisaStop := ort < kisaOnce ? math.min(ort + fark, kisaOnce) : ort + fark
+var int yon = 1
+yon := yon == -1 and ort > kisaOnce ? 1 : yon == 1 and ort < uzunOnce ? -1 : yon
+MT  = yon == 1 ? uzunStop : kisaStop
+OTT = ort > MT ? MT * (200 + yuzde) / 200 : MT * (200 - yuzde) / 200
+poz = ort > OTT ? 1 : -1
+al  = poz == 1 and poz[1] == -1
+sat = poz == -1 and poz[1] == 1
+
+// --- ham bar yapısı (karşılaştırma için) ---
+var int hamYon = 0
+hamYon := dh > 0 and dl > 0 ? 1 : dh < 0 and dl < 0 ? -1 : hamYon
+
+// --- çizim ---
+plot(OTT, "OTT", color=renkOtt, linewidth=2)
+plot(gosterOrt ? ort : na, "Uyarlanır ortalama", color=color.new(color.white, 25), linewidth=1)
+bgcolor(gosterZem ? (poz == 1 ? color.new(renkUp, 88) : color.new(renkDn, 88)) : na, title="Zemin")
+plotshape(gosterSin and al, "AL", shape.labelup, location.belowbar, renkUp, text="AL", textcolor=color.black, size=size.tiny)
+plotshape(gosterSin and sat, "SAT", shape.labeldown, location.abovebar, renkDn, text="SAT", textcolor=color.white, size=size.tiny)
+plotshape(gosterHam and dh > 0 and dl > 0, "HH+HL", shape.circle, location.belowbar, color.new(renkUp, 40), size=size.tiny)
+plotshape(gosterHam and dh < 0 and dl < 0, "LH+LL", shape.circle, location.abovebar, color.new(renkDn, 40), size=size.tiny)
+
+// --- sağ üst: son 200 mumda dönüş sayısı (ayar denerken sahte dönüşleri izlemek için) ---
+donus    = poz != poz[1] ? 1 : 0
+hamDonus = hamYon != hamYon[1] and hamYon[1] != 0 ? 1 : 0
+d200 = math.sum(donus, 200)
+h200 = math.sum(hamDonus, 200)
+var table tb = table.new(position.top_right, 1, 2, bgcolor=color.new(#05070D, 15), border_width=1)
+if barstate.islast
+    table.cell(tb, 0, 0, "BY-OTT · son 200 mumda dönüş: " + str.tostring(d200), text_color=color.white, text_size=size.small)
+    table.cell(tb, 0, 1, "Ham bar yapısı dönüşü: " + str.tostring(h200), text_color=color.gray, text_size=size.small)
+
+alertcondition(al, "BY-OTT AL", "Bar Yapısı OTT: AL (ortalama OTT çizgisinin üstüne çıktı)")
+alertcondition(sat, "BY-OTT SAT", "Bar Yapısı OTT: SAT (ortalama OTT çizgisinin altına indi)")

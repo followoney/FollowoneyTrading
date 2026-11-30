@@ -1,0 +1,20 @@
+ÖN KAYIT · Strateji 2 (25X, stopsuz, %1 hedef) yalnız pusu sinyali yönünde · 2026-11-28 · sonuçlara bakılmadan yazıldı
+Soru: Pusu sinyalleri (sınavı geçmiş üç strateji) Strateji 2'nin isabetini rastgele %77,8'den başabaş %81,3'ün üstüne çıkarır mı?
+Sinyaller: replay/tarama son hâli: Sıkışma SAT, Toplama AL (72s akış ≥ %2, BTC 50 gün ort. üstünde), Dağıtım SAT; günlük hacim ≥ 25 M$.
+Veri: Binance USDT vadeli 1 saat + alıcı hacmi. Dönem A: 2020-02..2022-12 (104 coin). Dönem B: 2023-01..2026-11 (513 coin).
+Giriş: sinyal mumunun kapanışı. Teminat 1 USDT, 25X. Hedef +%1 (V-a) / +%2 (V-b); tasfiye giriş × (1 ∓ (1/25 − 0,005)) ≈ %3,5.
+Ücretler Treding Agent ile aynı: giriş %0,05, hedef %0,02, fonlama 8 saatte %0,01 hep aleyhte; tasfiyede teminat + giriş ücreti gider.
+Saatlik mumda hem hedef hem tasfiye görülürse TASFİYE sayılır (kötümser). En çok 30 gün; dolarsa o anki fiyattan kapanır.
+5 dk kontrolü: 10 coinde (BTC ETH SOL XRP DOGE BNB ADA LINK AVAX LTC, 2022+) aynı işlemler 5 dakikalık mumla yeniden yürütülür;
+kötümser saatlik kuralın isabeti ne kadar düşürdüğü raporlanır (karar saatlik kötümser sonuca göre verilir).
+Varyantlar: V-a %1 hedef + tasfiye (asıl) · V-b %2 hedef · V-c %1 hedef + tasfiyeden hemen önce %3,4 stop (stopta giriş+çıkış ücreti + kayma %0,02)
+ · V-d sinyalin pusu işlemi açık kaldıkça (en çok 168 saat, stop 3 ATR / hedef 2R bitene kadar) her hedeften sonra yeniden giriş.
+Kontroller: (1) AYNA: aynı saatte ters yön. (2) TABAN: aynı coin ve dönemde her 24 saatte bir, rastgele saatte, rastgele yön.
+ÖLÇÜT (V-a): GEÇTİ = Dönem B'de isabet ≥ %81,3 VE işlem başı net > 0 VE hafta-kümeli t ≥ 1,65 VE Dönem A'da işlem başı net > 0.
+Aksi hâlde "pusu yönü Strateji 2'yi kurtarmıyor" denir. Kümülatif mod yalnız GEÇTİ ise ayrıca gösterilir.
+SONUÇ (2026-11-28, lev25_pusu.txt): KALDI. Pusu yönü isabeti yükseltmedi.
+  V-a: Dönem A 3535 işlem %76,7, −0,059 USDT (t −2,0) · Dönem B 6874 işlem %76,7, −0,059 USDT (t −3,7). Taban (rastgele) %77,0 / %76,3.
+  Ayna (ters yön) %66,5 / %68,4: pusu yönü bilgi taşıyor ama bu yarış ölçeğinde (+%1 / −%3,5, birkaç saat) rastgeleden iyi değil,
+  yalnız tersi kötü. Pusunun kazancı 3 ATR stop / 2R hedef / ~38 saatlik ölçekte; birkaç saatlik %1 yarışında görünmüyor.
+  V-b %2: −0,019 / −0,020 · V-c %3,4 stop: −0,037 / −0,035 · V-d yeniden giriş: −0,019 / −0,033. Hiçbiri artı değil.
+  5 dk kontrolü: 891 işlemin 889'u saatlik kötümser kuralla aynı sonucu verdi (%78,3 / %78,6): saatlik veri yanıltmıyor.

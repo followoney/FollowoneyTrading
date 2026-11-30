@@ -1,0 +1,46 @@
+//@version=5
+// Kapanış Sinyali — kullanıcının temel kuralı (iyileştirmelerin başlangıç noktası).
+//   Sinyal: kapanış önceki kapanışın ALTINDA → DÜŞÜŞ; ÜSTÜNDE → YÜKSELİŞ (yön değişince ok). Eşit kapanış: yön değişmez.
+//   Trend devam işareti: düşüşte kapanış önceki mumun dibinin altında; yükselişte kapanış önceki mumun tepesinin üstünde.
+//   replay/erken_tetik.mjs 'kapanis' tetiği ile aynı yön (ölçüm: ~200 mumda 100 sinyal, çoğu 8 mum içinde geri döner).
+indicator("Kapanis Sinyali", "K-Sinyal", overlay=true)
+
+gosDevam = input.bool(true, "Trend devam isaretleri (onceki dip / tepe kirilimi)")
+gosZem   = input.bool(true, "Zemin rengi")
+renkUp   = input.color(#29E7FF, "Yukselis rengi")
+renkDn   = input.color(#FF3DA6, "Dusus rengi")
+
+c1 = nz(close[1], close)
+h1 = nz(high[1], high)
+l1 = nz(low[1], low)
+
+var int s = 0
+oncekiS = s
+if bar_index >= 1
+    if close < c1
+        s := -1
+    else if close > c1
+        s := 1
+
+donus  = s != oncekiS and oncekiS != 0
+yukari = donus and s == 1
+asagi  = donus and s == -1
+devam  = not donus and (s == -1 ? close < l1 : s == 1 ? close > h1 : false)
+renk   = s == 1 ? renkUp : renkDn
+
+bgcolor(gosZem and s != 0 ? color.new(renk, 85) : na, title="Zemin")
+plotshape(yukari, "Yukselis sinyali", shape.triangleup, location.belowbar, renkUp, size=size.small)
+plotshape(asagi, "Dusus sinyali", shape.triangledown, location.abovebar, renkDn, size=size.small)
+plotshape(gosDevam and devam and s == 1, "Yukselis devam (onceki tepe asildi)", shape.diamond, location.belowbar, color.new(renkUp, 40), size=size.tiny)
+plotshape(gosDevam and devam and s == -1, "Dusus devam (onceki dip kirildi)", shape.diamond, location.abovebar, color.new(renkDn, 40), size=size.tiny)
+
+s200 = math.sum(donus ? 1 : 0, 200)
+d200 = math.sum(devam ? 1 : 0, 200)
+var table tb = table.new(position.top_right, 1, 2, bgcolor=color.new(#05070D, 15), border_width=1)
+if barstate.islast
+    durum = s == 1 ? "YUKSELIS" : s == -1 ? "DUSUS" : "-"
+    table.cell(tb, 0, 0, "Sinyal: " + durum, text_color=renk, text_size=size.small)
+    table.cell(tb, 0, 1, "Son 200 mum: " + str.tostring(s200) + " sinyal, " + str.tostring(d200) + " trend devam", text_color=color.white, text_size=size.small)
+
+alertcondition(yukari, "Yukselis sinyali", "Kapanis Sinyali: yukselis")
+alertcondition(asagi, "Dusus sinyali", "Kapanis Sinyali: dusus")

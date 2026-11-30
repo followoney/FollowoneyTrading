@@ -1,0 +1,16 @@
+v32 pusu taraması · ölçüm özeti (2026-11-25)
+Veri: Binance USDT vadeli 1 saat + piyasa alıcı hacmi. 513 coin 2023-01..2026-11, 104 coin 2020-02..2022-12 (bugün hâlâ listede olanlar; hayatta kalma yanlılığı VAR). Ücret+kayma 12–24 bp. Fonlama ücreti dahil değil.
+Ön kayıt 1 (S1..S6), sınav: tek coinler 2024-07+ / bütün coinler 2023-01..2024-06
+  alıcı patlaması +0,10 t0,6 / −0,18 KALDI · sessiz patlama +0,21 t0,8 / −0,08 KALDI · toplama +0,12 t1,2 / +0,16 ZAYIF · çöküş +0,02 / +0,02 ZAYIF · sıkışma +0,14 t2,1 / +0,08 GEÇTİ · dağıtım +0,12 t1,2 / +0,14 ZAYIF
+Ön kayıt 2 (düzeltilmiş üç kural, hedef 2R), sınav 3: 2020–22, hiç bakılmamış
+  sıkışma 2238 +0,166R t1,80 · dağıtım 1544 +0,172R t1,51 · toplama(%3) 62 +0,415R t2,14 · üçü 3844 +0,172R t1,86 → GEÇTİ
+  kontrol (rastgele saat, aynı stop/hedef): AL −0,107R, SAT +0,049R
+Sınavdan SONRA seçilenler: sıkışma yalnız SAT (AL: −0,09 / −0,05 / +0,06R), toplama eşiği %2 (%3 = ★)
+Son hâl (n, kazanan, R): 2020–22 / 2023–24/6 / 2024/7–26 (kurulduğu) / yalnız 2026
+  sıkışma SAT 1719 %43 +0,24 / 1288 %39 +0,11 / 2824 %45 +0,28 / 912 %35 −0,01
+  toplama AL   152 %40 +0,16 /  151 %46 +0,35 /  505 %42 +0,22 / 306 %42 +0,23
+  dağıtım SAT 1544 %41 +0,17 /  308 %45 +0,30 /  904 %47 +0,35 / 299 %38 +0,07
+Portföy benzetimi (en çok 8 işlem, %0,5 risk): ×3,90 (3 yıl, düşüş %22) / ×2,09 (1,5 yıl, %25) / ×7,37 (2,4 yıl, %21) / 2026: ×1,80 (%13). %1 riskte düşüş %38–44.
+Motor–araştırma eşliği: 15.343 saat 0 fark, 450 çıkış 0 fark.
+Al-Sat K7 (AL'da sinyal mumu akışı ≥ %5): ön kayıtlı 15 dk sınavı GEÇTİ ama fark küçük (K6 +0,092 → K7 +0,109R; 2024–26'da akışsızlar daha iyiydi).
+Followoney kırılımına 72 saat akış süzgeci: geliştirmede +0,30R, görülmemişte −0,05 / −0,08R → konmadı.

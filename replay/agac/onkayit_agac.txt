@@ -1,0 +1,13 @@
+ON KAYIT - AGACORMAN al-sat (uufuk #443, "fikir bana aittir"); A ve B gruplarinda kod calistirilmadan once yazildi
+Secim gelistirme verisinde yapildi (22 sistem x 3 suzgec, BTC ETH SOL XRP 1s+15dk): agacorman k=5 (kutu 5 x ATR100%), itki suzgeci.
+Neden: uufuk'un kendi fikri, 1s ham +1.10 ATR t=3.1, itkili +1.90 t=3.3; 15dk'da da arti (4/4 coin ham). (En yuksek t'li ARSI 301/33 itki 4.3 idi; ikincil olarak raporlanir.)
+Sinav (A: 6 coin 1s 21-26, B: 5 coin 1s 17-20), maliyet 10 bp:
+Q1 itkili: net ATR > 0, t > 1.64, arti coin A>=4/6, B>=4/5 (A ve B ayri)
+Q2 itkili hamdan iyi: islem basina net daha buyuk VE al/nakit dususu daha kucuk (A ve B)
+Q3 sahte azalma: 'kazanan' orani itkilide hamdan buyuk (A ve B)
+
+EK KAYIT (v4 "adimda sabit"), A ve B'de kosulmadan once yazildi
+Neden: asil renko baslangic mumuna bagli (6000 mum isinmada bile mumlarin %5-10'u farkli = gizli yeniden cizme). Gelistirme verisinde v4 %0 fark.
+Kural: kapanis son basamaktan k*ATR100% uzaklasinca basamak = o kapanis. k=5 (ayni), itki suzgeci ayni. Secim yalniz gelistirme + yakinsama ile.
+Olcut: Q1-Q3 aynen. Uyari: A ve B asil kuralla bir kez gorulmustu; bu ikinci bakistir, ilk sinav kadar guclu kanit degildir.
+Gecmezse: surum v1 ya da eski hali "sinanmis" diye sunulmaz; sonuc oldugu gibi yazilir.
