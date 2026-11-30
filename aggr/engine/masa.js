@@ -187,6 +187,7 @@
   }
   function msDurumSay() { var g = 0, h = 0, t2 = 0; for (var b in msCoin) { g++; var c = msCoin[b]; if (c.l) { h++; if (c.M && c.M.gun >= MS_MIN_GUN) t2++; } } msSay = { gozlem: g, hazir: h, tarama: t2 }; }
   function masaTik() {
+    tmTik();
     kasaTik();
     if (!ui.masa.tara) return;
     if (!msBasT) msBasT = simdi();
@@ -276,11 +277,13 @@
     var dugme = function (ms, ad, ac, ip) { return '<button data-ms="' + ms + '" class="' + (ac ? 'ac' : '') + '"' + (ip ? ' title="' + kac(ip) + '"' : '') + '>' + ad + '</button>'; };
     var acikS = msSinyal.filter(function (S) { return S.acik; }), h = '<div class="ms">';
     h += '<div class="ms-ust">' + dugme('tara', 'Tarama ' + (ui.masa.tara ? 'açık' : 'kapalı'), ui.masa.tara) + dugme('bil', 'Zil ' + (ui.masa.bil ? 'açık' : 'kapalı'), ui.masa.bil) + dugme('dene', 'Zili dene', false, 'Uyarının nasıl geleceğini gör ve duy') + '</div>';
-    var eski = msSekme === 'sinyal' || msSekme === 'pusu' || msSekme === 'kural', rA = rdSin.filter(function (S) { return !S.bitti; }).length + prSin.filter(function (S) { return !S.bitti; }).length;
+    var eski = msSekme === 'sinyal' || msSekme === 'pusu' || msSekme === 'kural', R = tmHepsi(), nT = R.filter(function (r) { return r.durum === 'takip'; }).length, n2 = R.filter(function (r) { return r.durum === 'x2'; }).length, nS = R.filter(function (r) { return r.durum === 'stop'; }).length;
+    if (msSekme === 'rsin' || msSekme === 'karne') msSekme = 'takip';
     h += ui.masa.tara ? rdDurumHtml() : '<div class="ms-pusu"><span class="rd"><i></i></span><div><b>DURDU</b><em>Tarama kapalı: radar ve eski stratejiler bakmıyor</em></div><u>' + msKalan() + '<s>sonraki saat</s></u></div>';
-    h += '<div class="ms-sek">' + [['radar', 'Radar'], ['rsin', 'Sinyaller' + (rA ? ' ' + rA : '')], ['karne', 'Karne'], ['kasa', 'Kasa']].map(function (x) { return '<button data-sek="' + x[0] + '" class="' + (msSekme === x[0] || (x[0] === 'kasa' && eski) ? 'ac' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    h += '<button class="ms-merkez" data-ms="merkez" title="Sinyal defteri, grafikler ve karne: tam ekran">' + TM_LOGO + '<span><b>Tarama Merkezi</b><em>' + (R.length ? nT + ' takipte · ×2 ' + n2 + ' · −%30 ' + nS : 'sinyal defteri, grafikler, karne') + '</em></span><u>Aç ›</u></button>';
+    h += '<div class="ms-sek">' + [['radar', 'Radar'], ['takip', 'Takip' + (nT ? ' ' + nT : '')], ['kasa', 'Kasa']].map(function (x) { return '<button data-sek="' + x[0] + '" class="' + (msSekme === x[0] || (x[0] === 'kasa' && eski) ? 'ac' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (msSekme === 'radar') h += '<div class="ms-tar">' + [['pro', 'Uyanan Alpha PRO', 'dipte, koşmadan önce'], ['v2', 'Ateşleme v2', 'hacim uyanınca']].map(function (x) { return '<button data-tar="' + x[0] + '" class="' + (ui.masa.tar === x[0] ? 'ac' : '') + '"><b>' + x[1] + '</b><em>' + x[2] + '</em></button>'; }).join('') + '</div>' + (ui.masa.tar === 'pro' ? prListeHtml() : rdRadarHtml());
-    else if (msSekme === 'rsin') h += prSinyalHtml() + '<h4>ATEŞLEME v2</h4>' + rdSinyalHtml(); else if (msSekme === 'karne') h += prKarneHtml() + rdKarneHtml();
+    else if (msSekme === 'takip') h += tmMiniHtml(R) + '<button class="ms-merkez alt" data-ms="merkez">' + TM_LOGO + '<span><b>Hepsini Tarama Merkezi’nde aç</b><em>grafik, neden bulundu, hikâye ve mühürlü karne</em></span><u>›</u></button>';
     else {
       if (msSekme === 'kasa') h += kasaHtml();
       // eski üç strateji (sıkışma, toplama, dağıtım) silinmedi: Kasa sekmesinin altında durur
@@ -354,10 +357,11 @@
     });
   }
   function masaTikla(ev) {
-    var b = ev.target && ev.target.closest ? ev.target.closest('[data-ms],[data-pz],[data-sek],[data-kasa],[data-kap],[data-kural],[data-tar]') : null; if (!b) return;
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-ms],[data-pz],[data-sek],[data-kasa],[data-kap],[data-kural],[data-tar],[data-tmac]') : null; if (!b) return;
     if (b.getAttribute('data-tar')) { ui.masa.tar = b.getAttribute('data-tar'); uiKaydet(); }
     var al = function (k) { return b.getAttribute('data-' + k); }, m = al('ms');
     if (al('pz')) msGit(al('pz'));
+    if (al('tmac')) tmAc(al('tmac')); if (m === 'merkez') tmAc();
     if (al('sek')) msSekme = al('sek');
     if (al('kasa')) { var S = msSinyal.filter(function (x) { return x.id === al('kasa'); })[0]; if (S) { var T2 = kasaAl(S); if (T2 && simdi() / 1000 - S.t > 5400) { var p = msFiyat(S.base); if (p > 0) kasaGec(T2, p); } } }
     if (al('kap')) { var T3 = ui.kasa.acik.filter(function (x) { return x.id === al('kap'); })[0]; if (T3) { var p3 = T3.pz === SEM.pazar && anaFiyat.p > 0 ? anaFiyat.p : msFiyat(T3.base); kasaKapat(T3, p3 > 0 ? p3 : T3.son, 'elle'); } }

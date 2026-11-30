@@ -78,23 +78,4 @@
     });
     return h + '<div class="ac">Çubuk: PRO puanı (A üst %0,1 · B üst %0,5 · C üst %1 · · üst %5). Sağdaki sayı: fiyat 90 günlük zirvesinin yüzde kaçında. Dipte bekleyen ' + pr.dipteN + ' kontrat arasından. Mühürlü ikinci bakışta PRO-A sinyallerinin %13,6\'sı 14 günde ×2 oldu, %21\'i önce −%30 düştü.</div>';
   }
-  function prSinyalHtml() {
-    var A = prSin.filter(function (S) { return !S.bitti; }).slice().reverse(), B2 = prSin.filter(function (S) { return S.bitti && !S.veriYok; }).slice(-10).reverse(), h = '<h4>UYANAN ALPHA PRO</h4>';
-    if (!A.length) h += '<div class="ac">Açık PRO sinyali yok. PRO-A geldiğinde zil çalar; kart 14 gün izlenir.</div>';
-    A.slice(0, 12).forEach(function (S) {
-      var g = S.g || {};
-      h += '<div class="sk rd-k pro"><button class="sg" data-pz="' + kac(S.pz) + '" title="Grafiğe git"><b>' + kac(S.base) + '</b><i class="pl g' + S.k.slice(4).toLowerCase() + '">' + S.k + '</i><span>' + (S.canli ? 'canlı' : 'sayfa açılmadan önce') + '</span><em>' + msGun(S.t + 3600) + '</em></button>' +
-        '<div class="sv"><span>giriş <b>' + masaPx(S.c) + '</b></span><span>şimdi <b>' + rdYuz(g.simdi - 1) + '</b></span><span>tepe <b>' + rdYuz(g.tepe - 1) + '</b></span><span>dip <b>' + rdYuz(g.dip - 1) + '</b></span></div>' +
-        '<div class="sb"><span>' + (isFinite(g.saat) ? '14 günün ' + g.saat + '. saati' : 'yeni') + ' · zirvesinin %' + (100 * S.tepe90).toFixed(0) + '\'inde</span></div></div>';
-    });
-    if (B2.length) h += '<div class="hl">' + B2.map(function (S) { var g = S.g || {}; return '<button class="h" data-pz="' + kac(S.pz) + '"><span class="hz">' + msGun(S.t + 3600) + '</span><span class="hb">' + kac(S.base) + ' ' + S.k + ' · tepe ' + rdYuz(g.tepe - 1) + ' · işlem ' + rdYuz(g.E, 1) + '</span><span class="hk" style="color:' + (g.y ? 'var(--l-m)' : g.dd ? 'var(--l-a)' : 'var(--l-s)') + '">' + (g.y ? '×2 oldu' : g.dd ? 'bıçak' : 'olmadı') + '</span></button>'; }).join('') + '</div>';
-    return h;
-  }
   var PR_MUHUR = Date.parse('2026-11-30T18:00:00Z') / 1000;
-  function prKarneHtml() {
-    var h = '<h4>UYANAN ALPHA PRO · MÜHÜRLÜ SINAMALAR</h4><div class="rd-t"><span></span><span>sinyal</span><span>14 günde ×2</span><span>işlem ort.</span>';
-    [['Doğrulama · Oca–May 2026', 93, '%15,1', '+%1,3'], ['İkinci bakış · Haz–Kas 2026', 184, '%13,6', '+%7,2 (t 2,0)'], ['K1 kuralı · aynı dönem', 163, '%16,0', '+%0,7']].forEach(function (x) { h += '<b>' + x[0] + '</b><span>' + x[1] + '</span><em>' + x[2] + '</em><span>' + x[3] + '</span>'; });
-    var S = prSin.filter(function (x) { return x.t >= PR_MUHUR && x.bitti && !x.veriYok; }), n = S.length;
-    h += '</div><div class="ac">PRO-A ikinci bakışta düşen bıçak oranını %35\'ten %21\'e indirdi. Kâr, bu dönem daha önce kullanıldığı için ileriye kayıtla doğrulanacak: mühürlü defter bilgisayarda (npm run pro:surekli). Bu sayfanın kaydı: ' + n + ' sonuçlanan sinyal' + (n ? ', ×2 olan %' + (100 * S.filter(function (x) { return x.g && x.g.y; }).length / n).toFixed(0) + ', işlem ort. ' + rdYuz(S.reduce(function (a, x) { return a + (x.g ? x.g.E : 0); }, 0) / n, 1) : '') + '.</div>';
-    return h;
-  }

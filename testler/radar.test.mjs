@@ -85,9 +85,9 @@ test('GERÇEK VERİ: tarayıcının kendi saydığı piyasa ısısı, Node ısı
   assert.ok(A.length > 150); assert.ok(etki < 0.1, 'ısı farkının puana etkisi küçük olmalı: ' + etki);
 });
 
-test('tarama sayfası: yeni sekmeler boş durumda da düzgün; eski stratejiler Kasa altında', (t) => {
+test('tarama sayfası: sekmeler boş durumda da düzgün; eski stratejiler Kasa altında; karne Tarama Merkezi’nde', (t) => {
   const L = yukle(t), S = L.sinyal;
-  for (const sek of ['radar', 'rsin', 'karne', 'kasa', 'sinyal', 'pusu', 'kural']) { S.sekme(sek); const h = L.masa.html(); assert.ok(h.length > 200, sek); assert.doesNotMatch(h, /NaN|undefined/, sek); }
-  S.sekme('karne'); assert.match(L.masa.html(), /%29,2/); S.sekme('kasa'); assert.match(L.masa.html(), /ESKİ STRATEJİLER/);
+  for (const sek of ['radar', 'takip', 'kasa', 'sinyal', 'pusu', 'kural', 'rsin', 'karne']) { S.sekme(sek); const h = L.masa.html(); assert.ok(h.length > 200, sek); assert.doesNotMatch(h, /NaN|undefined/, sek); assert.match(h, /Tarama Merkezi/, sek); }
+  assert.match(L.merkez.karne(), /%29,2/); S.sekme('kasa'); assert.match(L.masa.html(), /ESKİ STRATEJİLER/);
   S.sekme('radar'); assert.match(L.masa.html(), /RADAR HAZIRLANIYOR/);
 });

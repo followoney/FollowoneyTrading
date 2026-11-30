@@ -181,31 +181,5 @@
     });
     return h + '<div class="ac">Çubuk: patlama puanı (P1 üst %20 · P2 üst %5 · P3 üst %1 · P4 üst %0,5). Sağdaki sayı: son 24 saat. Bu liste nereye bakılacağını gösterir, al sinyali değildir.</div>';
   }
-  function rdSinyalHtml() {
-    var A = rdSin.filter(function (S) { return !S.bitti; }).slice().reverse(), B = rdSin.filter(function (S) { return S.bitti && !S.veriYok; }).slice(-12).reverse(), h = '';
-    if (!A.length) h += '<div class="ac">Açık radar sinyali yok. Bir coin P2, P3 ya da P4 sınıfına girince zil çalar ve kart 7 gün boyunca burada izlenir.</div>';
-    A.slice(0, 16).forEach(function (S) {
-      var g = S.g || {};
-      h += '<div class="sk rd-k ' + S.k.toLowerCase() + '"><button class="sg" data-pz="' + kac(S.pz) + '" title="Grafiğe git"><b>' + kac(S.base) + '</b><i class="pl ' + S.k.toLowerCase() + '">' + S.k + '</i><span>' + (S.canli ? 'canlı' : 'sayfa açılmadan önce') + '</span><em>' + msGun(S.t + 3600) + '</em></button>' +
-        '<div class="sv"><span>giriş <b>' + masaPx(S.c) + '</b></span><span>şimdi <b>' + rdYuz(g.simdi - 1) + '</b></span><span>tepe <b>' + rdYuz(g.tepe - 1) + '</b></span><span>dip <b>' + rdYuz(g.dip - 1) + '</b></span></div>' +
-        '<div class="sb"><span>' + (isFinite(g.saat) ? '7 günün ' + g.saat + '. saati' : 'yeni') + ' · sinyalde 24 saat ' + rdYuz(S.r24) + '</span></div></div>';
-    });
-    if (B.length) h += '<h4>7 GÜNÜ DOLANLAR</h4><div class="hl">' + B.map(function (S) { var g = S.g || {}, iki = g.y168 >= 2; return '<button class="h" data-pz="' + kac(S.pz) + '"><span class="hz">' + msGun(S.t + 3600) + '</span><span class="hb">' + kac(S.base) + ' ' + S.k + ' · tepe ' + rdYuz(g.y168 - 1) + ' · dip ' + rdYuz(g.dip - 1) + '</span><span class="hk" style="color:' + (iki ? 'var(--l-m)' : 'var(--l-s)') + '">' + (iki ? '×2 oldu' : 'olmadı') + '</span></button>'; }).join('') + '</div>';
-    return h + '<div class="ac">Kâğıt üstünde: giriş, sinyal saatinin kapanış fiyatı. Sınavda en yüksek puanlı coinlerin %44\'ünde fiyat önce üçte bir düştü.</div>';
-  }
   var RD_SINAV = [['P1 · üst %20', 11.1, 7.6, 1104], ['P2 · üst %5', 19.4, 13.2, 315], ['P3 · üst %1', 29.2, 20.0, 89], ['P4 · üst %0,5', 32.7, 22.4, 55]];
   var RD_MUHUR = Date.parse('2026-11-30T12:00:00Z') / 1000;
-  function rdKarneHtml() {
-    var h = '<h4>SINAV · FORMÜLÜN HİÇ GÖRMEDİĞİ 6 AY (HAZİRAN–KASIM 2026)</h4><div class="rd-t"><span></span><span>sinyal</span><span>7 günde ×2</span><span>rastgeleye göre</span>';
-    RD_SINAV.forEach(function (x) { h += '<b>' + x[0] + '</b><span>' + x[3] + '</span><em>%' + x[1].toFixed(1).replace('.', ',') + '</em><span>' + x[2].toFixed(0) + ' kat</span>'; });
-    h += '<b>Rastgele bir saat</b><span>—</span><em>%1,5</em><span>—</span></div>';
-    h += '<div class="ac">Patlayacak coini bulmada sınavı geçti. Kâr etmede önceden yazılan ölçüt geçmedi: en üst dilimlerde işlem başına +%8 ile +%12 görüldü, ama örnek küçük ve önceden yazılmamıştı.</div>';
-    var S = rdSin.filter(function (x) { return x.t >= RD_MUHUR && x.bitti && !x.veriYok; });
-    h += '<h4>BU SAYFANIN KAYDI (30 KASIM 12:00 UTC SONRASI)</h4><div class="rd-t"><span></span><span>sonuçlanan</span><span>7 günde ×2</span><span>D işlemi ort.</span>';
-    RD_SINIF.slice().reverse().forEach(function (k) {
-      var K = S.filter(function (x) { return x.k === k; }), n = K.length, iki = K.filter(function (x) { return x.g && x.g.y168 >= 2; }).length, d = K.reduce(function (a, x) { return a + (x.g ? x.g.Dx : 0); }, 0);
-      h += '<b>' + k + '</b><span>' + n + '</span><em>' + (n ? '%' + (100 * iki / n).toFixed(0) : '-') + '</em><span>' + (n ? rdYuz(d / n) : '-') + '</span>';
-    });
-    h += '</div><div class="ac">Asıl kanıt bilgisayardaki mühürlü defterde birikir (npm run radar:surekli). Kâr kararı, P3\'te 60 sinyal sonuçlanınca bir kez verilir. İlk sonuçlar 7 Aralık\'ta.</div>';
-    return h;
-  }

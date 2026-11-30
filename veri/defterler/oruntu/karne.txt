@@ -1,48 +1,50 @@
-İLERİYE KAYIT · mühür 2026-11-29 22:55 UTC · son koşu 2026-11-30 20:02 UTC · kod 832620a5395fa29e · 30 coin
-Bu koşu: 3 yeni kurulum, 0 işlem sonuçlandı, 0 emir iptal, 0 uyumsuz · 100 sn
+İLERİYE KAYIT · mühür 2026-11-29 22:55 UTC · son koşu 2026-11-30 21:15 UTC · kod 832620a5395fa29e · 30 coin
+Bu koşu: 2 yeni kurulum, 1 işlem sonuçlandı, 0 emir iptal, 0 uyumsuz · 90 sn
 
-SMC · CHoCH → itki FVG → geri çekilme        -0.806R t -2.93 · 12 işlem · kazanma %8 · açık 4 · bekleyen 4 · iptal 4 · kayıt başı 2026-11-29 22:55
+SMC · CHoCH → itki FVG → geri çekilme        -0.806R t -2.93 · 12 işlem · kazanma %8 · açık 6 · bekleyen 4 · iptal 4 · kayıt başı 2026-11-29 22:55
 Wyckoff · birikim / dağıtım                  -1.014R t  -   · 1 işlem · kazanma %0 · açık 5 · bekleyen 0 · iptal 0 · kayıt başı 2026-11-29 22:55
-Likidite avı + emilim (data tarafı)          -0.322R t -1.27 · 29 işlem · kazanma %28 · açık 5 · bekleyen 0 · iptal 0 · kayıt başı 2026-11-29 22:55
-Likidite avı · emilimsiz (kontrol)           +0.014R t 0.09 · 82 işlem · kazanma %39 · açık 11 · bekleyen 0 · iptal 0 · kayıt başı 2026-11-29 22:55
+Likidite avı + emilim (data tarafı)          -0.247R t -0.97 · 30 işlem · kazanma %30 · açık 5 · bekleyen 0 · iptal 0 · kayıt başı 2026-11-29 22:55
+Likidite avı · emilimsiz (kontrol)           +0.000R t 0.00 · 83 işlem · kazanma %39 · açık 11 · bekleyen 0 · iptal 0 · kayıt başı 2026-11-29 22:55
 Kalıcı akış · toplama kırılımı (AL)          henüz kapanan işlem yok · açık 0 · bekleyen 0 · iptal 0 · kayıt başı 2026-11-29 22:55
 Kalıcı akış · dağıtım kırılımı (SAT)         henüz kapanan işlem yok · açık 0 · bekleyen 0 · iptal 0 · kayıt başı 2026-11-29 22:55
 Kalıcı akış · kontrol: rastgele AL           henüz kapanan işlem yok · açık 3 · bekleyen 0 · iptal 0 · kayıt başı 2026-11-29 22:55
 Kalıcı akış · kontrol: rastgele SAT          henüz kapanan işlem yok · açık 3 · bekleyen 0 · iptal 0 · kayıt başı 2026-11-29 22:55
 
-AÇIK / BEKLEYEN (35):
-  2026-11-30 19:50 ONDOUSDT     5m  Wyckoff · birikim / dağıtım    SAT açık  giriş 0.270900 stop 0.277900 hedef 0.257900 · şimdi +0.03R
+AÇIK / BEKLEYEN (37):
+  2026-11-30 21:15 NEARUSDT     5m  Likidite avı · emilimsiz (kont SAT açık  giriş 2.98200 stop 2.99800 hedef 2.95000 · şimdi +0.00R
+  2026-11-30 21:15 UNIUSDT      15m Likidite avı + emilim (data ta SAT açık  giriş 4.67900 stop 4.70000 hedef 4.63700 · şimdi +0.00R
+  2026-11-30 20:45 SOLUSDT      5m  SMC · CHoCH → itki FVG → geri  AL  limit giriş 70.5100 stop 70.1100 hedef 71.8300
+  2026-11-30 20:45 1000PEPEUSDT 5m  SMC · CHoCH → itki FVG → geri  AL  limit giriş 0.00346845 stop 0.00344560 hedef 0.00351450
+  2026-11-30 19:50 ONDOUSDT     5m  Wyckoff · birikim / dağıtım    SAT açık  giriş 0.270900 stop 0.277900 hedef 0.257900 · şimdi -0.49R
   2026-11-30 19:35 PARTIUSDT    5m  SMC · CHoCH → itki FVG → geri  AL  limit giriş 0.0431150 stop 0.0422100 hedef 0.0455000
-  2026-11-30 19:10 LINKUSDT     5m  SMC · CHoCH → itki FVG → geri  SAT limit giriş 9.09700 stop 9.16100 hedef 8.96300
-  2026-11-30 20:00 INITUSDT     1h  Kalıcı akış · kontrol: rastgel SAT açık  giriş 0.0977000 stop 0.110352 hedef 0.0723957 · şimdi +0.00R
-  2026-11-30 18:35 BCHUSDT      5m  Likidite avı · emilimsiz (kont SAT açık  giriş 209.340 stop 211.500 hedef 205.020 · şimdi +1.11R
-  2026-11-30 18:30 LABUSDT      5m  Likidite avı · emilimsiz (kont SAT açık  giriş 0.0329000 stop 0.0344800 hedef 0.0297400 · şimdi +0.35R
-  2026-11-30 18:30 LABUSDT      15m Likidite avı + emilim (data ta SAT açık  giriş 0.0329000 stop 0.0344800 hedef 0.0297400 · şimdi +0.35R
-  2026-11-30 18:15 PARTIUSDT    5m  Likidite avı + emilim (data ta AL  açık  giriş 0.0429400 stop 0.0424100 hedef 0.0440000 · şimdi +1.28R
-  2026-11-30 18:15 AKEUSDT      15m Likidite avı · emilimsiz (kont SAT açık  giriş 0.000928000 stop 0.000970000 hedef 0.000844000 · şimdi +1.14R
-  2026-11-30 17:45 TAGUSDT      15m SMC · CHoCH → itki FVG → geri  AL  limit giriş 0.000568850 stop 0.000500800 hedef 0.000768800
+  2026-11-30 19:10 LINKUSDT     5m  SMC · CHoCH → itki FVG → geri  SAT açık  giriş 9.09700 stop 9.16100 hedef 8.96300 · şimdi -0.17R
+  2026-11-30 20:00 INITUSDT     1h  Kalıcı akış · kontrol: rastgel SAT açık  giriş 0.0977000 stop 0.110352 hedef 0.0723957 · şimdi +0.01R
+  2026-11-30 18:35 BCHUSDT      5m  Likidite avı · emilimsiz (kont SAT açık  giriş 209.340 stop 211.500 hedef 205.020 · şimdi -0.31R
+  2026-11-30 18:30 LABUSDT      5m  Likidite avı · emilimsiz (kont SAT açık  giriş 0.0329000 stop 0.0344800 hedef 0.0297400 · şimdi +0.33R
+  2026-11-30 18:30 LABUSDT      15m Likidite avı + emilim (data ta SAT açık  giriş 0.0329000 stop 0.0344800 hedef 0.0297400 · şimdi +0.33R
+  2026-11-30 18:15 AKEUSDT      15m Likidite avı · emilimsiz (kont SAT açık  giriş 0.000928000 stop 0.000970000 hedef 0.000844000 · şimdi +1.24R
+  2026-11-30 17:45 TAGUSDT      15m SMC · CHoCH → itki FVG → geri  AL  açık  giriş 0.000568850 stop 0.000500800 hedef 0.000768800 · şimdi -0.01R
   2026-11-30 17:25 TAGUSDT      5m  SMC · CHoCH → itki FVG → geri  AL  limit giriş 0.000548050 stop 0.000500800 hedef 0.000808000
-  2026-11-30 17:30 DOGEUSDT     15m Likidite avı + emilim (data ta SAT açık  giriş 0.0581400 stop 0.0587600 hedef 0.0569000 · şimdi +1.10R
-  2026-11-30 17:20 LINKUSDT     5m  Wyckoff · birikim / dağıtım    AL  açık  giriş 9.13400 stop 8.96300 hedef 9.41800 · şimdi -0.82R
-  2026-11-30 17:30 ADAUSDT      15m Likidite avı · emilimsiz (kont SAT açık  giriş 0.144300 stop 0.145500 hedef 0.141900 · şimdi +1.50R
-  2026-11-30 18:00 DOGEUSDT     1h  Likidite avı + emilim (data ta SAT açık  giriş 0.0582400 stop 0.0587600 hedef 0.0572000 · şimdi +1.50R
-  2026-11-30 16:35 TRUMPUSDT    5m  Wyckoff · birikim / dağıtım    AL  açık  giriş 0.715000 stop 0.684000 hedef 0.771000 · şimdi +0.84R
-  2026-11-30 16:30 ZECUSDT      15m Likidite avı · emilimsiz (kont SAT açık  giriş 775.270 stop 792.260 hedef 741.290 · şimdi +0.69R
-  2026-11-30 17:00 ZECUSDT      1h  Likidite avı + emilim (data ta SAT açık  giriş 776.930 stop 792.260 hedef 746.270 · şimdi +0.87R
-  2026-11-30 15:45 ETHUSDT      15m Likidite avı · emilimsiz (kont AL  açık  giriş 1635.46 stop 1618.50 hedef 1669.38 · şimdi -0.78R
-  2026-11-30 14:30 ZECUSDT      15m Likidite avı · emilimsiz (kont AL  açık  giriş 760.680 stop 741.300 hedef 799.440 · şimdi +0.15R
-  2026-11-30 14:20 XRPUSDT      5m  Wyckoff · birikim / dağıtım    SAT açık  giriş 0.929700 stop 0.949900 hedef 0.896500 · şimdi +0.29R
-  2026-11-30 15:00 THEUSDT      1h  Likidite avı · emilimsiz (kont AL  açık  giriş 0.0275200 stop 0.0270100 hedef 0.0285400 · şimdi -0.55R
-  2026-11-30 12:25 OPUSDT       5m  SMC · CHoCH → itki FVG → geri  SAT açık  giriş 0.0691350 stop 0.0696900 hedef 0.0677400 · şimdi +1.88R
-  2026-11-30 10:30 PARTIUSDT    15m Likidite avı · emilimsiz (kont SAT açık  giriş 0.0435100 stop 0.0455000 hedef 0.0395300 · şimdi -0.06R
-  2026-11-30 11:00 XRPUSDT      1h  Kalıcı akış · kontrol: rastgel AL  açık  giriş 0.942600 stop 0.917366 hedef 0.993068 · şimdi -0.75R
-  2026-11-30 11:00 PARTIUSDT    1h  Likidite avı · emilimsiz (kont SAT açık  giriş 0.0437300 stop 0.0455000 hedef 0.0401900 · şimdi +0.06R
-  2026-11-30 09:15 ADAUSDT      5m  SMC · CHoCH → itki FVG → geri  SAT açık  giriş 0.144250 stop 0.145800 hedef 0.140700 · şimdi +1.13R
-  2026-11-30 10:00 XMRUSDT      1h  Kalıcı akış · kontrol: rastgel AL  açık  giriş 379.560 stop 354.170 hedef 430.340 · şimdi +0.08R
-  2026-11-30 09:00 1000PEPEUSDT 15m SMC · CHoCH → itki FVG → geri  SAT açık  giriş 0.00353850 stop 0.00358490 hedef 0.00338080 · şimdi +1.88R
-  2026-11-30 05:15 INITUSDT     15m SMC · CHoCH → itki FVG → geri  AL  açık  giriş 0.0905000 stop 0.0875200 hedef 0.102280 · şimdi +2.42R
-  2026-11-30 03:00 ETHUSDT      1h  Kalıcı akış · kontrol: rastgel SAT açık  giriş 1671.09 stop 1717.83 hedef 1577.61 · şimdi +1.05R
-  2026-11-30 02:00 MMTUSDT      1h  Kalıcı akış · kontrol: rastgel SAT açık  giriş 0.131800 stop 0.149711 hedef 0.0959771 · şimdi +0.69R
-  2026-11-30 01:00 INITUSDT     1h  Kalıcı akış · kontrol: rastgel AL  açık  giriş 0.0901500 stop 0.0782306 hedef 0.113989 · şimdi +0.63R
-  2026-11-29 23:10 LINKUSDT     5m  Wyckoff · birikim / dağıtım    SAT açık  giriş 9.01100 stop 9.37000 hedef 8.41100 · şimdi +0.05R
-  2026-11-30 00:00 ENAUSDT      1h  Likidite avı · emilimsiz (kont AL  açık  giriş 0.0994400 stop 0.0961100 hedef 0.106100 · şimdi -0.32R
+  2026-11-30 17:30 DOGEUSDT     15m Likidite avı + emilim (data ta SAT açık  giriş 0.0581400 stop 0.0587600 hedef 0.0569000 · şimdi +0.13R
+  2026-11-30 17:20 LINKUSDT     5m  Wyckoff · birikim / dağıtım    AL  açık  giriş 9.13400 stop 8.96300 hedef 9.41800 · şimdi -0.15R
+  2026-11-30 17:30 ADAUSDT      15m Likidite avı · emilimsiz (kont SAT açık  giriş 0.144300 stop 0.145500 hedef 0.141900 · şimdi +0.17R
+  2026-11-30 18:00 DOGEUSDT     1h  Likidite avı + emilim (data ta SAT açık  giriş 0.0582400 stop 0.0587600 hedef 0.0572000 · şimdi +0.87R
+  2026-11-30 16:35 TRUMPUSDT    5m  Wyckoff · birikim / dağıtım    AL  açık  giriş 0.715000 stop 0.684000 hedef 0.771000 · şimdi +0.87R
+  2026-11-30 16:30 ZECUSDT      15m Likidite avı · emilimsiz (kont SAT açık  giriş 775.270 stop 792.260 hedef 741.290 · şimdi -0.34R
+  2026-11-30 17:00 ZECUSDT      1h  Likidite avı + emilim (data ta SAT açık  giriş 776.930 stop 792.260 hedef 746.270 · şimdi -0.12R
+  2026-11-30 14:30 ZECUSDT      15m Likidite avı · emilimsiz (kont AL  açık  giriş 760.680 stop 741.300 hedef 799.440 · şimdi +1.05R
+  2026-11-30 14:20 XRPUSDT      5m  Wyckoff · birikim / dağıtım    SAT açık  giriş 0.929700 stop 0.949900 hedef 0.896500 · şimdi -0.13R
+  2026-11-30 15:00 THEUSDT      1h  Likidite avı · emilimsiz (kont AL  açık  giriş 0.0275200 stop 0.0270100 hedef 0.0285400 · şimdi -0.82R
+  2026-11-30 12:25 OPUSDT       5m  SMC · CHoCH → itki FVG → geri  SAT açık  giriş 0.0691350 stop 0.0696900 hedef 0.0677400 · şimdi -0.44R
+  2026-11-30 10:30 PARTIUSDT    15m Likidite avı · emilimsiz (kont SAT açık  giriş 0.0435100 stop 0.0455000 hedef 0.0395300 · şimdi -0.24R
+  2026-11-30 11:00 XRPUSDT      1h  Kalıcı akış · kontrol: rastgel AL  açık  giriş 0.942600 stop 0.917366 hedef 0.993068 · şimdi -0.65R
+  2026-11-30 11:00 PARTIUSDT    1h  Likidite avı · emilimsiz (kont SAT açık  giriş 0.0437300 stop 0.0455000 hedef 0.0401900 · şimdi +0.07R
+  2026-11-30 09:15 ADAUSDT      5m  SMC · CHoCH → itki FVG → geri  SAT açık  giriş 0.144250 stop 0.145800 hedef 0.140700 · şimdi +0.10R
+  2026-11-30 10:00 XMRUSDT      1h  Kalıcı akış · kontrol: rastgel AL  açık  giriş 379.560 stop 354.170 hedef 430.340 · şimdi -0.01R
+  2026-11-30 09:00 1000PEPEUSDT 15m SMC · CHoCH → itki FVG → geri  SAT açık  giriş 0.00353850 stop 0.00358490 hedef 0.00338080 · şimdi +0.96R
+  2026-11-30 05:15 INITUSDT     15m SMC · CHoCH → itki FVG → geri  AL  açık  giriş 0.0905000 stop 0.0875200 hedef 0.102280 · şimdi +2.51R
+  2026-11-30 03:00 ETHUSDT      1h  Kalıcı akış · kontrol: rastgel SAT açık  giriş 1671.09 stop 1717.83 hedef 1577.61 · şimdi +0.88R
+  2026-11-30 02:00 MMTUSDT      1h  Kalıcı akış · kontrol: rastgel SAT açık  giriş 0.131800 stop 0.149711 hedef 0.0959771 · şimdi +0.73R
+  2026-11-30 01:00 INITUSDT     1h  Kalıcı akış · kontrol: rastgel AL  açık  giriş 0.0901500 stop 0.0782306 hedef 0.113989 · şimdi +0.62R
+  2026-11-29 23:10 LINKUSDT     5m  Wyckoff · birikim / dağıtım    SAT açık  giriş 9.01100 stop 9.37000 hedef 8.41100 · şimdi -0.27R
+  2026-11-30 00:00 ENAUSDT      1h  Likidite avı · emilimsiz (kont AL  açık  giriş 0.0994400 stop 0.0961100 hedef 0.106100 · şimdi +0.02R
