@@ -374,8 +374,8 @@ test('çizim araçları: fib seviyeleri kullanıcıdan, çizgi adları, kutu ort
     assert.deepEqual(d.hata, {}, 'katman hatası: ' + JSON.stringify(d.hata));
     const metin = env.yazilar.join(' | ');
     for (const ad of ['Ana dalga', 'Destek trendi', 'OB 4s', 'Direnç']) assert.match(metin, new RegExp(ad), ad + ' adı çizildi');
-    assert.match(metin, /1\.414  \d/, 'kullanıcının eklediği fib seviyesi fiyatıyla çizildi');
-    assert.doesNotMatch(metin, /0\.236  \d/, 'kapatılan fib seviyesi çizilmedi');
+    assert.match(metin, /1\.414 \(\d/, 'kullanıcının eklediği fib seviyesi fiyatıyla çizildi (v53: TradingView biçimi "1.414 (fiyat)")');
+    assert.doesNotMatch(metin, /0\.236 \(\d/, 'kapatılan fib seviyesi çizilmedi');
     assert.equal(d.ui.surekli, false, 'çizimden sonra imlece dönülür (sürekli kip kapalı)');
   } finally { delete globalThis.localStorage; }
 });

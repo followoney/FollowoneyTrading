@@ -138,8 +138,12 @@
   function konusKur(host) { konEl = el('div', 'lie-konus'); host.appendChild(konEl); konAktif = null; }
   /** bir olayı söyle. onem 2: sıraya öne girer. aynı anahtar 3 dakikada bir */
   function konus(an, metin, renk, onem) {
-    if (ui.konus === 'yok' || !konEl || gizliMi()) return;
+    if (ui.konus === 'yok') return;
     var t = simdi(); if (konSon[an] && t - konSon[an] < 180000) return; konSon[an] = t;
+    // v52: indikatör anlatımı grafiğin üstüne yazılmaz, alttaki kayan yazıya girer (zaman dilimi değişince eski "selam" sıradakiyle değişir)
+    akisEkle({ metin: metin, renk: renk || T.vurgu, tur: 'gosterge', sem: SEM.base, onem: onem || 1, grup: /^selam/.test(an) ? 'selam' : null });
+    if (ui.konus === 'ses') konSes(metin);
+    return;
     var o = { metin: metin, renk: renk || T.vurgu, onem: onem || 1, t: t };
     if (o.onem >= 2) konSira.unshift(o); else konSira.push(o);
     if (konSira.length > 3) konSira.length = 3;

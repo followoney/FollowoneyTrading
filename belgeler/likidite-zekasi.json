@@ -1,0 +1,978 @@
+{
+  "project": "Aggr.trade Liquidity Intelligence",
+  "version": "0.2 (faz 1–3 + ilk canlı kalibrasyon, v52)",
+  "date": "2026-12-14",
+  "architecture_audit": {
+    "host": "aggr.trade (Vue 2 uygulaması). Followoney motoru, aggr'ın kendi gösterge (script) mekanizmasıyla şablon içine hex olarak gömülür ve sayfaya kendi katmanlarını ekler. Ayrı bir uygulama, sunucu ya da grafik kütüphanesi yoktur.",
+    "chart": {
+      "library": "aggr'ın kendi TradingView Lightweight Charts örneği (pane bileşeni .pane-chart.__vue__ → chartInstance). Motor yeni bir grafik oluşturmaz.",
+      "price_series_api": "loadedIndicators içindeki 'price' serisinin api'si: priceToCoordinate(p) / coordinateToPrice(y). Motorun C.y ve C.api.coordinateToPrice işlevleri doğrudan bunlardır (lie-engine.js ciz()).",
+      "time_api": "chartInstance.timeScale(): timeToCoordinate(t), width(), height(); C.x(t) ve gercekAralik() bunlardan türetilir.",
+      "redraw_trigger": "grafik abonelikleri + istek() kısıtlayıcısı (en çok ~4 kare/sn tam çizim); kademe v51'den beri kendi tuvalinde (lie-kd) bağımsız kare alır.",
+      "overlays": [
+        "canvas.lie-katman (ana katman: indikatörler, çizimler, eksen ekleri)",
+        "canvas.lie-kd (kademe katmanı, v51)",
+        "div.lie-cizim (çizim etkileşimi)"
+      ],
+      "right_ladder_today": "kademe.js: AkKademe izleyicisi, ince taban kova = fiyatın %0,005'i (±%6), kaba kova = %0,2 (±%30), yatay çubuklar sağ kenarda; satır = m taban kova (uyarlanır)."
+    },
+    "order_book_state": {
+      "structure": "feeds{} sözlüğü; her kaynağın Book nesnesi (b, a: Map<tick, miktar>), ok bayrağı, t zaman damgası. profil(pLo, pHi, step) bütün canlı kaynakları USD kovalarında toplar; döner: bid[], ask[], kaynak başına satırlar (bF, aF), en çok katkı veren kaynak (bidK/askK), bb/ba, kapsam (her borsanın kapsadığı fiyat aralığı).",
+      "primary_sources_rest_polling": [
+        {
+          "id": "okxF",
+          "type": "OKX vadeli WebSocket 'books' (400 kademe, ~100 ms, sıra numarası denetimli; veri.js okxKitap). REST yalnız WS 6 sn susarsa yedek",
+          "cadence_s": 0.1
+        },
+        {
+          "id": "okxD",
+          "type": "OKX derin defter REST, 5000 kademe",
+          "cadence_s": 15
+        },
+        {
+          "id": "binance",
+          "type": "REST",
+          "cadence_s": 3
+        },
+        {
+          "id": "bybit",
+          "type": "Bybit WebSocket orderbook.1000 (~100 ms; veri.js bybitKitap). REST yalnız yedek",
+          "cadence_s": 0.1
+        },
+        {
+          "id": "bitget",
+          "type": "REST merge-depth",
+          "cadence_s": 5
+        },
+        {
+          "id": "gate",
+          "type": "REST",
+          "cadence_s": 5
+        },
+        {
+          "id": "hl / hlD",
+          "type": "Hyperliquid REST (ince 10$, derin 100$ kova)",
+          "cadence_s": 4
+        },
+        {
+          "id": "dydx, paradex, lighter",
+          "type": "DEX REST",
+          "cadence_s": 5
+        }
+      ],
+      "extra_sources_websocket": "ekdefter.js: ~12 ek borsa (OKX spot, Bybit spot, Binance spot, BingX, Aster, Kraken, Crypto.com, Deribit, Bitfinex, Bitunix, BitMEX, WhiteBIT …) Web Worker içinde L2 WebSocket ile tutulur; ana iş parçacığına saniyede bir ANLIK GÖRÜNTÜ (Float64Array) gönderilir.",
+      "effective_resolution": "İki ana kaynak (OKX, Bybit) 100 ms WebSocket; ek 12 kaynak Worker'dan 1 sn anlık görüntü; kalanlar REST 3–15 sn. v52'de olay ayrıştırma ve OFI yalnız taze (≤ 1,5 sn) OKX/Bybit WebSocket defterinde ve aynı borsaların işlemleriyle yapılır; diğer kaynaklar yalnız derinliğe katılır."
+    },
+    "trade_stream": {
+      "entry": "borsa.js tapIsle(tr): aggr'ın kendi işlem akışı (bütün borsalar) → islemEkle(venue, side, px, qty, ts) → kdIslem, hacimEkle, ayak izleri.",
+      "fields": [
+        "exchange",
+        "pair",
+        "price",
+        "size",
+        "side (saldırgan yönü)",
+        "timestamp",
+        "liquidation (bayrak)",
+        "count (aggr'ın birleştirdiği işlem sayısı)"
+      ],
+      "note": "aggr işlemleri birleştirebilir (count > 1): tek tek saldırgan emir boyutu her zaman görülmez."
+    },
+    "liquidations": "aggr akışındaki liquidation bayraklı işlemler + OKX likidasyon kanalı (liks dizisi).",
+    "existing_primitives": [
+      "akis-cekirdek.js: AkTop (Neumaier), AkUstel (zaman sabitli EWMA), AkOrt (Welford), AkPencere, AkAyak (sönümlü ayak izi), AkKademe",
+      "kademe-cekirdek.js (v51, yalnız konteynerde v52 taslağı): KdZ (medyan/MAD), kdOran (Beta–Wilson), kdTemas (200 mum temas testi), kdHacimProfili, kdAyir (olay ayrıştırma), kdOfi, kdDenge, kdAgirlikliOrta"
+    ],
+    "replay": "oynat.js yalnız işlemleri ve mumları yeniden oynatır; defter anlık görüntüleri KAYDEDİLMİYOR. Geçmiş L2 verisi yok.",
+    "findings": [
+      "DÜZELTME (v0.2): OKX ve Bybit ana defterleri REST değil, 100 ms WebSocket — ilk sürümdeki 'REST 3 sn' ifadesi bu iki kaynak için yanlıştı.",
+      "Fiyat–piksel kalibrasyonu zaten doğru kaynaktan: priceToCoordinate. Logaritmik ölçek bu işlevin içinde olduğu için ayrıca bir şey gerekmez; yalnız satır sınırları da bu işlevle hesaplanmalı (şu an öyle).",
+      "Emir kimliği (L3 / MBO) hiçbir kaynakta yok: tek tek emrin ömrü, gerçek iceberg ve gerçek iptal kesin bilinemez.",
+      "En iyi alış / satış birleşik defterden alınıyor; kaynaklar eşzamansız olduğu için birleşik 'en iyi fiyat' yapay çapraz (crossed) olabilir. OFI ve mikrofiyat TEK bir hızlı kaynakta (grafiğin borsası, OKX WS) hesaplanmalı.",
+      "Ekleme / iptal ayrımı anlık görüntü farkından çıkarılıyor; iki örnek arası 1–15 sn olduğundan aynı aralıkta ekle-sonra-iptal gibi olaylar birbirini götürür (gözlenemeyen olaylar).",
+      "Bir borsanın defter derinliği fiyatla kayarken uzak kademeler 'kaybolur'; bu iptal değildir. kapsam alanı bu yüzden şarttır (v52 taslağında kullanılıyor)."
+    ]
+  },
+  "existing_data_dependencies": [
+    {
+      "name": "feeds[k].book.b / .a",
+      "type": "Map<tick:int, qty:number>",
+      "available": true,
+      "cadence": "1–15 sn (kaynağa göre)",
+      "use": "derinlik, kova toplamları, kalıcılık"
+    },
+    {
+      "name": "feeds[k].book.t / ok",
+      "type": "ms zaman damgası / bool",
+      "available": true,
+      "use": "bayatlık ağırlığı; bayat kaynak olay üretemez"
+    },
+    {
+      "name": "profil(...).kapsam",
+      "type": "[{ad, lo, hi}]",
+      "available": true,
+      "use": "kapsam dışı düşüşleri iptal saymamak"
+    },
+    {
+      "name": "profil(...).bb / ba",
+      "type": "number",
+      "available": true,
+      "note": "birleşik; OFI için tek kaynaklı en iyi fiyat tercih edilir"
+    },
+    {
+      "name": "islemEkle(venue, side, px, qty, ts)",
+      "type": "işlem olayı",
+      "available": true,
+      "cadence": "olay başına (aggr birleştirebilir)",
+      "use": "emilen hacim, saldırgan yönü, büyük saldırgan, süpürme"
+    },
+    {
+      "name": "liks[]",
+      "type": "likidasyon olayları",
+      "available": true
+    },
+    {
+      "name": "bars[] (t,o,h,l,c,hacim)",
+      "type": "mumlar",
+      "available": true,
+      "use": "ATR / oynaklık, geçmiş temas testi, hacim profili"
+    },
+    {
+      "name": "order id / L3 events",
+      "available": false,
+      "consequence": "emir ömrü, gerçek iptal ve gerçek iceberg yerine yalnız kademe düzeyinde ölçü ve şüphe puanı"
+    },
+    {
+      "name": "event sequence numbers across venues",
+      "available": false,
+      "consequence": "birleşik defterde olay sırası yok; OFI tek kaynakta"
+    },
+    {
+      "name": "historical L2 snapshots",
+      "available": false,
+      "consequence": "doğrulama için önce kayıt (IndexedDB) kurulmalı; geriye dönük test yalnız kayıt başladıktan sonrası için"
+    }
+  ],
+  "chart_coordinate_dependencies": [
+    {
+      "api": "series.priceToCoordinate(price)",
+      "used_for": "her hücrenin üst / alt sınırı: y(top) = f(p_ust), y(alt) = f(p_alt); yükseklik farktan, sabit piksel yok"
+    },
+    {
+      "api": "series.coordinateToPrice(y)",
+      "used_for": "fare → hücre eşlemesi"
+    },
+    {
+      "api": "timeScale().timeToCoordinate(t)",
+      "used_for": "likidite belleği (zaman ekseninde geçmiş) ve temas işaretleri"
+    },
+    {
+      "api": "timeScale().width(), chartElement.clientHeight",
+      "used_for": "katman boyutu (devicePixelRatio ile)"
+    },
+    {
+      "api": "SEM.tick, SEM.birim",
+      "used_for": "hücre sınırlarını tick'e hizalamak"
+    }
+  ],
+  "mathematical_models": [
+    {
+      "id": "ofi",
+      "name": "Order Flow Imbalance (Cont–Kukanov–Stoikov 2014)",
+      "formula": "e_n = 1{Pb_n ≥ Pb_{n-1}} qb_n − 1{Pb_n ≤ Pb_{n-1}} qb_{n-1} − 1{Pa_n ≤ Pa_{n-1}} qa_n + 1{Pa_n ≥ Pa_{n-1}} qa_{n-1};  OFI_W = Σ_{n∈W} e_n;  ΔP ≈ β·OFI_W, β = c / D^λ",
+      "inputs": [
+        "tek kaynaklı en iyi alış / satış fiyatı ve boyutu (grafiğin borsası)",
+        "pencere W"
+      ],
+      "output": "OFI_W (USD), beklenen kayma ΔP̂ (bp)",
+      "normalization": "OFI / D (D = en iyi kademelerin ortalama derinliği); kayma bp / yerel oynaklık (σ_1dk)",
+      "time_horizon": "W ∈ {10 sn, 60 sn} (örnek aralığı kaynak hızıyla sınırlı)",
+      "evidence_level": "yayımlanmış; hisselerde 10 sn örnekte ortalama R² ≈ %65, ilişki 50 ms–5 dk arasında tutuyor. Kriptoda ve anlık görüntü örneklemesinde bizim ölçmemiz gerekir.",
+      "limitations": [
+        "anlık görüntü aralığında gizlenen olaylar",
+        "β kayan regresyonla tahmin edilmeli; sabit c=0,45 yalnız başlangıç"
+      ]
+    },
+    {
+      "id": "mlofi",
+      "name": "Çok kademeli OFI (Xu, Gould, Howison 2019)",
+      "formula": "e_n^m: OFI tanımı m. en iyi kademe fiyat / boyutlarıyla; vektör v = (OFI^1 … OFI^M); ΔP ≈ α + Σ_m β_m·OFI^m (ridge ile)",
+      "inputs": [
+        "tek kaynaklı ilk M=10 kademe"
+      ],
+      "output": "M boyutlu vektör + katkı ağırlıkları β_m",
+      "normalization": "her bileşen kendi kademe derinliğinin kayan medyanıyla",
+      "time_horizon": "10–60 sn",
+      "evidence_level": "yayımlanmış (Nasdaq): her ek kademe örneklem dışı uyumu iyileştirdi. Kripto için doğrulanmadı.",
+      "limitations": [
+        "ağırlıklar yerel ve kayar; aynı veride hem tahmin hem değerlendirme yapılmaz",
+        "derin kademeler REST kaynaklarında bayat olabilir"
+      ]
+    },
+    {
+      "id": "queue_imbalance",
+      "name": "Kuyruk dengesizliği (çok ufuklu)",
+      "formula": "QI_h = (B_h − A_h)/(B_h + A_h); B_h = Σ_{d≤h} w(d)·q_b(d), w(d) = (1 + d/S)^-2, S = kayan medyan yayılım",
+      "inputs": [
+        "kademe derinlikleri",
+        "yayılım"
+      ],
+      "output": "QI_h ∈ [−1, 1], h ∈ {1, 5, 10, %0,5 bant}",
+      "normalization": "kendi geçmişine göre medyan/MAD z",
+      "time_horizon": "anlık + 60 sn ortalama",
+      "evidence_level": "yaygın kullanım; tek başına yön kesinliği yok",
+      "limitations": [
+        "göstermelik duvarlarla kolay bozulur (spoof)"
+      ]
+    },
+    {
+      "id": "microprice",
+      "name": "Ağırlıklı orta / mikrofiyat",
+      "formula": "Pw = (qb·Pa + qa·Pb)/(qb + qa) (birinci mertebe). İleri: Stoikov P_micro = M + g(I, S), g dengesizlik ve yayılım ızgarasında Markov zinciriyle kestirilir.",
+      "inputs": [
+        "en iyi fiyatlar ve boyutlar (tek kaynak)"
+      ],
+      "output": "Pw; Pw − M ve son işlem − M sapmaları",
+      "normalization": "sapma / yayılım",
+      "time_horizon": "anlık",
+      "evidence_level": "Stoikov (2018): mikrofiyat, orta ve ağırlıklı ortadan daha iyi kısa vade tahmincisi; g'nin kripto için kestirimi kayıt verisi ister",
+      "limitations": [
+        "birinci mertebe gürültülü",
+        "g kestirimi için kayıt şart"
+      ]
+    },
+    {
+      "id": "persistence",
+      "name": "Kademe kalıcılığı (yalnız fiyat düzeyi)",
+      "formula": "ρ_W(p) = (1/N) Σ_{n∈W} 1{q_n(p) ≥ 0,5·q̃_W(p)}; yaş = son kesintisiz varlık süresi; değişkenlik = MAD(Δq)/medyan(q)",
+      "inputs": [
+        "kova serisi"
+      ],
+      "output": "ρ ∈ [0,1], yaş (sn), değişkenlik",
+      "normalization": "W = 60 sn ve 10 dk",
+      "time_horizon": "60 sn / 10 dk",
+      "evidence_level": "tanımsal ölçü; tahmin iddiası yok",
+      "limitations": [
+        "tek emrin ömrü bilinemez: aynı fiyattaki farklı emirler tek seri"
+      ]
+    },
+    {
+      "id": "decomposition",
+      "name": "Olay ayrıştırma (ekleme / iptal / emilen / yenilenen)",
+      "formula": "net = q_n − q_{n−1} + X_n (X: aralıktaki o fiyatta işlem); net<0 ⇒ iptal = −net; net>0 ⇒ yenilenen = min(net, X), ekleme = net − yenilenen; emilen = X",
+      "inputs": [
+        "iki ardışık kova değeri",
+        "aralıktaki işlem"
+      ],
+      "output": "dört bileşen (USD)",
+      "normalization": "kademe medyanına göre; medyanın %50'si altı gürültü",
+      "time_horizon": "örnek aralığı",
+      "evidence_level": "muhasebe özdeşliği (kesin); bileşenlere ayırma alt sınırdır (gizlenen olaylar)",
+      "limitations": [
+        "kapsam dışı düşüş iptal değildir",
+        "kaynaklar arası zaman kayması"
+      ]
+    },
+    {
+      "id": "absorption",
+      "name": "Emilim adayı",
+      "formula": "A(p) = [X_W(p)/max(q̄_W(p), ε)] · exp(−|ΔP_W|/(κ·σ_W)) · (1 + r_yen) · log(1 + n_test); aday: A ≥ eşik_yüksek ve X_W ≥ medyan+3·MAD (işlem dağılımında)",
+      "inputs": [
+        "saldırgan işlem (yön eşleşmeli)",
+        "önceki derinlik",
+        "fiyat ilerlemesi",
+        "yenilenme",
+        "oynaklık",
+        "test sayısı"
+      ],
+      "output": "alış emilimi / satış emilimi puanı ve güven",
+      "normalization": "medyan/MAD",
+      "time_horizon": "W = 30–120 sn",
+      "evidence_level": "sezgisel bileşik; doğrulanmamış",
+      "limitations": [
+        "her büyük duvar emilim değildir; işlem şartı zorunlu"
+      ]
+    },
+    {
+      "id": "iceberg_suspicion",
+      "name": "Yenilenme / iceberg şüphesi",
+      "formula": "S_ice = 1 − exp(−k·Σ_i min(yen_i, X_i)/q̃) · ρ; şart: ≥ 3 ayrı yenilenme, aralar < 3 örnek",
+      "inputs": [
+        "emilen",
+        "yenilenen",
+        "sıklık",
+        "aralık",
+        "kalıcılık"
+      ],
+      "output": "şüphe ∈ [0,1]",
+      "normalization": "kademe medyanına göre",
+      "time_horizon": "2–5 dk",
+      "evidence_level": "literatür: piyasa iceberg'i tekrarlanan yenilemelerden fark eder (Lajbcygier & Hoang 2025); bizde emir kimliği olmadığı için yalnız şüphe",
+      "limitations": [
+        "kotasyon yenileyen piyasa yapıcı da aynı izi bırakır",
+        "anlık görüntü aralığı yenilemeleri birleştirir"
+      ]
+    },
+    {
+      "id": "withdrawal",
+      "name": "Likidite çekilmesi (normal / sıra dışı)",
+      "formula": "Hazard h(d) = iptal_W(d)/q̄_W(d), d = fiyat uzaklığı (yayılım cinsinden); sıra dışı: h(p) ≥ medyan_d + 3·MAD_d VE fiyat yaklaşırken (dP/dt yönü p'ye doğru) VE 5 sn içinde aynı tarafta başka fiyatta eşdeğer ekleme YOK (göç değil)",
+      "inputs": [
+        "iptal",
+        "uzaklık",
+        "fiyat hızı",
+        "komşu eklemeler"
+      ],
+      "output": "çekilme puanı + normal/sıra dışı",
+      "normalization": "uzaklığa koşullu medyan/MAD",
+      "time_horizon": "10–60 sn",
+      "evidence_level": "spoof literatürü yerleştirme uzaklığının belirleyici olduğunu söyler; iptal tek başına spoof kanıtı değildir",
+      "limitations": [
+        "niyet ölçülemez",
+        "kapsam kayması yanlış pozitif üretir (kapsam filtresi şart)"
+      ]
+    },
+    {
+      "id": "migration",
+      "name": "Likidite göçü",
+      "formula": "Δq'nun komşu kovalar arasındaki ağırlık merkezi kayması: μ_t = Σ p·q / Σ q (±k kova penceresi); göç: |μ_t − μ_{t−1}| ≥ 1 kova VE toplam Σq değişimi ≤ %20 VE çekilme ile ekleme ≤ 2 örnek arayla",
+      "inputs": [
+        "komşu kova serisi"
+      ],
+      "output": "göç vektörü (yön, uzaklık, miktar)",
+      "normalization": "kova genişliği",
+      "time_horizon": "2–10 sn",
+      "evidence_level": "tanımsal; doğrulanmamış",
+      "limitations": [
+        "anlık görüntü aralığı uzunsa ilişki kurulamaz → göç ilan edilmez"
+      ]
+    },
+    {
+      "id": "resilience",
+      "name": "Toparlanma (dayanıklılık)",
+      "formula": "D(t) = D∞ − (D∞ − D0)·exp(−(t − t0)/τ); τ ve kalan açık (D∞ − D(t))/D∞, şok sonrası ilk 30 sn'de doğrusal olmayan en küçük kareler (ya da log-doğrusal)",
+      "inputs": [
+        "şok öncesi D∞ (60 sn medyan)",
+        "şok anı D0",
+        "sonraki örnekler"
+      ],
+      "output": "τ (sn), kalan açık %",
+      "normalization": "τ'nun sembol içi dağılımına göre yüzdelik",
+      "time_horizon": "şok sonrası 5–60 sn",
+      "evidence_level": "yayımlanmış: Xu ve ark. (2017) yayılım ve derinliğin genellikle 20 en iyi kademe güncellemesi içinde ortalamaya döndüğünü bulur",
+      "limitations": [
+        "örnek aralığı τ'dan uzunsa kestirim anlamsız (τ < 2·Δt ise 'çok hızlı' diye işaretlenir)"
+      ]
+    },
+    {
+      "id": "vacuum",
+      "name": "Likidite boşluğu",
+      "formula": "V(p) = 1 − D_yerel(p)/medyan(D komşu ±k, D geçmiş 10 dk); kayma tahmini: hacim Q için ΔP(Q) = min{δ: Σ_{0..δ} q ≥ Q}",
+      "inputs": [
+        "yerel derinlik",
+        "komşular",
+        "geçmiş"
+      ],
+      "output": "boşluk yoğunluğu, Q başına kayma",
+      "normalization": "medyan oranı",
+      "time_horizon": "anlık + 10 dk",
+      "evidence_level": "tanımsal; kırılım tahmini değildir",
+      "limitations": [
+        "gizli likidite görünmez"
+      ]
+    },
+    {
+      "id": "large_aggressor",
+      "name": "Büyük saldırgan",
+      "formula": "z_t = (log s − medyan_W(log s))/(1,4826·MAD_W); ayrıca s / D_görünen(1. yönde h kademe) ve 1 sn'lik birleşik ardışıklık; etki: ΔP sonraki 5 sn",
+      "inputs": [
+        "işlem boyutu",
+        "yön",
+        "yerel derinlik",
+        "fiyat"
+      ],
+      "output": "olay + büyüklük sınıfı",
+      "normalization": "sembol ve oturum başına kayan medyan/MAD (sabit BTC eşiği yok)",
+      "time_horizon": "W = 30 dk dağılım",
+      "evidence_level": "tanımsal",
+      "limitations": [
+        "aggr birleştirmesi boyutu şişirebilir / bölebilir"
+      ]
+    },
+    {
+      "id": "mm_behavior",
+      "name": "Piyasa yapıcı benzeri davranış",
+      "formula": "simetri = 1 − |q_b1 − q_a1|/(q_b1 + q_a1); yayılım z; kotasyon yenileme = en iyi kademelerde yenilenen/emilen; geri çekilme = en iyi kademe iptali; yeniden konumlama = en iyi fiyat değişimi sayısı / dk; tek taraflılık = |QI_1|",
+      "inputs": [
+        "en iyi kademeler (tek kaynak)",
+        "olay ayrıştırma"
+      ],
+      "output": "davranış vektörü (kimlik değil)",
+      "normalization": "kendi geçmişine göre z",
+      "time_horizon": "60 sn",
+      "evidence_level": "betimleyici",
+      "limitations": [
+        "gerçek piyasa yapıcı ve envanter bilinemez"
+      ]
+    },
+    {
+      "id": "hawkes",
+      "name": "Hawkes olay kümelenmesi (isteğe bağlı, canlı yolda değil)",
+      "formula": "λ_i(t) = μ_i + Σ_j Σ_{t_k^j<t} α_ij·β·exp(−β(t − t_k^j)); EM ya da en çok olabilirlik",
+      "inputs": [
+        "işlem olayları (gerçek olay)",
+        "ekleme/iptal (yalnız anlık görüntü çözünürlüğünde)"
+      ],
+      "output": "dallanma oranı, kümelenme",
+      "normalization": "-",
+      "time_horizon": "çevrimdışı",
+      "evidence_level": "ek tahmin değeri gösterilene kadar yalnız araştırma",
+      "limitations": [
+        "ekleme/iptal için olay düzeyi veri yok"
+      ]
+    },
+    {
+      "id": "fragility",
+      "name": "Likidite Kırılganlık Alanı (araştırma hipotezi)",
+      "formula": "F(p) = 1 − Π_i s_i(p)^{w_i},  s ∈ [0,1]: s1 = kalıcılık ρ, s2 = 1 − yaklaşma koşullu çekilme hazardı, s3 = komşu derinlik eğilimi (azalıyorsa düşük), s4 = toparlanma hızı yüzdeliği (τ kısa → yüksek), s5 = emilim geçmişi; görünen miktar F'ye girmez, ayrıca gösterilir",
+      "inputs": [
+        "persistence",
+        "withdrawal",
+        "neighbor depth trend",
+        "resilience",
+        "absorption"
+      ],
+      "output": "F ∈ [0,1] (1 = kırılgan)",
+      "normalization": "bileşenler sembol içi yüzdelik",
+      "time_horizon": "1–10 dk",
+      "evidence_level": "YOK — yeni bileşik özellik; hedef değişken: fiyat p'ye bir sonraki temasta kırılım (kapanış > 0,5 ATR öbür yanda) mı tutma mı",
+      "limitations": [
+        "ağırlıklar w_i önce eşit; ancak ayrı doğrulama verisinde güncellenir",
+        "kanıtlanmadan grafikte 'tahmin' gibi sunulmaz"
+      ]
+    }
+  ],
+  "liquidity_cell_schema": {
+    "key": "(side ∈ {bid, ask}, bucket = floor(price / tickBucket))",
+    "tickBucket": "taban = tick'e hizalı, fiyatın ~%0,005'i; ekran satırı = m·taban, m uyarlanır (satır ≈ 8 px)",
+    "observed": {
+      "q": "anlık derinlik (USD)",
+      "q_slow": "EWMA τ=60 sn",
+      "first_seen_ms": "kesintisiz varlık başlangıcı",
+      "added_W": "W içinde eklenen",
+      "cancelled_W": "W içinde iptal",
+      "executed_W": "W içinde emilen",
+      "replenished_W": "W içinde yenilenen",
+      "samples": "örnek sayısı",
+      "present_samples": "q ≥ 0,5·q̃ olan örnek sayısı",
+      "coverage_ok": "bütün canlı kaynakların kapsamında mı",
+      "staleness_ms": "katkı veren kaynakların ağırlıklı yaşı"
+    },
+    "derived": {
+      "persistence": "ρ_60s, ρ_10dk",
+      "z_size": "görünen satırlar içinde sağlam z",
+      "absorption": "A ve yön",
+      "iceberg_suspicion": "S_ice",
+      "withdrawal": "hazard ve sınıf",
+      "resilience": "τ, kalan açık",
+      "vacuum": "V",
+      "fragility": "F (araştırma)"
+    },
+    "inferred_state": {
+      "state": "aşağıdaki makineden",
+      "confidence": "[0,1]",
+      "since_ms": "durum başlangıcı",
+      "expires_ms": "süre sonu"
+    },
+    "memory": "dokunulmayan hücreler: ham ≤ 0 ve q_slow < 1 USD ise silinir; üst sınır 60 000 hücre"
+  },
+  "behavior_state_machine": {
+    "principles": [
+      "gözlenen olaylar (observed) ile çıkarılan sınıflar (inferred) ayrı alanlarda",
+      "giriş eşiği > çıkış eşiği (histerezis)",
+      "en az K ardışık örnek kanıt",
+      "her durumun süre sonu ve sönümü var"
+    ],
+    "states": {
+      "RESTING": {
+        "enter": "q ≥ medyan, z ≥ 0",
+        "min_evidence": "1 örnek",
+        "exit": "diğer koşullar",
+        "decay": "-"
+      },
+      "STABLE": {
+        "enter": "ρ_60s ≥ 0,8 VE yaş ≥ 30 sn VE |Δq|/q < 0,2 son 5 örnekte",
+        "min_evidence": "5 örnek",
+        "exit": "ρ_60s < 0,6",
+        "confidence": "ρ_60s",
+        "expires": "kanıt kesilince 10 sn"
+      },
+      "TESTED": {
+        "enter": "fiyat hücre ±1 kova içinde VE executed > 0",
+        "min_evidence": "1 işlem kümesi",
+        "exit": "fiyat 3 kova uzaklaşınca",
+        "expires": "30 sn"
+      },
+      "CONSUMED": {
+        "enter": "q düşüşünün ≥ %70'i executed ile açıklanıyor VE q < 0,3·q_önce",
+        "min_evidence": "2 örnek",
+        "expires": "60 sn (bellek katmanına geçer)"
+      },
+      "REPLENISHING": {
+        "enter": "replenished_W ≥ 0,3·q̃ VE executed_W > 0, ≥ 2 ayrı yenileme",
+        "min_evidence": "2 yenileme",
+        "exit": "60 sn yenileme yok",
+        "confidence": "S_ice"
+      },
+      "ABSORBING_CANDIDATE": {
+        "enter": "A ≥ eşik_yüksek, yönlü işlem, |ΔP| ≤ 0,5·σ",
+        "min_evidence": "≥ 2 test ya da ≥ 30 sn süre",
+        "exit": "A < eşik_düşük ya da hücre CONSUMED",
+        "confidence": "A'nın yüzdeliği",
+        "expires": "2 dk"
+      },
+      "WITHDRAWING": {
+        "enter": "sıra dışı çekilme sınıfı (yukarıdaki koşullar) VE göç değil",
+        "min_evidence": "2 örnek",
+        "expires": "15 sn",
+        "confidence": "hazard z'nin lojistiği"
+      },
+      "MIGRATING": {
+        "enter": "göç koşulu",
+        "min_evidence": "aynı yönde 2 kayma",
+        "expires": "10 sn"
+      },
+      "EXHAUSTED": {
+        "enter": "TESTED ya da ABSORBING sonrası q ve yenilenme düşüyor VE fiyat hücreye ilerliyor",
+        "min_evidence": "3 örnek",
+        "expires": "30 sn"
+      },
+      "RECOVERING": {
+        "enter": "şok (q ≥ %50 düşüş, executed) sonrası D(t) yükseliyor",
+        "min_evidence": "3 örnek, τ kestirimi",
+        "exit": "kalan açık < %10 → STABLE/RESTING",
+        "expires": "τ·4"
+      }
+    },
+    "priority": [
+      "WITHDRAWING",
+      "CONSUMED",
+      "ABSORBING_CANDIDATE",
+      "REPLENISHING",
+      "EXHAUSTED",
+      "RECOVERING",
+      "MIGRATING",
+      "TESTED",
+      "STABLE",
+      "RESTING"
+    ]
+  },
+  "event_detection_rules": {
+    "baselines": "her ölçü için sembol + seans başına kayan medyan ve MAD (P² ya da bölmeli histogram, O(1) bellek)",
+    "significance": {
+      "normal": "z < 2",
+      "elevated": "2 ≤ z < 3,5",
+      "exceptional": "z ≥ 3,5"
+    },
+    "conditioning": [
+      "fiyat uzaklığı (yayılım cinsinden) — uzak olaylar ağırlık kaybeder",
+      "oynaklık rejimi (σ_1dk yüzdeliği) — yüksek oynaklıkta eşik yükselir",
+      "olay sıklığı — aynı hücrede 10 sn içinde ikinci olay görsel üretmez (soğuma)"
+    ],
+    "dedup": "aynı (taraf, ±1 kova, olay türü) 10 sn içinde birleşir; en büyüğü kalır",
+    "budget": "ekranda aynı anda en çok 8 olay efekti; öncelik: exceptional > elevated, fiyata yakın > uzak",
+    "staleness_gate": "katkı veren kaynakların ağırlıklı yaşı > 5 sn ise iptal / ekleme olayı üretilmez (yalnız derinlik gösterilir)"
+  },
+  "visual_encoding": {
+    "layer_A_live_cells": {
+      "geometry": "fiyat ekseninin solunda yatay çubuk; üst / alt sınır priceToCoordinate ile; yükseklik = satır − 2 px",
+      "width": "normalize derinlik: 1/(1+exp(−1,1·(z − 0,25))) · bant genişliği",
+      "intensity": "davranışsal önem: 0,25 + 0,75·max(ρ, A_yüzdelik, S_ice) — ham miktar DEĞİL",
+      "color": "taraf rengi (tema: bull / bear); aynı taraf içinde yalnız opaklık değişir",
+      "texture": "kırılganlık (F) araştırma modunda: kırılgan hücre ince kesik kenar; sağlam hücre düz kenar"
+    },
+    "layer_B_memory": {
+      "geometry": "hücrenin solunda, grafiğin içine doğru zaman ekseninde (timeToCoordinate) çok ince yatay iz",
+      "encodes": [
+        "geçmiş yoğunluk (iz kalınlığı)",
+        "tüketildi (iz sonunda dolu nokta)",
+        "çekildi (iz sonu açık)",
+        "tekrar test (iz üstünde küçük çentikler)"
+      ],
+      "fade": "yarı ömür 10 dk; > 30 dk silinir; şu anki çubuktan ayrı ve daha soluk (yürütülebilir likidite sanılmasın)"
+    },
+    "text_policy": "grafikte yazı yok; sayılar yalnız fare kartında"
+  },
+  "animation_specification": [
+    {
+      "effect": "addition",
+      "trigger": "added ≥ elevated",
+      "price": "hücre merkezi",
+      "direction": "uca doğru",
+      "width": "eklenen miktar kadar",
+      "intensity": "z'ye orantılı",
+      "duration_ms": 300,
+      "decay": "ease-out",
+      "remove": "süre sonu"
+    },
+    {
+      "effect": "cancellation",
+      "trigger": "cancelled ≥ elevated, kapsam içinde, kaynak taze",
+      "price": "hücre",
+      "direction": "uçtan köke daralma",
+      "width": "iptal miktarı",
+      "intensity": "0,6",
+      "duration_ms": 400,
+      "decay": "üstel τ=150 ms",
+      "remove": "süre sonu"
+    },
+    {
+      "effect": "aggressive_execution",
+      "trigger": "büyük saldırgan (elevated+)",
+      "price": "işlem fiyatı",
+      "direction": "saldırgan yönünde, hücreye doğru",
+      "width": "1–3 parçacık, sayı log(boyut)",
+      "intensity": "z",
+      "duration_ms": 500,
+      "decay": "doğrusal",
+      "remove": "süre sonu; ekranda en çok 24 parçacık"
+    },
+    {
+      "effect": "absorption_halo",
+      "trigger": "ABSORBING_CANDIDATE",
+      "price": "hücre",
+      "direction": "yok",
+      "width": "satır yüksekliği + 2 px",
+      "intensity": "güven",
+      "duration_ms": "durum sürdükçe",
+      "decay": "çıkışta 800 ms",
+      "remove": "durum bitince"
+    },
+    {
+      "effect": "replenishment_pulse",
+      "trigger": "her yenileme (REPLENISHING içinde)",
+      "price": "hücre",
+      "direction": "uca doğru kısa genişleme",
+      "width": "yenilenen",
+      "intensity": "S_ice",
+      "duration_ms": 250,
+      "decay": "ease-out",
+      "remove": "darbe sonu"
+    },
+    {
+      "effect": "withdrawal_trace",
+      "trigger": "WITHDRAWING",
+      "price": "hücre",
+      "direction": "fiyattan uzağa çekilen iz",
+      "width": "iptal miktarı",
+      "intensity": "güven",
+      "duration_ms": 1500,
+      "decay": "üstel τ=1 sn",
+      "remove": "süre sonu"
+    },
+    {
+      "effect": "migration_trail",
+      "trigger": "MIGRATING",
+      "price": "eski → yeni hücre",
+      "direction": "dikey ok değil, iki hücre arasında yatay uçların kısa geçişi",
+      "width": "taşınan miktar",
+      "intensity": "0,5",
+      "duration_ms": 600,
+      "decay": "doğrusal",
+      "remove": "süre sonu"
+    },
+    {
+      "effect": "sweep",
+      "trigger": "tek saldırgan kümesi ≥ 3 ardışık kovayı tüketir",
+      "price": "kovalar sırayla",
+      "direction": "saldırgan yönünde",
+      "width": "tüketilen",
+      "intensity": "exceptional",
+      "duration_ms": "kova başına 60 ms",
+      "decay": "-",
+      "remove": "sıra bitince"
+    },
+    {
+      "effect": "vacuum",
+      "trigger": "V ≥ 0,7 ve fiyata ≤ 10 kova",
+      "price": "bölge",
+      "direction": "yok",
+      "width": "bölge",
+      "intensity": "V",
+      "duration_ms": "sürekli değil; değişince 400 ms geçiş",
+      "decay": "-",
+      "remove": "V < 0,5"
+    },
+    {
+      "effect": "resilience",
+      "trigger": "RECOVERING",
+      "price": "hücre",
+      "direction": "kökten uca dolum",
+      "width": "D(t)",
+      "intensity": "1 − kalan açık",
+      "duration_ms": "τ·2 (en çok 3 sn)",
+      "decay": "model eğrisi",
+      "remove": "kalan açık < %10"
+    }
+  ],
+  "animation_rules": [
+    "olay yoksa hareket yok (boşta 0 kare)",
+    "prefers-reduced-motion: süreler 0, yalnız durum renk/opaklık değişimi",
+    "efekt nesneleri önceden ayrılmış havuzdan (en çok 64)"
+  ],
+  "calibration_specification": {
+    "price": "her hücre sınırı tick'e hizalı fiyatlarla priceToCoordinate'ten; ara değer yok, yüzde yok",
+    "log_scale": "priceToCoordinate bunu içerir; satır yüksekliği fiyatla değişebilir — m seçimi görünür aralığın ortasındaki satıra göre",
+    "time": "bellek katmanı timeToCoordinate; geleceğe uzanan kısım son mum x'inden sağa",
+    "invalidation": "her ana çizimde (zoom, kaydırma, yeniden boyut, zaman dilimi, otomatik ölçek) kademe katmanı aynı karede yeniden çizilir; ayrı kare alırken son C bağlamı kullanılır ve bir sonraki ana çizimde tazelenir",
+    "test": "otomatik: rastgele 1000 fiyat için |priceToCoordinate(p) − hücre_merkezi_y(p)| ≤ satır/2; zoom/scroll/resize/log senaryolarında piksel kayması 0"
+  },
+  "validation_plan": {
+    "data": "Faz 7 öncesi şart: IndexedDB'ye sınırlı kayıt (tek kaynak en iyi 10 kademe + birleşik kovalar 1 sn + bütün işlemler), sembol başına 7 gün döner tampon",
+    "split": "zamana göre: eğitim / kalibrasyon / sınama günleri ayrı; parametreler yalnız eğitimde",
+    "targets": "orta fiyat değişimi 5 sn, 30 sn, 2 dk, 10 dk; seviye olayları: bir sonraki temasta tuttu / kırıldı",
+    "metrics": [
+      "MAE",
+      "RMSE",
+      "yön doğruluğu (taban oran ile karşılaştırmalı)",
+      "kalibrasyon hatası (ECE)",
+      "precision / recall (olay dedektörleri)",
+      "IC (Spearman)",
+      "rejim kararlılığı (oynaklık üçte birlikleri, Asya / Avrupa / ABD seansı)"
+    ],
+    "ground_truth": "emir kimliği olmadığı için iceberg / spoof için kesin doğruluk YOK; vekil hedefler ve sentetik senaryo testleri (bilinen ekle/iptal/işlem dizileri) kullanılır",
+    "sensitivity": "her eşik ±%50 tarandığında metriklerin kararlılığı raporlanır",
+    "acceptance": "bir özellik ancak sınama verisinde taban orana göre anlamlı (bootstrap %95) iyileştirme gösterirse 'doğrulandı'; aksi hâlde 'betimleyici'"
+  },
+  "performance_constraints": [
+    "artımlı hesap: her örnekte yalnız değişen kovalar (Map farkı); tam defter taraması yok",
+    "matematik / durum / görsel / animasyon ayrı modüller; çizim yalnız kademe tuvalinde",
+    "kare bütçesi: kademe katmanı ≤ 2 ms ortalama, ≤ 6 ms en kötü; boşta 0 kare",
+    "bellek: hücre ≤ 60 000, bellek izleri ≤ 2 000, efekt ≤ 64 (havuz)",
+    "ana iş parçacığında 50 ms'yi aşan iş yok; ağır kestirimler (MLOFI ridge, τ uyumu) setTimeout ile parçalara bölünür ya da Worker'da",
+    "DOM yalnız fare kartı ve seçim kartı (yeniden kullanılır)"
+  ],
+  "implementation_plan": [
+    {
+      "phase": 1,
+      "name": "Mimari denetim",
+      "status": "bu belge"
+    },
+    {
+      "phase": 2,
+      "name": "Matematik modeli ve veri bağımlılıkları",
+      "status": "bu belge; MLOFI ve mikrofiyat g için kayıt gerekli"
+    },
+    {
+      "phase": 3,
+      "name": "JSON görsel tanım",
+      "status": "bu belge"
+    },
+    {
+      "phase": "3b",
+      "name": "Kayıt altyapısı (önce)",
+      "deliverable": "IndexedDB döner tampon + dışa aktarma; doğrulamanın ön şartı",
+      "status": "sıradaki"
+    },
+    {
+      "phase": 4,
+      "name": "Fiyata hizalı hücreler",
+      "deliverable": "Katman A: genişlik = z, yoğunluk = kalıcılık; kalibrasyon testleri",
+      "status": "v52: hücre genişliği doğrusal σ ölçeği, kalibrasyon birim testleri"
+    },
+    {
+      "phase": 5,
+      "name": "Davranış algılama",
+      "deliverable": "olay ayrıştırma + durum makinesi (histerezis) + sentetik senaryo testleri",
+      "status": "v52: kalibre olay ayrıştırma + nicelik eşikleri; durum makinesinin tamamı sıradaki"
+    },
+    {
+      "phase": 6,
+      "name": "Animasyonlar",
+      "deliverable": "yalnız gerçek olaylara bağlı efekt havuzu"
+    },
+    {
+      "phase": 7,
+      "name": "Geriye dönük oynatma ve kalibrasyon",
+      "deliverable": "kayıt verisiyle metrik raporu"
+    },
+    {
+      "phase": 8,
+      "name": "Performans ve son arayüz",
+      "deliverable": "kare bütçesi ölçümleri, azaltılmış hareket"
+    }
+  ],
+  "limitations": [
+    "Emir kimliği (L3) yok: tek emrin ömrü, gerçek iptal ve gerçek iceberg bilinemez; yalnız fiyat düzeyi ve şüphe.",
+    "Birleşik defter olay akışı değil; kaynaklar 1–15 sn yaşında ve eşzamansız. Olay ayrıştırma alt sınırdır.",
+    "OFI / mikrofiyat tek hızlı kaynakta hesaplanmalı; birleşik en iyi fiyat yapay çapraz olabilir.",
+    "aggr işlemleri birleştirebilir; tek saldırgan emir boyutu her zaman görülmez.",
+    "Geçmiş L2 verisi yok; doğrulama ancak kayıt başladıktan sonraki dönem için yapılabilir.",
+    "Spoof, piyasa yapıcı, balina kimlik değil davranış sınıfıdır; grafikte etiketlenmez.",
+    "Kırılganlık alanı (F) doğrulanmamış bir hipotezdir."
+  ],
+  "references": [
+    {
+      "rank": 1,
+      "work": "Cont, Kukanov, Stoikov (2014) The Price Impact of Order Book Events",
+      "used_for": "ofi"
+    },
+    {
+      "rank": 2,
+      "work": "Xu, Gould, Howison (2019/2020) Multi-Level Order-Flow Imbalance in a Limit Order Book, arXiv:1907.06230",
+      "used_for": "mlofi"
+    },
+    {
+      "rank": 3,
+      "work": "Stoikov (2018) The micro-price: a high-frequency estimator of future prices, Quantitative Finance 18(12)",
+      "used_for": "microprice"
+    },
+    {
+      "rank": 4,
+      "work": "Lajbcygier, Hoang (2025) Who can see the iceberg's peak?, Journal of Financial Research 48(1)",
+      "used_for": "iceberg_suspicion"
+    },
+    {
+      "rank": 5,
+      "work": "Xu, Chen, Xiong, Zhang, Zhou, Stanley (2017) Limit-order book resiliency after effective market orders, arXiv:1602.00731",
+      "used_for": "resilience"
+    },
+    {
+      "rank": 6,
+      "work": "Cont, Stoikov, Talreja (2010) A stochastic model for order book dynamics",
+      "used_for": "kuyruk modeli, uzaklığa bağlı iptal hızı"
+    },
+    {
+      "rank": 7,
+      "work": "Avellaneda–Stoikov (2008) piyasa yapıcı modeli (Hummingbot açıklaması)",
+      "used_for": "mm_behavior: rezervasyon fiyatı / yayılım sezgisi"
+    },
+    {
+      "rank": 8,
+      "work": "VisualHFT (2026) LOB imbalance çalışma notu (üretici kaynaklı)",
+      "used_for": "queue_imbalance ağırlık w(d)"
+    },
+    {
+      "rank": 9,
+      "work": "arXiv:2504.15908 Learning the Spoofability of Limit Order Books",
+      "used_for": "withdrawal: yerleştirme uzaklığının önemi"
+    }
+  ],
+  "calibration_results": {
+    "setup": {
+      "date": "2026-12-14",
+      "instrument": "OKX BTC-USDT-SWAP",
+      "source": "OKX WebSocket books (400 kademe) + trades, Claude'un yerleşik tarayıcısında aggr.trade sayfasına eklenen ayrı ölçüm betiği",
+      "sampling_ms": 200,
+      "duration_min": 5.4,
+      "samples": 1089,
+      "caveat": "tek sembol, tek rejim, 5 dakika; 5–30 sn ufuklarında örtüşen pencereler anlamlılığı şişirir. Sonuçlar parametre başlangıcıdır, doğrulama değildir."
+    },
+    "ofi_contemporaneous": [
+      {
+        "window_s": 1,
+        "n": 236,
+        "R2": 0.373,
+        "beta_usd_per_1M_ofi": 4.28
+      },
+      {
+        "window_s": 5,
+        "n": 52,
+        "R2": 0.477,
+        "beta_usd_per_1M_ofi": 4.26
+      },
+      {
+        "window_s": 15,
+        "n": 18,
+        "R2": 0.831,
+        "beta_usd_per_1M_ofi": 4.2
+      }
+    ],
+    "predictive": {
+      "horizon_1s": {
+        "n": 531,
+        "no_move_share": 0.41,
+        "QI10_weighted": {
+          "IC": 0.353,
+          "direction_hit": 0.707,
+          "n_nonzero": 314
+        },
+        "weighted_mid_minus_mid": {
+          "direction_hit": 0.71
+        },
+        "OFI_past5s": {
+          "IC": 0.091,
+          "direction_hit": 0.548
+        }
+      },
+      "horizon_5s": {
+        "n": 522,
+        "QI10_weighted": {
+          "IC": 0.217,
+          "direction_hit": 0.55
+        },
+        "OFI_past5s": {
+          "IC": 0.001,
+          "direction_hit": 0.53
+        }
+      },
+      "horizon_30s": {
+        "n": 475,
+        "QI10_weighted": {
+          "IC": 0.205,
+          "direction_hit": 0.588
+        },
+        "OFI_past5s": {
+          "IC": 0.035
+        }
+      }
+    },
+    "cancellations": {
+      "level_events_per_min": 13240,
+      "cancel_to_trade_ratio": 56.9,
+      "replenished_to_executed": 0.56,
+      "by_distance": [
+        {
+          "class": "≤1bp",
+          "events_per_min": 3111,
+          "q99_usd": 271718,
+          "q999_usd": 761159,
+          "above_q999_per_min": 3.3
+        },
+        {
+          "class": "≤3bp",
+          "events_per_min": 3771,
+          "q99_usd": 121884,
+          "q999_usd": 541665,
+          "above_q999_per_min": 4.1
+        },
+        {
+          "class": "≤10bp",
+          "events_per_min": 5876,
+          "q99_usd": 230238,
+          "q999_usd": 270406,
+          "above_q999_per_min": 6.1
+        },
+        {
+          "class": "≤30bp",
+          "events_per_min": 482,
+          "q99_usd": 239998,
+          "q999_usd": 463731,
+          "above_q999_per_min": 0.7
+        }
+      ]
+    },
+    "live_engine_v51": {
+      "kademe_draw_ms_avg": 2.8,
+      "kademe_draw_ms_max": 12.6,
+      "full_draw_ms_avg": 3.83,
+      "observation": "v51 'çekilen 5dk' sayacı 75/5 dk gösteriyordu: sabit 150K$ eşiği olağan iptali olay sayıyordu."
+    },
+    "decisions_v52": [
+      "OFI fiyat ÖNGÖRMEZ (geçmiş 5 sn IC ≈ 0); eşzamanlı baskı olarak gösterilir, β ve R² canlı üstel unutmalı EKK ile (τ ≈ 10 dk) her sembolde ayrı kestirilir.",
+      "Ağırlıklı 10 kademe dengesizliği yalnız ~1 sn ufkunda güçlü (isabet ~%70); kartta bu ufukla birlikte yazılır, uzun vadeli yön sinyali değildir.",
+      "İptal olağan (iptal/işlem ≈ 57). Hayalet iz yalnız kendi uzaklık sınıfında %99,9 niceliğini ve kademe medyanının 3 katını aşan çekilmede (beklenen ≈ 14/dk, 10 sn kova soğuması ile daha az). %99 üstü yalnız kartta sayılır.",
+      "Takoz sınıfı: fiyata 3 satır yakın ve 1 dk içinde ≥ 2 sıra dışı çekilme (eski kural: çekilen ≥ bekleyen — dokunuşta neredeyse her kademe takoz çıkıyordu).",
+      "Olay ayrıştırma yalnız OKX + Bybit WebSocket defteri ve aynı borsaların işlemleriyle; REST kaynaklar yalnız derinlikte."
+    ]
+  }
+}

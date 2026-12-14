@@ -7,13 +7,15 @@
   // v47: KALICI TABAN. Defter, grafiğin zaman diliminden ve görünen aralıktan bağımsız, sabit ince kovalarla (fiyatın ~%0,005'i)
   // fiyatın ±%6'sında sürekli izlenir. Zaman dilimi ya da yakınlaştırma değişince yalnız ekran satırı (birkaç taban kovanın toplamı)
   // değişir; kademelerin yaşı, yumuşatması ve iğneler korunur. Kademe sönmez: duran emir durdukça görünür.
-  var kd = { taban: 0, ref: 0, adim: 0, m: 1, iz: new AkKademe(60000), ayak: null, kisa: null, t: 0, cizT: 0, hazir: false, fare: null, bolge: null, satir: null, sec: null, kart: null, kartT: 0, alarmT: {}, animZ: 0, izK: new AkKademe(60000), tabanK: 0, tK: 0, kaba: false, olay: [], medB: 0, medT: 0, gecmis: null, gecmisT: 0, kalib: null, kalibN: -1, profil: null, profilN: -1, temas: null };
-  function kdSifirla() { kd.taban = 0; kd.tabanK = 0; kd.adim = 0; kd.iz = new AkKademe(60000); kd.izK = new AkKademe(60000); kd.ayak = kd.kisa = null; kd.hazir = false; kd.satir = null; kd.olay = []; kd.gecmis = null; kd.kalib = null; kd.kalibN = -1; kd.profil = null; kd.profilN = -1; kd.temas = null; kdSecKapat(); }
+  var kd = { taban: 0, ref: 0, adim: 0, m: 1, iz: new AkKademe(60000), ayak: null, kisa: null, t: 0, cizT: 0, hazir: false, fare: null, bolge: null, satir: null, sec: null, kart: null, kartT: 0, alarmT: {}, animZ: 0, izK: new AkKademe(60000), tabanK: 0, tK: 0, kaba: false, olay: [], medB: 0, medT: 0, gecmis: null, gecmisT: 0, kalib: null, kalibN: -1, profil: null, profilN: -1, temas: null, islB: new Map(), tOnce: 0, bb: 0, ba: 0, ofiO: null, ofi10: 0, mikro: null, nic: [0, 1, 2, 3, 4].map(function () { return new KdNicelik(1024); }), reg: new KdRegresyon(600), regO: null, regT: 0, ofiSn: 0, evO: new Map(), sonOlay: {} };
+  function kdSifirla() { kd.taban = 0; kd.tabanK = 0; kd.adim = 0; kd.iz = new AkKademe(60000); kd.izK = new AkKademe(60000); kd.ayak = kd.kisa = null; kd.hazir = false; kd.satir = null; kd.olay = []; kd.gecmis = null; kd.kalib = null; kd.kalibN = -1; kd.profil = null; kd.profilN = -1; kd.temas = null; kd.evO = new Map(); kd.sonOlay = {}; kd.nic = [0, 1, 2, 3, 4].map(function () { return new KdNicelik(1024); }); kd.reg = new KdRegresyon(600); kd.regO = null; kd.ofiO = null; kd.ofi10 = 0; kd.ofiSn = 0; kd.mikro = null; kdSecKapat(); }
   /** her işlem (bütün borsalar) ayak izine: 10 dk yarı ömür (profil) ve 20 sn yarı ömür (emilim için anlık çarpma) */
-  function kdIslem(px, usdv, yon, ts) {
+  var KD_OLAY_BORSA = { OKX: 'okxF', Bybit: 'bybit', Binance: 'binance' }; // olay ayrıştırma yalnız 100 ms tam derinlikli WebSocket defterlerinde: defter ve işlem aynı kaynaktan (v53: Binance @depth@100ms eklendi; Hyperliquid yalnız ~20 kova verir, pencereden çıkan kova sahte iptal olurdu)
+  function kdIslem(px, usdv, yon, ts, venue) {
     if (!(px > 0) || !(usdv > 0)) return;
     if (!kd.ayak || px < kd.ayak.ref * 0.7 || px > kd.ayak.ref * 1.3) { var a = niceStep(px * 0.00005); kd.ayak = new AkAyak(a, 600000); kd.ayak.ref = px; kd.kisa = new AkAyak(a, 20000); }
     kd.ayak.ekle(px, usdv, yon, ts); kd.kisa.ekle(px, usdv, yon, ts);
+    if (kd.taban > 0 && KD_OLAY_BORSA[venue]) { var an = Math.floor(px / kd.taban + 1e-9) * 2 + (yon > 0 ? 1 : 0); kd.islB.set(an, (kd.islB.get(an) || 0) + usdv); } // örnekler arası o kovada gerçekleşen (alış satışı vurur, satış alışı)
   }
   function kdPinler() { var P = ui.kdPin || (ui.kdPin = {}); return P[SEM.base] || (P[SEM.base] = []); }
   /** taban defteri: en çok 200 ms'de bir, fiyatın ±%6'sı, sabit kova. Ekran satırı = m taban kova. */
@@ -21,11 +23,11 @@
     var mid = sonFiyat.p > 0 ? sonFiyat.p : C.fiyat, su = perf(), t = simdi();
     if (!(mid > 0)) return;
     if (!kd.taban || mid < kd.ref * 0.7 || mid > kd.ref * 1.3) { kd.taban = Math.max(niceStep(mid * 0.00005), 1 / (SEM.tick || 1e8)); kd.ref = mid; kd.iz = new AkKademe(60000); kd.t = 0; }
-    var satirPx = +S.satir || 3, hedef = (C.pHi - C.pLo) / Math.max(24, C.plotH / satirPx);
+    var satirPx = Math.max(6, +S.satir || 8), hedef = (C.pHi - C.pLo) / Math.max(24, C.plotH / satirPx); // uyarlanır kova: satır yüksekliği yakınlaştırmada da ~8 px
     // v49: geniş görünüm (ör. günlük) için ikinci, kaba iz: fiyatın ±%30'u, kova ≈ %0,2. İnce taban yakın görünümde kalır.
     if (!kd.tabanK || mid < kd.refK * 0.8 || mid > kd.refK * 1.2) { kd.tabanK = niceStep(mid * 0.002); kd.refK = mid; kd.izK = new AkKademe(60000); kd.tK = 0; }
     var ns = niceStep(hedef); kd.kaba = ns >= kd.tabanK * 1.5;
-    kd.m = Math.max(1, Math.round(ns / (kd.kaba ? kd.tabanK : kd.taban))); kd.adim = kd.m * (kd.kaba ? kd.tabanK : kd.taban);
+    kd.m = Math.max(1, Math.round(hedef / (kd.kaba ? kd.tabanK : kd.taban))); kd.adim = kd.m * (kd.kaba ? kd.tabanK : kd.taban);
     if (su - kd.tK > 1000) {
       kd.tK = su; var pk = profil(mid * 0.7, mid * 1.3, kd.tabanK, S.kaynak === 'hizli'), j0 = Math.round(pk.base / kd.tabanK);
       for (var rk = 0; rk < pk.n; rk++) { if (pk.bid[rk] > 0 || kd.izK.k.has((j0 + rk) * 2)) kd.izK.yaz((j0 + rk) * 2, pk.bid[rk], t); if (pk.ask[rk] > 0 || kd.izK.k.has((j0 + rk) * 2 + 1)) kd.izK.yaz((j0 + rk) * 2 + 1, pk.ask[rk], t); }
@@ -36,14 +38,47 @@
     kd.t = su; kd.hazir = pr.canli.length > 0; kd.kaynak = pr.canli.length;
     if (!kd.hazir) return;
     var i0 = Math.round(pr.base / kd.taban);
-    // v51: her kovaya olay izleyici (kdIzle): büyük bir kademe 8 sn içinde erirse — o fiyatta işlem olduysa YENİLDİ, olmadıysa ÇEKİLDİ
+    // v52 OLAY AYRIŞTIRMA: her kovanın değişimi = eklenen − çekilen − emilen. O kovada örnekler arası işlem (kd.islB) bilindiği için
+    // düşüşün işlemle açıklanmayan kısmı ÇEKİLEN (iptal), işlemden fazlası geri dolduysa YENİLENEN (iceberg / kotasyon). Kapsam dışı
+    // (bir borsanın defter derinliği bitiyor) düşüş çekilme sayılmaz. Medyanın yarısından küçük çekilmeler gürültüdür (bot titreşimi).
+    var I = kd.islB; kd.islB = new Map();
+    var dts = kd.tOnce ? Math.min(5, (t - kd.tOnce) / 1000) : 0.2, f1 = Math.exp(-dts / 1.0), f60 = Math.exp(-dts / 60); kd.tOnce = t;
     if (su - kd.medT > 2000) { kd.medT = su; var ornek = []; kd.iz.k.forEach(function (x) { if (x.ham > 0 && ornek.length < 3000) ornek.push(x.ham); }); kd.medB = kdMedyan(ornek); }
-    var esikOlay = Math.max(esikUsd(150000), 25 * (kd.medB || 0));
+    // v52 KALİBRE OLAY AYRIŞTIRMA. Canlı ölçüm (OKX BTC, 100 ms defter): kademe düzeyinde dakikada ~17 bin iptal, iptal/işlem ≈ 50–70,
+    // ≥ 250K$'lık iptal dakikada ~60–80 — iptal piyasanın olağan hâli. Bu yüzden:
+    //  (1) ayrıştırma yalnız taze WebSocket defterlerinde (OKX + Bybit, ≤ 1,5 sn) ve yalnız aynı borsaların işlemleriyle yapılır (REST yaşı 3–15 sn: sahte olay üretir);
+    //  (2) bir çekilme ancak kendi UZAKLIK SINIFINDAKİ çekilmelerin %99,9'unu aşarsa ve kademe medyanının 3 katıysa hayalet iz bırakır
+    //      (ölçüm: %99 eşiği dakikada ~150 olay = ekran gürültüsü; %99,9 ≈ 17/dk). %99 üstü olanlar yalnız fare kartında sayılır;
+    //  (3) aynı kovada 10 sn soğuma.
+    var evK = []; for (var fk in KD_OLAY_BORSA) { var fe = feeds[KD_OLAY_BORSA[fk]]; if (fe && fe.book.ok && fe.wsT && t - fe.wsT < 1500 && pr.bF[KD_OLAY_BORSA[fk]]) evK.push(KD_OLAY_BORSA[fk]); }
+    var gurultu = 3 * (kd.medB || 0);
     for (var r = 0; r < pr.n; r++) for (var yn = 0; yn < 2; yn++) {
-      var v0 = yn ? pr.ask[r] : pr.bid[r], an = (i0 + r) * 2 + yn; if (!(v0 > 0) && !kd.iz.k.has(an)) continue;
-      var rc = kd.iz.yaz(an, v0, t); if (!rc || !(rc.tepe >= esikOlay || v0 >= esikOlay)) { if (rc) { if (!(rc.tepe > 0) || v0 >= rc.tepe) { rc.tepe = v0; rc.tepeT = t; } } continue; }
-      var pp = (i0 + r) * kd.taban, ol = kdIzle(rc, v0, t, function () { if (!kd.kisa) return 0; var a = kd.kisa.aralik(pp, pp + kd.taban, t); return yn ? a.al : a.sat; });
-      if (ol && ol.usd >= esikOlay) { ol.p = pp + kd.taban / 2; ol.yon = yn; kd.olay.push(ol); if (kd.olay.length > 300) kd.olay.splice(0, kd.olay.length - 300); }
+      var v0 = yn ? pr.ask[r] : pr.bid[r], an = (i0 + r) * 2 + yn, rc = kd.iz.k.get(an);
+      if (!(v0 > 0) && !rc) continue;
+      rc = kd.iz.yaz(an, v0, t); if (!rc) continue;
+      var ev = 0; for (var e2 = 0; e2 < evK.length; e2++) ev += (yn ? pr.aF[evK[e2]] : pr.bF[evK[e2]])[r] || 0;
+      var once = kd.evO.has(an) ? kd.evO.get(an) : ev; kd.evO.set(an, ev);
+      var isl = evK.length ? I.get(an) || 0 : 0, pp = (i0 + r + 0.5) * kd.taban, A = kdAyir(once, ev, isl), bp = Math.abs(pp - mid) / mid * 1e4, sn = kdUzakSinif(bp);
+      if (A.cek > 0) kd.nic[sn].ekle(A.cek);
+      var q99 = kd.nic[sn].q(0.99, su), q999 = kd.nic[sn].q(0.999, su), onemli = A.cek >= q999 && A.cek >= gurultu && !(t - (kd.sonOlay[an] || 0) < 10000);
+      if (onemli) kd.sonOlay[an] = t;
+      rc.cek = (rc.cek || 0) * f1 + (onemli ? A.cek : 0); rc.cT = t;
+      rc.cek60 = (rc.cek60 || 0) * f60 + A.cek; rc.em60 = (rc.em60 || 0) * f60 + A.em; rc.yen60 = (rc.yen60 || 0) * f60 + A.yen; rc.ekl60 = (rc.ekl60 || 0) * f60 + A.ekl;
+      rc.onem60 = (rc.onem60 || 0) * f60 + (onemli ? 1 : 0);
+      rc.dikkat60 = (rc.dikkat60 || 0) * f60 + (A.cek >= q99 && A.cek >= gurultu ? 1 : 0); // %99 üstü: yalnız kartta sayılır
+      if (onemli && Math.abs(pp - mid) <= 3 * Math.max(kd.adim, kd.taban)) { rc.sok = t; kdTakozHaber(pp, yn, A.cek, t); }
+    }
+    if (kd.evO.size > 20000) kd.evO.clear();
+    // mikro yapı TEK kaynaktan (grafiğin borsası OKX; yoksa Bybit): birleşik defterin 'en iyi' fiyatı eşzamansız kaynaklardan yapay çapraz olabilir
+    var tk = null, tkAd = ''; [['okxF', 'OKX'], ['bybit', 'Bybit']].some(function (x) { var fe = feeds[x[0]]; if (fe && fe.book.ok && fe.wsT && t - fe.wsT < 1500) { tk = kdTepe(fe.book, SEM.tick); tkAd = x[1]; } return !!tk; });
+    if (tk) {
+      var cur = { pb: tk.pb, qb: tk.qb, pa: tk.pa, qa: tk.qa }, ofi = kd.ofiO && kd.ofiKay === tkAd ? kdOfi(kd.ofiO, cur) : 0; kd.ofiO = cur; kd.ofiKay = tkAd; kd.bb = tk.pb; kd.ba = tk.pa;
+      kd.ofi10 = kd.ofi10 * Math.exp(-dts / 10) + ofi; kd.ofiSn += ofi;
+      var orta = (tk.pb + tk.pa) / 2;
+      // canlı β: her 1 sn'de (Δorta, OFI_1sn) çifti üstel unutmalı EKK'ya (τ ≈ 10 dk) — R² ekranda güvenilirlik olarak
+      if (!kd.regO) { kd.regO = orta; kd.regT = t; } else if (t - kd.regT >= 1000) { kd.reg.ekle(kd.ofiSn / 1e6, orta - kd.regO); kd.ofiSn = 0; kd.regO = orta; kd.regT = t; }
+      var yay = Math.max(tk.pa - tk.pb, 1 / (SEM.tick || 1e8)), D = 0; for (var q = 0; q < 5; q++) D += ((tk.al[q] || [0, 0])[1] + (tk.sa[q] || [0, 0])[1]) / 10;
+      kd.mikro = { kaynak: tkAd, ofi10: kd.ofi10, etki: kd.reg.beta() * kd.ofi10 / 1e6, r2: kd.reg.r2(), regN: kd.reg.n, D: D, denge: kdDenge(tk.al, tk.sa, yay), worta: kdAgirlikliOrta(tk.pb, tk.qb, tk.pa, tk.qa), yay: yay, bb: tk.pb, ba: tk.pa };
     }
     if (kd.iz.k.size > 12000) { var a0 = i0 * 2, a1 = (i0 + pr.n) * 2; kd.iz.k.forEach(function (x, k) { if ((k < a0 || k >= a1 || x.ham <= 0) && x.v < 1) kd.iz.k.delete(k); }); }
     var adim = kd.adim, r0 = Math.floor(C.pLo / adim) - 1, r1 = Math.ceil(C.pHi / adim) + 1, n = r1 - r0 + 1;
@@ -73,112 +108,138 @@
   }
   function kdTutar(p, yon) { return kd.adim ? kdSatir(Math.floor(p / kd.adim), yon).v : 0; }
   function kdRec(p, yon) { if (!kd.adim) return null; var o = kdSatir(Math.floor(p / kd.adim), yon); return o.v > 0 ? o : null; }
+  /** v53 KADEME ÇİZİMİ — ince, okunur, süzülmüş. Her satır bir fiyat kovası (~8 px); her çubuk şu süzgeçlerden geçer:
+   *  1) kalıcılık: 0,5 sn'den genç kademe çizilmez (HFT titreşimi); güven = yerinde kalma süresi → saydamlık (soluk = yeni, parlak = oturmuş)
+   *  2) ölçek: log-yüzdelik (kdLogBoy) — medyan kademe ≈ %25, görünen %99'luk ≈ %85; medyanın yarısından küçükler yalnız kökte nokta
+   *  3) zaman: her kova ekranda τ = Yumuşatma ile gerçeğe yaklaşır (kare başına sıçrama yok)
+   *  Çizgiler (2 px; duvar 3 px): yeşil = bekleyen alış, kırmızı = bekleyen satış. Uçtaki işaretler:
+   *  turuncu kesik uzantı = ÇEKİLDİ (sıra dışı iptal, %99,9 üstü, işlemsiz), turuncu halka = fiyata yakın çekilme (0,6 sn)
+   *  camgöbeği nokta = YENİLENİYOR (vuruldukça geri dolan: iceberg / kotasyon), beyaz nokta = DUVAR (büyük ve ≥ 30 sn yerinde)
+   *  Sol ince şerit = İŞLEM DELTASI: o fiyatta son ~20 sn agresif alıcı (sağa, yeşil) ile agresif satıcının (sola, kırmızı) çarpışması.
+   *  Üstte ince çubuk: ±10 kademe ağırlıklı defter dengesi. Fare sütundayken renklerin anlamı, satırdayken ölçüler cam kartta. */
   function kademeCiz(C, S) {
     kdVeri(C, S);
-    var g = C.g, G = +S.gen || 110, x2 = C.xr - 2, hW = S.hacim ? 12 : 0, sol = S.yasla === 'sol', x1 = x2 - G;
-    var dW = G - hW - (hW ? 5 : 0), dx0 = sol ? x1 + (hW ? hW + 5 : 0) : x1, dx1 = sol ? x2 : x2 - hW - (hW ? 5 : 0);
+    var g = C.g, G = +S.gen || 110, x2 = C.xr - 2, sol = S.yasla === 'sol', x1 = x2 - G;
     var su = perf(), dt = kd.cizT ? Math.min(250, su - kd.cizT) : 16, tau = +S.yum, hareket = false, olayVar = false, t = simdi(), adim = kd.adim, m = kd.m;
     kd.cizT = su; kd.bolge = { x1: x1, x2: x2, yTop: C.yTop, yAlt: C.yAlt };
     if (!kd.hazir || !adim) return;
-    var cAl = renkCoz(S.renkAl || '*bull'), cSat = renkCoz(S.renkSat || '*bear');
-    var r0 = Math.floor(C.pLo / adim), r1 = Math.ceil(C.pHi / adim), L = [], vals = [], lg = [], iz = kd.kaba ? kd.izK : kd.iz;
+    var cAl = renkCoz(S.renkAl || '*bull'), cSat = renkCoz(S.renkSat || '*bear'), mid = sonFiyat.p || C.fiyat, cCek = T.amber, cYen = '#5FD4F4';
+    var r0 = Math.floor(C.pLo / adim), r1 = Math.ceil(C.pHi / adim), L = [], vs = [], lg = [], iz = kd.kaba ? kd.izK : kd.iz;
     for (var r = r0; r <= r1; r++) for (var yon = 0; yon < 2; yon++) {
-      var b0 = r * m, top = 0, ham = 0, yav = 0, en = 0, ilk = 0, enR = null;
-      for (var b = b0; b < b0 + m; b++) { var x = iz.k.get(b * 2 + yon); if (!x) continue; if (iz.kay(x, dt, tau)) hareket = true; top += x.v; ham += x.ham; yav += x.yavas; if (x.v > en) { en = x.v; ilk = x.ilk; enR = x; } }
-      if (top > 1) { L.push([r, yon, { v: top, ham: ham, yavas: yav, ilk: ilk, r: enR }]); vals.push(top); lg.push(Math.log(top)); }
-    }
-    var Z = new KdZ(lg), olcek = Math.max(1, akYuzdelik(vals, 0.97));
-    kdProfilHazirla(adim); kdKalibre();
-    var PR = kd.profil;
-    var satY = function (r) { var a = C.y((r + 1) * adim), b = C.y(r * adim); return [Math.min(a, b), Math.abs(b - a)]; };
-    g.save(); g.setLineDash([]);
-    var balina = [];
-    L.forEach(function (x) {
-      var r = x[0], y2 = x[1], rec = x[2], yy = satY(r);
-      if (yy[0] + yy[1] < C.yTop || yy[0] > C.yAlt) return;
-      var h = Math.max(1.5, Math.min(5, yy[1] * 0.7)), yc = yy[0] + yy[1] / 2, fr = Math.min(1, Math.sqrt(rec.v / olcek)), w = 2 + (dW - 2) * fr;
-      var c = y2 ? cSat : cAl, yas = t - rec.ilk, z = Z.z(Math.log(rec.v)), bal = z >= (+S.z || 2.2) && yas >= 30000 && (!rec.r || kdVarlik(rec.r) >= 0.6); // balina: büyük + en az 30 sn + zamanın ≥ %60'ında yerinde
-      var al = (bal ? 0.95 : 0.3 + 0.5 * fr) * (yas < 5000 ? 0.65 : 1), xs = sol ? dx0 : dx1 - w, xu = sol ? dx0 + w : dx1 - w;
-      g.fillStyle = rgba(c, al); g.fillRect(xs, yc - h / 2, w, h);
-      if (yas >= 60000) { g.fillStyle = rgba(c, bal ? 1 : 0.7); g.fillRect(sol ? xu : xu - 1, yc - h / 2, 1, h); }
-      if (bal) balina.push([rec.v, yc, xu, c, yas, (r + 0.5) * adim, y2, z, rec]);
-      if (S.emilim && kd.satir) { var H = kd.satir, q2 = r - H.r0; if (q2 >= 0 && q2 < H.n) { var vur = y2 ? H.kAl[q2] : H.kSat[q2]; if (vur > esikUsd(250000) && rec.ham >= 0.5 * rec.yavas && akEmilim(vur, rec.yavas, rec.ham) >= 3) { var ex = sol ? xu + 3.5 : xu - 3.5; g.fillStyle = c; g.beginPath(); g.moveTo(ex - 2.5, yc); g.lineTo(ex, yc - 2.5); g.lineTo(ex + 2.5, yc); g.lineTo(ex, yc + 2.5); g.closePath(); g.fill(); } } }
-    });
-    g.font = '500 9px ' + T.font; g.textBaseline = 'bottom'; g.textAlign = sol ? 'left' : 'right';
-    balina.sort(function (a, b) { return b[0] - a[0]; });
-    var sonY = [];
-    balina.slice(0, 4).forEach(function (b) {
-      if (sonY.some(function (y) { return Math.abs(y - b[1]) < 11; })) return; sonY.push(b[1]);
-      var gc = kdGuc(b[7], b[4], b[8].r ? kdVarlik(b[8].r) : 1, kd.kalib ? (b[6] ? kd.kalib.sat : kd.kalib.al).alt : 0, PR ? PR.ust(b[5]) : 0);
-      g.font = (gc >= 60 ? '600 ' : '500 ') + '9px ' + T.font; g.fillStyle = rgba(b[3], 1);
-      g.fillText(usd(b[0]) + ' · ' + (b[4] >= 60000 ? Math.floor(b[4] / 60000) + 'dk' : Math.round(b[4] / 1000) + 'sn'), sol ? Math.min(x2 - 22, b[2] + 3) : Math.max(x1 + 22, b[2] - 3), b[1] - 1.5);
-    });
-    kdGecmisYaz(balina, t);
-    // hacim düğümleri (son 200 mumun hacim profili): bandın iç kenarında ince çentik; POC uzun
-    if (PR && PR.adim === adim) { g.fillStyle = notr(0.45); PR.hvn.concat([PR.poc]).forEach(function (q, i, A) { var yq = satY(PR.r0 + q); if (yq[0] < C.yTop || yq[0] > C.yAlt) return; var uz = i === A.length - 1 ? 8 : 4; g.fillRect(sol ? x2 - uz : x1 - 6, yq[0] + yq[1] / 2 - 0.5, uz, 1); }); }
-    // ÇEKİLDİ / YENİLDİ olayları (20 sn sönerek): çekilen = boş ok (piyasa yapıcı geri aldı), yenilen = dolu kare (piyasa yedi)
-    var olayY = [];
-    kd.olay.forEach(function (e) {
-      var yas3 = (t - e.t) / 20000; if (yas3 > 1 || e.p < C.pLo || e.p > C.pHi) return; olayVar = true;
-      var ye = C.y(e.p); if (!sonlu(ye)) return; var ec = e.tur === 'yenildi' ? (e.yon ? cSat : cAl) : T.amber, ex = x1 - 10;
-      g.globalAlpha = 1 - yas3; g.strokeStyle = ec; g.fillStyle = ec; g.lineWidth = 1.2;
-      if (e.tur === 'cekildi') { g.beginPath(); g.moveTo(ex - 3, ye - 3); g.lineTo(ex + 1, ye); g.lineTo(ex - 3, ye + 3); g.stroke(); }
-      else if (e.tur === 'yenildi') g.fillRect(ex - 2.5, ye - 2.5, 5, 5);
-      if (yas3 < 0.6 && !olayY.some(function (y) { return Math.abs(y - ye) < 11; })) { olayY.push(ye); g.font = '500 9px ' + T.font; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText((e.tur === 'cekildi' ? 'çekildi ' : e.tur === 'yenildi' ? 'yenildi ' : '') + usd(e.usd), ex - 6, ye); }
-      g.globalAlpha = 1;
-    });
-    kdOzetCiz(C, x1, x2, cAl, cSat, t);
-    var H2 = kd.satir;
-    if (hW && H2 && H2.adim === adim) {
-      var hmax = 1, hx = sol ? x1 : x2; for (var q = 0; q < H2.n; q++) hmax = Math.max(hmax, H2.al[q] + H2.sat[q]);
-      for (q = 0; q < H2.n; q++) {
-        var tp = H2.al[q] + H2.sat[q]; if (!(tp > hmax * 0.02)) continue;
-        var yv = satY(H2.r0 + q), hv = Math.max(1.5, Math.min(5, yv[1] * 0.7)), wv = hW * Math.sqrt(tp / hmax);
-        g.fillStyle = notr(q === H2.poc ? 0.85 : 0.25 + 0.4 * (tp / hmax)); g.fillRect(sol ? hx : hx - wv, yv[0] + yv[1] / 2 - hv / 2, wv, hv);
+      var b0 = r * m, o = { v: 0, ham: 0, ilk: 0, r: null, cek: 0, cek60: 0, em60: 0, yen60: 0, ekl60: 0, sok: 0, onem60: 0, dik60: 0 }, en = 0;
+      for (var b = b0; b < b0 + m; b++) {
+        var x = iz.k.get(b * 2 + yon); if (!x) continue; if (iz.kay(x, dt, tau)) hareket = true;
+        o.v += x.v; o.ham += x.ham; if (x.v > en) { en = x.v; o.ilk = x.ilk; o.r = x; }
+        if (x.cek) o.cek += x.cek * Math.exp(-(t - (x.cT || t)) / 1000);
+        o.cek60 += x.cek60 || 0; o.em60 += x.em60 || 0; o.yen60 += x.yen60 || 0; o.ekl60 += x.ekl60 || 0; o.onem60 += x.onem60 || 0; o.dik60 += x.dikkat60 || 0; if (x.sok > o.sok) o.sok = x.sok;
       }
+      if (o.v > 1 || o.cek > 1) { L.push([r, yon, o]); if (o.v > 1) { vs.push(o.v); lg.push(Math.log(o.v)); } }
     }
-    if (S.olay && false) cekOlay.forEach(function (e) { // v51: yerini kdIzle olayları aldı
-      var yas2 = (t - e.t) / 12000; if (yas2 > 1 || e.p < C.pLo || e.p > C.pHi) return;
-      var ye = C.y(e.p); if (!sonlu(ye)) return;
-      g.globalAlpha = 1 - yas2; g.fillStyle = e.tip === 'eklendi' ? (e.yon > 0 ? cAl : cSat) : T.amber;
-      g.beginPath(); if (e.tip === 'eklendi') { g.moveTo(x1 - 8, ye + 2); g.lineTo(x1 - 5, ye - 2); g.lineTo(x1 - 2, ye + 2); } else { g.moveTo(x1 - 8, ye - 2); g.lineTo(x1 - 5, ye + 2); g.lineTo(x1 - 2, ye - 2); } g.closePath(); g.fill();
-      g.globalAlpha = 1; olayVar = true;
+    vs.sort(function (a, b2) { return a - b2; });
+    var med = vs.length ? vs[vs.length >> 1] : 1, q99 = vs.length ? vs[Math.min(vs.length - 1, Math.floor(vs.length * 0.99))] : 1, Z = new KdZ(lg);
+    kdProfilHazirla(adim); kdKalibre();
+    var satY = function (r) { var a = C.y((r + 1) * adim), b2 = C.y(r * adim); return [Math.min(a, b2), Math.abs(b2 - a)]; };
+    var DW = 14, xD1 = sol ? x2 - DW : x1, xDm = xD1 + DW / 2; // işlem deltası şeridi: sütunun grafik tarafında
+    var kok = sol ? x1 : x2, yonX = sol ? 1 : -1, dW = G - DW - 6; // kök kenarı, büyüme yönü, çubuk alanı
+    var rbb = kd.bb > 0 ? Math.floor(kd.bb / adim) : null, rba = kd.ba > 0 ? Math.floor(kd.ba / adim) : null;
+    g.save(); g.setLineDash([]);
+    // işlem deltası şeridi: orta çizgi + satır başına ±yarım şerit
+    var S2 = kd.satir;
+    if (S2 && S2.adim === adim) {
+      var dmax = 0, D = []; for (var q = 0; q < S2.n; q++) { var dd = kdDelta(S2.kAl[q], S2.kSat[q]); D.push(dd); if (Math.abs(dd.net) > dmax) dmax = Math.abs(dd.net); }
+      if (dmax > 0) D.forEach(function (dd, q) {
+        if (!dd.top) return; var yy = satY(S2.r0 + q); if (yy[0] + yy[1] < C.yTop + 12 || yy[0] > C.yAlt) return;
+        var w = (DW / 2 - 1) * Math.sqrt(Math.abs(dd.net) / dmax); g.fillStyle = notr(0.25); g.fillRect(Math.round(xDm) - 0.5, yy[0] + yy[1] / 2 - 1, 1, 2); if (w < 0.6) return;
+        g.fillStyle = rgba(dd.net >= 0 ? cAl : cSat, 0.35 + 0.6 * Math.abs(dd.d)); g.fillRect(dd.net >= 0 ? xDm + 0.5 : xDm - 0.5 - w, yy[0] + yy[1] / 2 - 1, w, 2);
+      });
+    }
+    var fr = kd.fare && kd.fare.x >= x1 - 4 && kd.fare.x <= x2 + 2 ? Math.floor(C.api.coordinateToPrice(kd.fare.y) / adim) : null, frRec = null, balina = [];
+    L.forEach(function (q) {
+      var r = q[0], y2 = q[1], o = q[2], yy = satY(r); if (yy[0] + yy[1] < C.yTop + 12 || yy[0] > C.yAlt) return;
+      var yc = Math.round(yy[0] + yy[1] / 2), c = y2 ? cSat : cAl, yas = t - o.ilk, z = o.v > 1 ? Z.z(Math.log(o.v)) : -9, enIyi = (y2 && r === rba) || (!y2 && r === rbb);
+      var ak = kdAktor({ v: o.v, z: z, omur: yas, onem60: o.onem60, cek60: o.cek60, em60: o.em60, yen60: o.yen60, ekl60: o.ekl60, yakin: Math.abs((r + 0.5) * adim - mid) <= 3 * adim, enIyi: enIyi, yon: y2 });
+      if (fr === r) { frRec = frRec || {}; frRec[y2] = { o: o, z: z, ak: ak, yas: yas }; }
+      var guv = enIyi ? 1 : kdGuven(yas), ucX = kok;
+      if (o.v > 1 && guv > 0) {
+        if (o.v < med * 0.5 && !enIyi) { g.fillStyle = rgba(c, 0.18 + 0.3 * guv); g.fillRect(kok + (sol ? 0 : -2), yc - 0.5, 2, 1); } // küçük kademe: yalnız kökte nokta
+        else {
+          var duvar = ak === 'balina' && (!o.r || kdVarlik(o.r) >= 0.6), len = Math.max(3, dW * kdLogBoy(o.v, med, q99)), h = duvar ? 3 : 2;
+          ucX = kok + yonX * len; g.fillStyle = rgba(c, 0.25 + 0.7 * guv); g.fillRect(Math.min(kok, ucX), yc - h / 2, len, h);
+          if (S.emilim && o.em60 > 1) { var ep = Math.min(0.7, o.em60 / (o.em60 + o.v)); g.fillStyle = rgba(c, 1); g.fillRect(Math.min(kok, kok + yonX * len * ep), yc + h / 2, len * ep, 1); } // emilen pay: alt kenarda parlak çizgi
+          if (enIyi && S.mm !== false) { g.fillStyle = rgba(c, 1); g.fillRect(sol ? kok : kok - 1, yc - 3, 1, 6); } // en iyi alış / satış: kökte çentik (piyasa yapıcının kıskacı)
+          if (duvar) { g.beginPath(); g.arc(ucX, yc, 2.6, 0, 6.2832); g.fillStyle = T.acik ? '#1A2333' : '#F4F7FF'; g.fill(); balina.push([o.v, yc, ucX, c, yas, (r + 0.5) * adim, y2, z, o]); }
+          else if (ak === 'iceberg' || o.yen60 > 0.25 * o.v) { g.beginPath(); g.arc(ucX, yc, 2.2, 0, 6.2832); g.fillStyle = cYen; g.fill(); }
+        }
+      }
+      // çekilen: uçtan dışarı turuncu kesik uzantı, τ = 1 sn söner
+      if (S.olay !== false && o.cek > 1) {
+        var gl = Math.max(6, 0.6 * dW * kdLogBoy(o.cek, med, q99)), al = Math.min(0.95, 0.3 + o.cek / Math.max(1, o.v + o.cek));
+        g.strokeStyle = rgba(cCek, al); g.lineWidth = 1.5; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(ucX, yc + 0.5); g.lineTo(ucX + yonX * gl, yc + 0.5); g.stroke(); g.setLineDash([]);
+        if (o.cek > o.v * 0.05) olayVar = true;
+      }
+      var sy = t - o.sok; if (o.sok && sy < 600) { var sa = 1 - sy / 600; g.strokeStyle = rgba(cCek, sa); g.lineWidth = 1.5; g.beginPath(); g.arc(ucX, yc, 3 + 5 * (1 - sa), 0, 6.2832); g.stroke(); olayVar = true; }
     });
-    var f = kd.fare;
-    if (f && f.x >= x1 - 4 && f.x <= x2 + 2 && f.y >= C.yTop && f.y <= C.yAlt) {
-      var pf = C.api.coordinateToPrice(f.y);
-      if (isFinite(pf)) { var yh = satY(Math.floor(pf / adim)); g.fillStyle = notr(0.08); g.fillRect(x1 - 4, yh[0], x2 - x1 + 6, Math.max(1, yh[1])); }
-    }
+    balina.sort(function (a, b2) { return b2[0] - a[0]; }); kdGecmisYaz(balina, t);
+    // üstte ince denge çubuğu (yazısız): ±10 kademe ağırlıklı (B − A)/(B + A)
+    var M2 = kd.mikro;
+    if (M2) { var pa = (M2.denge + 1) / 2, yg = C.yTop + 5; g.fillStyle = rgba(cAl, 0.85); g.fillRect(x1, yg, G * pa, 2); g.fillStyle = rgba(cSat, 0.85); g.fillRect(x1 + G * pa, yg, G * (1 - pa), 2); g.fillStyle = T.text; g.fillRect(Math.round(x1 + G * 0.5) - 0.5, yg - 2, 1, 6); }
+    if (fr !== null) { var yh = satY(fr); g.fillStyle = notr(0.08); g.fillRect(x1 - 4, yh[0], G + 6, Math.max(1, yh[1])); }
     kd.cAl = cAl; kd.cSat = cSat;
     kdPinler().forEach(function (P) { kdIsin(C, P, true, x1); });
     if (kd.sec && !kdPinli(kd.sec.p)) kdIsin(C, kd.sec, false, x1);
     g.restore();
+    kdIpucu(C, fr, frRec, x1);
     if (kd.kart && su - kd.kartT > 250) kdKartYaz();
     if (kd.temas && kd.sec) kdTemasCiz(C);
-    if (hareket) kdAnim(100); else if (olayVar) kdAnim(500);
+    if (hareket) kdAnim(150); else if (olayVar) kdAnim(60); // v53: yumuşatma karesi 6–7 kare/sn (göz farkı yok, işlemci yükü üçte bir az)
   }
+  /** fare kartı: satırın ölçüleri ya da üst çizginin mikro yapı özeti */
+  var AKTOR_AD = { balina: 'Balina duvarı', iceberg: 'Iceberg (gizli, yenileniyor)', takoz: 'Takoz / spoof (çekip koyuyor)', mm: 'Piyasa yapıcı kotasyonu', alici: 'Alıcı birikimi', satici: 'Satıcı birikimi' };
+  function kdIpucu(C, fr, frRec, x1) {
+    var f = kd.fare, ust = f && f.y <= C.yTop + 14 && f.x >= x1 - 4, icinde = f && f.x >= x1 - 4 && f.x <= kd.bolge.x2 + 2 && f.y > C.yTop + 14 && f.y < C.yAlt;
+    if (!f || (!ust && !icinde)) { if (kd.ip) { kd.ip.remove(); kd.ip = null; } return; }
+    var host = cizimKatman && cizimKatman.parentNode; if (!host) return;
+    if (!kd.ip) { kd.ip = el('div', 'lie-cam lie-kdk lie-kdip'); host.appendChild(kd.ip); }
+    var sat = function (a, b, c) { return '<div class="kv"><span>' + a + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + b + '</b></div>'; }, h = '';
+    if (ust && kd.mikro) {
+      var M = kd.mikro, bp = mid0() > 0 ? M.etki / mid0() * 1e4 : 0;
+      h = '<div class="kb"><b>Defter dengesi</b><em>' + M.kaynak + ' · 100 ms</em></div>' + sat('Dengesizlik (10 kademe, ağırlıklı)', (M.denge >= 0 ? 'alış +' : 'satış ') + Math.round(M.denge * 100) + '%', M.denge >= 0 ? 'var(--l-b)' : 'var(--l-r)') +
+        sat('Akış dengesizliği OFI · 10 sn', (M.ofi10 >= 0 ? '+' : '−') + usd(Math.abs(M.ofi10))) + sat('OFI ile açıklanan kayma', (bp >= 0 ? '+' : '') + bp.toFixed(1) + ' bp') + sat('Açıklama gücü (R², canlı)', M.regN > 60 ? '%' + Math.round(M.r2 * 100) : 'ölçülüyor') +
+        sat('Ağırlıklı orta', fmtPx(M.worta)) + sat('Yayılım', fmtPx(M.yay)) + '<div class="ke">Dengesizlik yalnız ~1 sn ilerisi için bilgi taşır (ilk canlı ölçüm, OKX BTC: 1 sn sonrası yön isabeti ~%70, 5 sn\'de zayıf). OFI fiyatı öngörmez, eşzamanlı baskıyı ölçer.</div>';
+    } else if (!frRec) {
+      var an = function (sw, a, b) { return '<div class="kv"><span><i class="kd-sw" style="' + sw + '"></i>' + a + '</span><b style="font-weight:500;color:var(--l-s)">' + b + '</b></div>'; };
+      h = '<div class="kb"><b>Renklerin anlamı</b><em>satıra gel: ölçüler</em></div>' +
+        an('background:var(--l-b);height:2px', 'Bekleyen alış', 'yeşil çizgi') + an('background:var(--l-r);height:2px', 'Bekleyen satış', 'kırmızı çizgi') +
+        an('background:var(--l-t);height:2px;opacity:.35', 'Soluk = yeni', 'parlak = oturmuş') + an('background:var(--l-t);height:6px;width:6px;border-radius:50%', 'Duvar', '≥ 30 sn, büyük') +
+        an('background:#5FD4F4;height:5px;width:5px;border-radius:50%', 'Yenileniyor', 'iceberg') + an('border-top:2px dashed ' + T.amber + ';height:0', 'Çekildi', 'işlemsiz iptal') +
+        an('background:linear-gradient(90deg,var(--l-r) 50%,var(--l-b) 50%);height:2px', 'Sol şerit', 'işlem deltası') +
+        '<div class="ke">Çubuk boyu logaritmik: medyan kademe ~¼, en büyükler tam boy. 0,5 sn\'den kısa duran emir çizilmez. Sol şerit: o fiyatta son ~20 sn\'de agresif alıcı (sağa) ile satıcının (sola) farkı.</div>';
+    } else {
+      [1, 0].forEach(function (y2) {
+        var e = frRec[y2]; if (!e) return; var o = e.o;
+        h += '<div class="kb"><i style="background:' + (y2 ? 'var(--l-r)' : 'var(--l-b)') + '"></i><b>' + (y2 ? 'Satış' : 'Alış') + ' · ' + fmtPx((fr + 0.5) * kd.adim) + '</b><em>' + AKTOR_AD[e.ak] + '</em></div>' +
+          sat('Aktif (bekleyen)', usd(o.v)) + sat('Çekilen · 1 dk', o.cek60 > 1 ? usd(o.cek60) : '—') + (o.dik60 >= 0.5 ? sat('Büyük çekilme (%99 üstü)', Math.round(o.dik60) + (o.onem60 >= 0.5 ? ' · sıra dışı ' + Math.round(o.onem60) : ''), o.onem60 >= 0.5 ? T.amber : null) : '') + sat('Emilen · 1 dk', o.em60 > 1 ? usd(o.em60) : '—') +
+          (o.yen60 > 1 ? sat('Yenilenen · 1 dk', usd(o.yen60)) : '') + sat('Büyüklük', (e.z >= 0 ? '+' : '') + e.z.toFixed(1) + 'σ') + sat('Duruyor', e.yas >= 60000 ? Math.floor(e.yas / 60000) + ' dk' : Math.round(e.yas / 1000) + ' sn');
+      });
+    }
+    if (kd.ip.__h !== h) { kd.ip.__h = h; kd.ip.innerHTML = h; }
+    var w = 214; kd.ip.style.width = w + 'px'; kd.ip.style.left = Math.max(8, x1 - w - 14) + 'px'; kd.ip.style.top = clamp(f.y - 30, C.yTop + 6, Math.max(C.yTop + 6, C.yAlt - kd.ip.offsetHeight - 6)) + 'px';
+  }
+  function mid0() { return sonFiyat.p || 0; }
   /** kademe kendi hızında çizer: yumuşatma sürerken 15 kare/sn, yalnız sönen işaret varsa 2,5 kare/sn; durgunken hiç */
   function kdAnim(ms) { if (kd.animZ) return; kd.animZ = setTimeout(function () { kd.animZ = 0; kdYenile(); }, ms); }
   function kdYenile() { (typeof requestAnimationFrame === "function" ? requestAnimationFrame : setTimeout)(kdKatmanCiz); }
+  /** fiyata 3 kademe yakın büyük çekilme: kayan yazıya bir satır (aynı fiyat 90 sn'de bir) */
+  function kdTakozHaber(p, yon, usdv, t) {
+    var k = (yon ? 's' : 'a') + Math.round(p / Math.max(kd.adim, kd.taban)); kd.tkz = kd.tkz || {}; if (kd.tkz[k] && t - kd.tkz[k] < 90000) return; kd.tkz[k] = t;
+    if (usdv < esikUsd(400000)) return;
+    akisEkle({ metin: SEM.base + ' · takoz çekildi: ' + (yon ? 'satış ' : 'alış ') + usd(usdv) + ' @ ' + fmtPx(p) + ' (fiyata çok yakın, eşleşmeden geri alındı)', renk: T.amber, tur: 'gosterge', sem: SEM.base, onem: 1 });
+  }
   /** son 200 mumun hacim profili (ekran satırı adımında), yeni mumda yenilenir */
   function kdProfilHazirla(adim) {
     var key = bars.length + ':' + adim + ':' + (bars.length ? bars[bars.length - 1].t : 0);
     if (kd.profilN === key) return; kd.profilN = key;
     kd.profil = bars.length > 20 ? kdHacimProfili(bars, adim, 200, mumHacim) : null;
-  }
-  /** MM özeti (bandın üstünde iki satır): ±%0,5 içinde defter dengesi ve son 5 dk'da çekilen / yenilen duvarlar */
-  function kdOzetCiz(C, x1, x2, cAl, cSat, t) {
-    var g = C.g, mid = sonFiyat.p; if (!(mid > 0)) return;
-    var a = 0, s2 = 0, lo = mid * 0.995, hi = mid * 1.005; kd.iz.k.forEach(function (x, k) { var p = (k >> 1) * kd.taban; if (p < lo || p > hi) return; if (k & 1) s2 += x.yavas; else a += x.yavas; });
-    var top = a + s2; if (!(top > 0)) return;
-    var c5 = { al: [0, 0], sat: [0, 0], ye: [0, 0] }; kd.olay.forEach(function (e) { if (t - e.t > 300000) return; if (e.tur === 'cekildi') { var q = e.yon ? c5.sat : c5.al; q[0]++; q[1] += e.usd; } else if (e.tur === 'yenildi') c5.ye[e.yon]++; });
-    var w = x2 - x1, y = C.yTop + 8, pa = a / top;
-    g.fillStyle = rgba(cAl, 0.85); g.fillRect(x1, y, w * pa, 3); g.fillStyle = rgba(cSat, 0.85); g.fillRect(x1 + w * pa, y, w * (1 - pa), 3);
-    g.font = '500 9px ' + T.font; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = rgba(cAl, 1); g.fillText('AL %' + Math.round(pa * 100), x1, y + 5);
-    g.textAlign = 'right'; g.fillStyle = rgba(cSat, 1); g.fillText('%' + Math.round((1 - pa) * 100) + ' SAT', x2, y + 5);
-    var cek = c5.al[0] + c5.sat[0];
-    if (cek) { g.textAlign = 'left'; g.fillStyle = T.amber; g.fillText('çekilen 5dk · ' + (c5.al[0] ? 'AL ' + c5.al[0] + ' ' : '') + (c5.sat[0] ? 'SAT ' + c5.sat[0] : ''), x1, y + 17); }
-    kd.ozet = { denge: pa, cekAl: c5.al, cekSat: c5.sat, yenAl: c5.ye[0], yenSat: c5.ye[1] };
   }
   /** balina geçmişi: sembol başına, ekranda görülen balina duvarları (fiyat, yön, ilk, son). Kalibrasyonun ham verisi. Tarayıcıda saklanır. */
   function kdGecmisYukle() {
@@ -221,7 +282,7 @@
   }
   /** yalnız kademe tuvali: son grafik bağlamıyla (C) yeniden çizer. Grafik kayınca ana çizim zaten bunu da çağırır. */
   function kdKatmanCiz() {
-    var C = kd.sonC, I = kd.sonI; if (!C || !I || !kdCtx || gizliMi()) return;
+    var C = kd.sonC, I = kd.sonI; if (!C || !I || !kdCtx || gizliMi() || !aktifMi()) return;
     var g = kdCtx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, kdTuval.width, kdTuval.height); g.setTransform(kd.dpr || 1, 0, 0, kd.dpr || 1, 0, 0);
     var C2 = Object.create(C); C2.g = g;
     katman(g, 'Kademe', function () { gstCiz(C2, I); });

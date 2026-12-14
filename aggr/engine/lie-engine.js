@@ -1,5 +1,5 @@
 /*
- * Followoney aggr motoru (eski adı LIE V4) — sürüm 51 (TradingView düzeni: sol araçlar, sağ simgeler, indikatör sistemi)
+ * Followoney aggr motoru (eski adı LIE V4) — sürüm 52 (TradingView düzeni: sol araçlar, sağ simgeler, indikatör sistemi)
  * aggr.trade şablonunun içinde çalışır (gösterge betiğine onaltılık metin olarak gömülür). Grafik: her borsanın her piyasası.
  *  - KABUK (engine/kabuk.js): üst çubuk (sembol, favori zaman dilimleri, indikatörler), sol çizim araçları, sağ simgeler + açılır panel.
  *  - İNDİKATÖRLER (engine/gosterge.js): grafiğe yapışık hiçbir şey yok; BOS/CHoCH dahil her katman eklenir, ayarlanır, kaldırılır.
@@ -11,10 +11,14 @@
 (function () {
   'use strict';
   var W = typeof window !== 'undefined' ? window : globalThis;
-  var SURUM = 51;
+  var SURUM = 55;
   if (W.LIE && W.LIE.surum === SURUM) return;
   if (W.LIE && typeof W.LIE.durdur === 'function') { try { W.LIE.durdur(); } catch (e) { /* */ } }
   if (W.BIRDEF && typeof W.BIRDEF.durdur === 'function') { try { W.BIRDEF.at = function () { return null; }; W.BIRDEF.durdur(); } catch (e) { /* */ } }
+  // v53: tek etkin motor. Eski sürüm durdurulduktan sonra bekleyen bir istek / ağ yanıtı onu yeniden çizdirirse grafiğe ikinci, dokunulmaz bir
+  // çizim katmanı (hayalet çizimler) bırakıyordu; şimdi her motorun numarası var ve yalnız en son yüklenen çizer, kaydeder, dinler.
+  var MOTOR_NO = W.__lieMotorNo = (W.__lieMotorNo || 0) + 1;
+  function aktifMi() { return W.__lieMotorNo === MOTOR_NO; }
 
   /* =========================== TEMA / YARDIMCI =========================== */
 /*__TEMA__*/
@@ -256,12 +260,12 @@
   }
 
   /* =========================== BİRLEŞİK EMİR DEFTERİ =========================== */
-  function Book() { this.b = new Map(); this.a = new Map(); this.t = 0; this.ok = false; }
-  Book.prototype.clear = function () { this.b.clear(); this.a.clear(); };
+  function Book() { this.b = new Map(); this.a = new Map(); this.t = 0; this.ok = false; this.v = 0; } // v: her değişimde artar (profil önbelleği)
+  Book.prototype.clear = function () { this.b.clear(); this.a.clear(); this.v++; };
   Book.prototype.set = function (side, p, q) {
     var f = this.f || 1, tk = Math.round(+p * f * SEM.tick); if (f !== 1) q = +q / f;
     if (!(tk > 0)) return;
-    var m = side ? this.a : this.b;
+    var m = side ? this.a : this.b; this.v++;
     if (+q > 0) m.set(tk, +q); else m.delete(tk);
   };
   Book.prototype.kapsam = function () {
@@ -275,7 +279,7 @@
     okxD: { ad: 'OKX derin', kisa: 'O', book: new Book(), derin: true, ust: 'okxF' },
     binance: { ad: 'Binance', kisa: 'B', book: new Book(), hizli: true },
     bybit: { ad: 'Bybit', kisa: 'Y', book: new Book(), hizli: true },
-    bitget: { ad: 'Bitget', kisa: 'G', book: new Book() },
+    bitget: { ad: 'Bitget', kisa: 'G', book: new Book(), hizli: true }, // v53: WebSocket 100 ms (veri.js bitgetKitap)
     gate: { ad: 'Gate', kisa: 'T', book: new Book() },
     // DEX (merkeziyetsiz vadeli): Hyperliquid en büyük hacim; ince defter $10, derin defter $100 kovalarla
     hl: { ad: 'Hyperliquid', kisa: 'H', book: new Book(), hizli: true, dex: true },
@@ -311,7 +315,7 @@
   function binanceDepth() {
     var f = feeds.binance, ws;
     var bv = semBorsa('BINANCE_FUTURES', SEM.base.toLowerCase() + 'usdt');
-    try { ws = new WebSocket('wss://fstream.binance.com/public/ws/' + bv.pid.toLowerCase() + '@depth'); } catch (e) { return; }
+    try { ws = new WebSocket('wss://fstream.binance.com/public/ws/' + bv.pid.toLowerCase() + '@depth@100ms'); } catch (e) { return; } // v53: 250 ms → 100 ms (olay ayrıştırmaya katılır)
     sockBasla('bnDepth', ws, binanceDepth);
     var s = { buf: [], synced: false, lastU: null, loading: false, snap: null };
     f.book.clear(); f.book.ok = false;
@@ -339,7 +343,7 @@
         if (prev !== null && s.buf[n].pu !== prev) { s.snap = null; s.buf = []; snap(); return; }
         apply(s.buf[n]); prev = s.buf[n].u;
       }
-      s.lastU = prev; s.synced = true; s.buf = []; s.snap = null; f.book.ok = true; f.book.t = simdi();
+      s.lastU = prev; s.synced = true; s.buf = []; s.snap = null; f.book.ok = true; f.book.t = f.wsT = simdi();
     }
     ws.onmessage = function (ev) {
       if (socks.bnDepth !== ws) return;
@@ -347,8 +351,8 @@
       var e; try { e = JSON.parse(ev.data); } catch (x) { return; }
       if (e.e !== 'depthUpdate') return;
       if (s.synced) {
-        if (e.pu !== s.lastU) { s.synced = false; s.buf = [e]; f.book.ok = false; snap(); return; }
-        apply(e); s.lastU = e.u; f.book.t = simdi(); return;
+        if (e.pu !== s.lastU) { s.synced = false; s.buf = [e]; f.book.ok = false; f.wsT = 0; snap(); return; }
+        apply(e); s.lastU = e.u; f.book.t = f.wsT = simdi(); return;
       }
       s.buf.push(e); if (s.buf.length > 600) s.buf.shift();
       if (s.snap) dene(); else snap();
@@ -374,7 +378,7 @@
       while (pw.length && pw[0][0] < ts - 6000) pw.shift();
       sonFiyat.t = ts; sonFiyat.p = px; mikroFiyat(px);
     }
-    hacimEkle(venue, side, px, usdv, ts); kdIslem(px, usdv, side, ts);
+    hacimEkle(venue, side, px, usdv, ts); kdIslem(px, usdv, side, ts, venue);
     var key = venue + side, k = kume[key];
     if (!k || ts - k.t0 > 120) {
       if (k) kumeKapat(venue, side, k);
@@ -541,7 +545,7 @@
       if (opt.defterHyperliquid === false) return;
       var hlAyr = function (j) { return j && j.levels ? { b: j.levels[0].map(function (x) { return [x.px, x.sz]; }), a: j.levels[1].map(function (x) { return [x.px, x.sz]; }), m: 1 } : null; };
       var hlIstek = function (sig) { return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'l2Book', coin: semAd.hl.pid, nSigFigs: sig }) }; };
-      restPoll('hl', 'https://api.hyperliquid.xyz/info', hlAyr, hlIstek(4));
+      restPoll('hl', 'https://api.hyperliquid.xyz/info', hlAyr, hlIstek(4)); // v53 ölçüm: WS l2Book ya 12 sn'de 1 mesaj (20 kova) ya 0,5 sn'de 5 kova (fast) veriyor; 4 sn'lik REST 20 kova ile daha iyi
       restPoll('hlD', 'https://api.hyperliquid.xyz/info', hlAyr, hlIstek(3));
     };
     var dex2 = function () {
@@ -585,7 +589,8 @@
   }
 
   /** Birleşik profil: {step, base, n, bid[], ask[], mid, kapsam[], canli[]} */
-  function profil(pLo, pHi, step, sadeceHizli, secim) {
+  var profOnb = {}, profOnbN = 0;
+  function profil(pLo, pHi, step, sadeceHizli, secim) { // döner: kova dizileri + en iyi alış (bb) / satış (ba) + borsaların kapsamı
     var n = Math.ceil((pHi - pLo) / step) + 2, base = Math.floor(pLo / step) * step;
     var bid = new Float64Array(n), ask = new Float64Array(n);
     var bidK = new Int8Array(n).fill(-1), askK = new Int8Array(n).fill(-1), bidKm = new Float64Array(n), askKm = new Float64Array(n);
@@ -597,14 +602,23 @@
       if (sadeceHizli && !f.hizli) continue;
       if (!f.derin) canli.push(f.ad);
       // derin defter, aynı borsanın ince defterinin kapsadığı fiyatları çift saymaz
-      var ub = f.derin && feeds[f.ust] ? feeds[f.ust].book : null, okxFk = ub && ub.ok && t - ub.t < 15000 ? ub.kapsam() : null;
-      var satirB = new Float64Array(n), satirA = new Float64Array(n);
+      var ub = f.derin && feeds[f.ust] ? feeds[f.ust].book : null, okxFk = ub && ub.ok && t - ub.t < 15000 ? (ub.kapsamV === ub.v ? ub.kapsamO : (ub.kapsamV = ub.v, ub.kapsamO = ub.kapsam())) : null;
+      // v53 önbellek: defter son çağrıdan beri değişmediyse (REST defterleri 3–15 sn'de bir gelir) aynı kova dizileri yeniden kullanılır;
+      // 5000 kademelik derin defter artık saniyede beş kez baştan taranmıyor.
+      var okey = k + '#' + base + '|' + step + '|' + n, on = profOnb[okey], anah = bk.v + '|' + (okxFk ? okxFk.lo + '|' + okxFk.hi : '');
+      if (on && on.anah === anah) {
+        bF[k] = on.B; aF[k] = on.A;
+        for (var r0 = 0; r0 < n; r0++) { var vb = on.B[r0], va = on.A[r0]; if (vb) { bid[r0] += vb; if (vb > bidKm[r0]) { bidKm[r0] = vb; bidK[r0] = fi; } } if (va) { ask[r0] += va; if (va > askKm[r0]) { askKm[r0] = va; askK[r0] = fi; } } }
+        if (!f.derin) { if (on.bb > bb) bb = on.bb; if (on.ba < ba) ba = on.ba; kapsam.push({ ad: f.kisa, lo: on.lo, hi: on.hi }); } else if (isFinite(on.lo)) kapsam.push({ ad: 'O+', lo: on.lo, hi: on.hi });
+        continue;
+      }
+      var satirB = new Float64Array(n), satirA = new Float64Array(n), bbF = -Infinity, baF = Infinity;
       bF[k] = satirB; aF[k] = satirA;
       var lo = Infinity, hi = -Infinity;
       bk.b.forEach(function (q, tk) {
         var p = tk / SEM.tick;
         if (f.derin && okxFk && p >= okxFk.lo) return;
-        if (!f.derin && p > bb) bb = p;
+        if (!f.derin && p > bbF) bbF = p;
         if (p < lo) lo = p;
         var r = Math.floor((p - base) / step + 1e-7);
         if (r >= 0 && r < n) { bid[r] += p * q; satirB[r] += p * q; }
@@ -612,7 +626,7 @@
       bk.a.forEach(function (q, tk) {
         var p = tk / SEM.tick;
         if (f.derin && okxFk && p <= okxFk.hi) return;
-        if (!f.derin && p < ba) ba = p;
+        if (!f.derin && p < baF) baF = p;
         if (p > hi) hi = p;
         var r = Math.floor((p - base) / step + 1e-7);
         if (r >= 0 && r < n) { ask[r] += p * q; satirA[r] += p * q; }
@@ -621,10 +635,13 @@
         if (satirB[rr] > bidKm[rr]) { bidKm[rr] = satirB[rr]; bidK[rr] = fi; }
         if (satirA[rr] > askKm[rr]) { askKm[rr] = satirA[rr]; askK[rr] = fi; }
       }
+      if (bbF > bb) bb = bbF; if (baF < ba) ba = baF;
+      if (++profOnbN > 400) { profOnb = {}; profOnbN = 0; }
+      profOnb[okey] = { anah: anah, B: satirB, A: satirA, bb: bbF, ba: baF, lo: lo, hi: hi };
       if (!f.derin) kapsam.push({ ad: f.kisa, lo: lo, hi: hi });
       else if (isFinite(lo)) kapsam.push({ ad: 'O+', lo: lo, hi: hi });
     }
-    return { step: step, base: base, n: n, bid: bid, ask: ask, bidK: bidK, askK: askK, mid: (bb + ba) / 2, canli: canli, kapsam: kapsam, bF: bF, aF: aF };
+    return { step: step, base: base, n: n, bid: bid, ask: ask, bidK: bidK, askK: askK, mid: (bb + ba) / 2, bb: bb, ba: ba, canli: canli, kapsam: kapsam, bF: bF, aF: aF };
   }
 
   /* --------- çekilen / eklenen likidite (piyasa yapıcı davranışı vekili) --------- */
@@ -831,7 +848,7 @@
   if ((+ui.tasarim || 0) < 34) { ui.tasarim = 34; ui.palet = 'yumusak'; ui.mum = 'tema'; ui.izgara = false; if (ui.efekt === 'cyber') ui.efekt = 'sade'; } // tasarım dili v34: yumuşak renkler
   if ((+ui.tasarim || 0) < 45) { ui.tasarim = 45; ui.surekli = false; ui.acik = (ui.acik || []).filter(function (k) { return k !== 'defter' && k !== 'dom'; }); ui.acikTam = (ui.acikTam || []).filter(function (k) { return k !== 'defter' && k !== 'dom'; }); if (kay) ui.kdEkle = true; } // kayıtlı ayarı olan kullanıcıya kademe profili bir kez eklenir // v45: çizimden sonra imlece dön (kayıtlı "sürekli" kipi sıfırlanır)
   ['igne', 'oran', 'grup', 'kol', 'borsaKapali', 'grupArac', 'czVars', 'czSablon'].forEach(function (k) { if (!ui[k] || typeof ui[k] !== 'object') ui[k] = {}; });
-  function uiKaydet() { try { W.localStorage.setItem('lie.v11.ui', JSON.stringify(ui)); } catch (e) { /* */ } }
+  function uiKaydet() { if (!aktifMi()) return; try { W.localStorage.setItem('lie.v11.ui', JSON.stringify(ui)); } catch (e) { /* */ } }
 
   var sesCtx = null, sonAlarm = {}, sonSes = 0;
   function sesHazirla() {
@@ -923,9 +940,7 @@
     anlatim.push({ t: t, metin: metin, renk: renk || T.text, onem: onem || 0 });
     if ((onem || 0) >= 0.5 && !/^(kdpin|ekran|dok)/.test(anahtar)) akisEkle({ metin: metin, renk: renk || T.text, tur: /^haber/.test(anahtar) ? 'haber' : 'gosterge', sem: /^haber/.test(anahtar) ? null : SEM.base, onem: onem }); // v51: alttaki kayan yazı
     if (anlatim.length > 40) anlatim.shift();
-    if ((onem || 0) < 1 || !ui.tost) return; // piyasa olayları yalnız Bildirimler listesinde; grafik üstü baloncuk yalnız istenirse (zil menüsü)
-    bildirimKuyruk.push({ metin: metin, renk: renk || T.text, onem: onem || 0, t: t });
-    if (bildirimKuyruk.length > 6) bildirimKuyruk.splice(0, bildirimKuyruk.length - 6);
+    if ((onem || 0) < 1) return; // v52: grafiğin üstüne bildirim düşmez; hepsi alttaki kayan yazıda (ve Bildirimler listesinde). Ses kalır.
     if (ui.alarm && onem >= 2) zilCal(1); else if (ui.alarm && onem >= 1.5) bip(renk);
   }
   var anlatim = [], anlatSon = {};
@@ -1063,6 +1078,7 @@
     return p && p.apis && p.apis[0] ? p : null;
   }
   function baglan() {
+    if (!calisiyor || !aktifMi()) { if (canvas || cizimKatman) kaldirDom(); return false; } // durdurulmuş ya da yerini yeni sürüme bırakmış motor DOM kuramaz
     var c = grafikBul();
     if (!c) return false;
     if (c !== ch || !canvas || !canvas.isConnected) {
@@ -1125,6 +1141,10 @@
 /*__KABUK__*/
 
 /*__CIZIM__*/
+
+/*__CIZIM_AYAR__*/
+
+/*__CIZIM_ARAC__*/
 
 /*__DEFTER__*/
 
@@ -1321,7 +1341,7 @@
   }
   var sonCiz = 0;
   function istek(hemen) {
-    if (cizIstegi || typeof document === 'undefined') return;
+    if (cizIstegi || typeof document === 'undefined' || !calisiyor || !aktifMi()) return;
     cizIstegi = true;
     var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (f) { return setTimeout(f, 16); };
     var bekle = hemen ? 0 : Math.max(0, 250 - (perf() - sonCiz));
@@ -1482,7 +1502,6 @@
     katman(g, 'oynatma', function () { rpCiz(C); });
     katman(g, 'pozisyon', function () { pozCiz(C); });
     katman(g, 'alarmlar', function () { alarmCizEl(C); });
-    katman(g, 'geri sayım', function () { geriSayim(C); });
     // en üstte: paneller, sonra sağ sütun etiketleri, en son fare ipucu
     C.panelIs.concat(C.etiketIs).forEach(function (is) { katman(g, 'panel', is); });
     katman(g, 'kâğıt işlemler', function () { kagitCiz(C); }); // emir / pozisyon hapları en üstte (tıklanır, sürüklenir)
@@ -1490,6 +1509,7 @@
     katman(g, 'ipucu', function () { ipuCiz(C, C.ipu); });
     g.restore();
     katman(g, 'kâğıt eksen', function () { kagitEksen(C); }); // pozisyon / emir fiyat etiketleri eksende
+    katman(g, 'geri sayım', function () { geriSayim(C); }); // v53: eksende, fiyat etiketinin altında (grafik alanı kırpması dışında)
     var yy = yAlt; altBolge = [];
     alt.forEach(function (I, k) {
       var P = { I: I, y0: yy, y1: k === alt.length - 1 ? paneH : Math.round(yy + paneH * (I.pay || 0.19) * olcekle) };
@@ -1507,17 +1527,17 @@
     var a = ts.timeToCoordinate(bars[n - 1 - k].t), b = ts.timeToCoordinate(bars[n - 1].t);
     return a !== null && b !== null && b > a ? (b - a) / k : ayar;
   }
-  /** mumun kapanmasına kalan süre: fiyat çizgisinin sağ ucunda (eksenin DIŞINDA, fiyat yazısını örtmez); fare yakındayken gizlenir */
+  /** mumun kapanmasına kalan süre: fiyat EKSENİNDE, fiyat etiketinin hemen altında (v53: grafikteyken kademe çubuklarının üstüne biniyordu) */
   function geriSayim(C) {
     var b = bars[bars.length - 1]; if (!b || tf < 5) return;
     var kal = Math.round(b.ts + tf - simdi() / 1000); if (kal < 0 || kal > tf) return;
-    var yy = C.y(b.c); if (!sonlu(yy) || yy < 4 || yy > C.yAlt - 4) return;
+    var yy = C.y(b.c); if (!sonlu(yy) || yy < 4 || yy > C.yAlt - 24) return;
+    var ew = C.hostW - C.paneW - 1; if (!(ew > 24)) return;
     var iki = function (n) { return ('0' + n).slice(-2); }, g = C.g;
     var m = kal >= 86400 ? Math.floor(kal / 86400) + 'g ' + iki(Math.floor(kal % 86400 / 3600)) + 's' : kal >= 3600 ? Math.floor(kal / 3600) + ':' + iki(Math.floor(kal % 3600 / 60)) + ':' + iki(kal % 60) : iki(Math.floor(kal / 60)) + ':' + iki(kal % 60);
-    if (fareP && Math.abs(fareP.y - yy) < 26 && fareP.x > C.paneW - 130) return;
-    var y0 = yy + 9; C.yerler.push(y0); g.font = '600 10px ' + T.mono; var w = g.measureText(m).width;
-    kutu(g, C.paneW - w - 12, y0 - 7, w + 8, 14, 3); g.fillStyle = zem(0.75); g.fill();
-    g.fillStyle = kal <= 10 ? T.amber : T.ikincil; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(m, C.paneW - 8, y0 + 0.5);
+    var y0 = Math.round(yy) + 10; C.yerler.push(y0 + 7);
+    g.fillStyle = zem(0.92); g.fillRect(C.paneW + 1, y0, ew, 14);
+    g.font = '600 10px ' + T.mono; g.fillStyle = kal <= 10 ? T.amber : T.ikincil; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(m, C.paneW + 6, y0 + 7.5);
   }
   /** fare çizgisi: ince ama belirgin; tema değişince yeniden uygulanır */
   var imlecAn = '', imlecCh = null;
@@ -1938,7 +1958,7 @@
       return 1;
     },
     trend: function (t) { var v = yapi.trendAt.get(t); return v !== undefined ? v : yapi.trend; },
-    durdur: durdur, tap: function (tr) { return tapIsle(tr); }, kayan: function (o) { if (o) akisEkle(o); return { bekleyen: akis.kuyruk.length, aktif: akis.aktif ? akis.aktif.o.metin : null, gecmis: akis.gecmis.length }; }, kdc: { KdZ: KdZ, oran: kdOran, atr: kdAtr, temas: kdTemas, profil: kdHacimProfili, izle: kdIzle, varlik: kdVarlik, guc: kdGuc, medyan: kdMedyan }, akis: { AkTop: AkTop, AkUstel: AkUstel, AkOrt: AkOrt, AkPencere: AkPencere, AkAyak: AkAyak, AkKademe: AkKademe, emilim: akEmilim, yuzdelik: akYuzdelik }, kademe: function () { return { adim: kd.adim, taban: kd.taban, m: kd.m, kademe: kd.iz.k.size, kaynak: kd.kaynak || 0, hazir: kd.hazir, bolge: kd.bolge, sec: kd.sec, kart: !!kd.kart, pin: kdPinler().slice() }; }, kademeTikla: function (x, y) { var r = kdTikla({ x: x, y: y }); istek(true); return r; }, akisIsciKaynak: function () { return ekIsciKaynak(); }, perf: function () { var o = {}; Object.keys(katSure).forEach(function (k) { o[k] = { ort: +katSure[k].o.toFixed(2), en: +katSure[k].en.toFixed(2), n: katSure[k].n }; }); return o; }, kurulum: { hesap: function (c) { return pozHesapla(c); }, durum: function (c, B) { return pozDurum(c, B); }, tp: function (c) { return pozTpler(c); } }, ekranlar: function () { return (ui.ekranlar || []).map(function (e) { return e.ad; }); }, ekranKaydet: function (ad) { ekranKaydet(ad); }, ekranYukle: function (ad) { ekranYukle(ad); },
+    durdur: durdur, tap: function (tr) { return tapIsle(tr); }, kayan: function (o) { if (o) akisEkle(o); return { bekleyen: akis.kuyruk.length, aktif: akis.aktif ? akis.aktif.o.metin : null, gecmis: akis.gecmis.length }; }, kdc: { KdZ: KdZ, oran: kdOran, atr: kdAtr, temas: kdTemas, profil: kdHacimProfili, izle: kdIzle, varlik: kdVarlik, guc: kdGuc, medyan: kdMedyan, ayir: kdAyir, ofi: kdOfi, ofiEtki: kdOfiEtki, denge: kdDenge, agirlikliOrta: kdAgirlikliOrta, aktor: kdAktor, KdNicelik: KdNicelik, KdRegresyon: KdRegresyon, uzakSinif: kdUzakSinif, tepe: kdTepe, logBoy: kdLogBoy, guven: kdGuven, delta: kdDelta }, akis: { AkTop: AkTop, AkUstel: AkUstel, AkOrt: AkOrt, AkPencere: AkPencere, AkAyak: AkAyak, AkKademe: AkKademe, emilim: akEmilim, yuzdelik: akYuzdelik }, kademe: function () { return { adim: kd.adim, taban: kd.taban, m: kd.m, kademe: kd.iz.k.size, kaynak: kd.kaynak || 0, hazir: kd.hazir, bolge: kd.bolge, sec: kd.sec, kart: !!kd.kart, pin: kdPinler().slice(), mikro: kd.mikro, medB: kd.medB, cek60: (function () { var c = 0, e = 0, y = 0, n = 0; kd.iz.k.forEach(function (x) { c += x.cek60 || 0; e += x.em60 || 0; y += x.yen60 || 0; if (x.sok) n++; }); return { cek: c, em: e, yen: y, sok: n }; })() }; }, kademeTikla: function (x, y) { var r = kdTikla({ x: x, y: y }); istek(true); return r; }, akisIsciKaynak: function () { return ekIsciKaynak(); }, perf: function () { var o = {}; Object.keys(katSure).forEach(function (k) { o[k] = { ort: +katSure[k].o.toFixed(2), en: +katSure[k].en.toFixed(2), n: katSure[k].n }; }); return o; }, kurulum: { hesap: function (c) { return pozHesapla(c); }, durum: function (c, B) { return pozDurum(c, B); }, tp: function (c) { return pozTpler(c); } }, ekranlar: function () { return (ui.ekranlar || []).map(function (e) { return e.ad; }); }, ekranKaydet: function (ad) { ekranKaydet(ad); }, ekranYukle: function (ad) { ekranYukle(ad); },
     depo: { al: function (pz, sn, a, b, o) { return mdAl(pz, sn, a, b, o); }, ozet: mdOzet, onYukle: mdOnYukle, sifirla: function () { md.bel.clear(); md.ucus = {}; md.onGor = {}; for (var k in md.say) md.say[k] = 0; }, kapsam: function (pz, sn) { var E = md.bel.get(pz + '|' + sn), o = []; if (E) Array.from(E.blok.values()).sort(function (a, b) { return a.no - b.no; }).forEach(function (B) { B.kap.forEach(function (k) { mdAralikEkle(o, k[0], k[1]); }); }); return o; }, tamamla: function (r, j, pz, sn, a, b) { return gecmisTamamla(r, j, pz, sn, a, b); }, rpGecmis: function (pz, sn, a, b) { return rpGecmis(pz, sn, a, b); } },
     borsa: { oku: pazarOku, kaynak: mumKaynagi, mumlar: mumlar, kuyruk: mumKuyruk, hepsi: function (b) { return tumPazarlar(b); }, urunler: function (l) { if (l) { urunler = l; urunIndeks = {}; l.forEach(function (o) { (urunIndeks[o.base] || (urunIndeks[o.base] = [])).push(o); }); } return urunler; }, canli: function () { return tapT; }, say: function () { return tapSay; }, liste: function () { return tumListe; } },
     uyan: uyan,
@@ -1954,7 +1974,7 @@
     json: { uygula: function (m) { return jeUygula(m); }, dene: function (m) { var d = jeDene(m); return { hata: d.hata || null, ozet: d.ozet || '' }; }, liste: function (s) { return jgListe(s); }, copeAt: function (k) { kutSil(k); }, geriGetir: function (k) { kutGeri(k); }, kaydet: function (k) { return jgKaydet(k); }, ac: function (id, m) { jeAc(id, m); }, kapat: jeKapat, sil: function (id) { jeSil(id); }, kutuphane: function () { return { uufuk: UUFUK_KUT.length, seckin: SECKIN_KUT.length }; } }, dogrulama: function () { return dogrulamaOzet(); }, dogrulamaHtml: function () { return dogrulamaHtml(); },
     semDegistir: function (b) { semDegistir(b, typeof document !== 'undefined' && !!document.querySelector && !!document.querySelector('#app')); },
     haberler: function () { return haberler.slice(); },
-    cizimler: function () { return cizimler.slice(); },
+    cizimler: function () { return cizimler.slice(); }, cizimEkle: function (c) { c.id = c.id || 'c' + simdi(); cizimEkle(czVarsayilan(c)); return c.id; }, cizimAyar: function (id, sekme) { czAyarAc(cizimBul(id), sekme); }, cizimSec: function (id, mod) { cizimSec(id, mod); },
     durum: function () {
       var d = {};
       for (var k in feeds) d[k] = { ok: feeds[k].book.ok, yas: feeds[k].book.t ? simdi() - feeds[k].book.t : null, bid: feeds[k].book.b.size, ask: feeds[k].book.a.size, hata: feeds[k].err || '' };

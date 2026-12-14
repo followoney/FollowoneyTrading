@@ -67,3 +67,72 @@ test('güç: büyüklük, kalıcılık ve geçmiş arttıkça artar; biri sıfı
 test('ATR: sabit 2 birimlik mumlarda 2', () => {
   const B = Array.from({ length: 40 }, (_, i) => mum(i, 100, 101, 99, 100)); assert.ok(Math.abs(K.atr(B) - 2) < 1e-9);
 });
+
+test('olay ayrıştırma (muhasebe özdeşliği): son = önceki − emilen + eklenen − çekilen', () => {
+  for (let i = 0; i < 500; i++) {
+    const once = r() * 1e6, isl = r() < 0.5 ? 0 : r() * 5e5, son = Math.max(0, once - isl + (r() - 0.5) * 8e5), A = K.ayir(once, son, isl);
+    assert.ok(Math.abs(once - A.em + A.ekl + A.yen - A.cek - son) < 1e-6, 'özdeşlik');
+    assert.ok(A.cek >= 0 && A.ekl >= 0 && A.yen >= 0 && A.em >= 0);
+    assert.ok(A.cek === 0 || A.ekl + A.yen === 0, 'aynı aralıkta hem net çekilme hem net ekleme yok');
+  }
+  assert.deepEqual(K.ayir(100, 40, 0), { em: 0, cek: 60, yen: 0, ekl: 0 }, 'işlemsiz düşüş = çekilme');
+  assert.deepEqual(K.ayir(100, 40, 60), { em: 60, cek: 0, yen: 0, ekl: 0 }, 'işlemle açıklanan düşüş = emilen');
+  assert.deepEqual(K.ayir(100, 100, 50), { em: 50, cek: 0, yen: 50, ekl: 0 }, 'vurulup geri dolan = yenilenen');
+});
+
+test('OFI (Cont–Kukanov–Stoikov): alış kuyruğu büyürse +, satış kuyruğu büyürse −; fiyat adımları doğru işaretli', () => {
+  const o = { pb: 100, qb: 10, pa: 101, qa: 10 };
+  assert.equal(K.ofi(o, { pb: 100, qb: 15, pa: 101, qa: 10 }), 5);
+  assert.equal(K.ofi(o, { pb: 100, qb: 10, pa: 101, qa: 14 }), -4);
+  assert.equal(K.ofi(o, { pb: 100.5, qb: 3, pa: 101, qa: 10 }), 3, 'alış fiyatı yükseldi: yeni kuyruk tamamen eklenmiş sayılır');
+  assert.equal(K.ofi(o, { pb: 99.5, qb: 7, pa: 101, qa: 10 }), -10, 'alış fiyatı düştü: eski kuyruk tamamen gitti');
+  assert.equal(K.ofi(o, { pb: 100, qb: 10, pa: 100.5, qa: 2 }), -2);
+});
+
+test('çok kademeli dengesizlik: yakın kademeler uzaklardan ağır basar; simetrik defter 0', () => {
+  const s = [[0, 10], [1, 10], [2, 10]];
+  assert.equal(K.denge(s, s, 1), 0);
+  assert.ok(K.denge([[0, 20], [5, 0]], [[0, 0], [5, 20]], 1) > 0.9, 'aynı miktar: yakındaki kazanır');
+  assert.ok(Math.abs(K.agirlikliOrta(100, 30, 101, 10) - 100.75) < 1e-12, 'kalın alış kuyruğu fiyatı satışa yaklaştırır');
+});
+
+test('kalibrasyon primitifleri: halka nicelik ağır kuyrukta doğru; unutmalı EKK bilinen β\'yı bulur, gürültüyle R² düşer', () => {
+  const N = new K.KdNicelik(1024); for (let i = 0; i < 5000; i++) N.ekle(Math.exp(3 * (r() + r() + r() - 1.5)));
+  const q99 = N.q(0.99, 0); let ust = 0; for (let i = 0; i < 20000; i++) if (Math.exp(3 * (r() + r() + r() - 1.5)) >= q99) ust++;
+  assert.ok(ust / 20000 > 0.004 && ust / 20000 < 0.025, 'yeni örneklerin ~%1\'i eşiği aşar: ' + ust / 20000);
+  assert.equal(new K.KdNicelik(100).q(0.99, 0), Infinity, 'az örnekte olay üretilmez');
+  const G = new K.KdRegresyon(600), H = new K.KdRegresyon(600);
+  for (let i = 0; i < 3000; i++) { const x = (r() - 0.5) * 4; G.ekle(x, 4.4 * x + (r() - 0.5) * 1); H.ekle(x, 4.4 * x + (r() - 0.5) * 40); }
+  assert.ok(Math.abs(G.beta() - 4.4) < 0.15 && G.r2() > 0.95, 'β ' + G.beta() + ' R² ' + G.r2());
+  assert.ok(H.r2() < 0.3, 'gürültülü ilişkide R² düşük');
+});
+
+test('tek kaynaklı tepe: en iyi fiyatlar, USD boyut ve 10 kademe uzaklığı; çapraz defter reddedilir', () => {
+  const B = { b: new Map(), a: new Map() }, tick = 10;
+  for (let i = 0; i < 20; i++) { B.b.set(1000 - i, 2); B.a.set(1001 + i, 1); }
+  const P = K.tepe(B, tick); assert.equal(P.pb, 100); assert.equal(P.pa, 100.1); assert.equal(P.qb, 200); assert.ok(Math.abs(P.qa - 100.1) < 1e-9);
+  assert.equal(P.al.length, 10); assert.ok(Math.abs(P.al[9][0] - 0.9) < 1e-9);
+  B.b.set(1005, 1); assert.equal(K.tepe(B, tick), null, 'alış ≥ satış: çapraz');
+  assert.deepEqual([0.5, 2, 7, 25, 90].map(K.uzakSinif), [0, 1, 2, 3, 4]);
+});
+
+test('v53 log boy: medyan ~¼, büyük duvar tam boya yakın, farklar açılır, sınırlar', () => {
+  const med = 5e4, q99 = 1e6;
+  const m = K.logBoy(med, med, q99), d = K.logBoy(q99, med, q99), b = K.logBoy(2e5, med, q99);
+  assert.ok(m > 0.15 && m < 0.35, 'medyan ~¼: ' + m);
+  assert.ok(Math.abs(d - 0.85) < 1e-9, '%99 = 0,85');
+  assert.ok(b > m + 0.15 && b < d, '4× medyan belirgin uzun');
+  assert.equal(K.logBoy(1e9, med, q99), 1); assert.equal(K.logBoy(0, med, q99), 0); assert.equal(K.logBoy(1, 0, 1), 0);
+});
+
+test('v53 kalıcılık güveni: titreşim 0, zamanla artar, 1\'i aşmaz', () => {
+  assert.equal(K.guven(300), 0); assert.equal(K.guven(499), 0);
+  assert.ok(K.guven(5000) < K.guven(20000) && K.guven(20000) < K.guven(60000));
+  assert.ok(K.guven(60000) > 0.9 && K.guven(1e9) <= 1);
+});
+
+test('v53 işlem deltası: işaret, oran, boş durum', () => {
+  assert.deepEqual(K.delta(0, 0), { d: 0, top: 0, net: 0 });
+  const a = K.delta(300, 100); assert.equal(a.net, 200); assert.ok(Math.abs(a.d - 0.5) < 1e-12);
+  assert.equal(K.delta(0, 50).d, -1); assert.equal(K.delta(-5, 10).d, -1);
+});

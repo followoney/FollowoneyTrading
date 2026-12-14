@@ -43,3 +43,12 @@ test('short aynı kurallarla, ters yönde', () => {
   const B = [mum(100, 100, 101, 99, 100), mum(160, 100, 100, 89, 90)];
   assert.deepEqual(K.durum(c, B).cikis, { t: 160, p: 90, tur: 'hedef' });
 });
+
+test('v53: risk % ücret dahil en fazla kayıp — stop daralınca stoptaki kayıp büyümez', () => {
+  const H1 = K.hesap(uzun({ st: 95 })), H2 = K.hesap(uzun({ st: 99.9 }));
+  assert.ok(H1.usd && H2.usd, 'bakiye var');
+  assert.ok(Math.abs(H1.zarar - H1.riskUsd) < 1e-9 && Math.abs(H2.zarar - H2.riskUsd) < 1e-9, 'stopta kayıp = bakiye × risk %');
+  assert.ok(H2.adet > H1.adet, 'dar stop → daha büyük boyut');
+  assert.ok(H2.netRR < H2.rr && H1.netRR < H1.rr, 'net R:R ücret kadar düşük');
+  assert.ok(H2.rr > H1.rr, 'fiyat R:R dar stopla artar');
+});

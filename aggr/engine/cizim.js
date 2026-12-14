@@ -11,12 +11,12 @@
   var RENKLER = ['#3B65B5', '#5DA9E9', '#2E8C72', '#58B79C', '#C8566B', '#DE7A87', '#E2B36A', '#B5621E', '#6B58C2', '#A89BEF', '#8A857A', '#2D323B'];
   var cizimler = [], cizimGecmis = [], cizimIleri = [], seciliCizim = null, taslak = null, surukle = null, silOnay = 0, sonC = null, olcum = null;
   try { cizimler = JSON.parse(W.localStorage.getItem('lie.cizimler.v1') || '[]') || []; } catch (e) { cizimler = []; }
-  function cizimKaydet() { try { W.localStorage.setItem('lie.cizimler.v1', JSON.stringify(cizimler)); } catch (e) { /* */ } }
+  function cizimKaydet() { if (!aktifMi()) return; try { W.localStorage.setItem('lie.cizimler.v1', JSON.stringify(cizimler)); } catch (e) { /* */ } }
   function cizimYedek() { cizimGecmis.push(JSON.stringify(cizimler)); cizimIleri = []; if (cizimGecmis.length > 40) cizimGecmis.shift(); }
   function cizimGeriAl() { if (!cizimGecmis.length) return; cizimIleri.push(JSON.stringify(cizimler)); cizimler = JSON.parse(cizimGecmis.pop()); cizimSec(null); cizimKaydet(); kabukYenile(); istek(true); }
   function cizimIleriAl() { if (!cizimIleri.length) return; cizimGecmis.push(JSON.stringify(cizimler)); cizimler = JSON.parse(cizimIleri.pop()); cizimSec(null); cizimKaydet(); kabukYenile(); istek(true); }
   function bizimCizim(c) { return (c.s || 'BTC') === SEM.base; }
-  function cizimListe() { return cizimler.filter(bizimCizim); }
+  function cizimListe() { return cizimler.filter(function (c) { return bizimCizim(c) && czGorunur(c); }); } // v53: görünürlük (zaman dilimi aralığı) dışındakiler çizilmez, seçilmez
   function cizimBul(id) { return cizimler.find(function (c) { return c.id === id; }) || null; }
   // v47 seçim kipi: tek tık = çizimin sağ üstünde küçük hap (ayarlar · sil); çift tık = ayarlar (long/short'ta bilgi kartı)
   var czMod = 'hap';
@@ -103,6 +103,7 @@
       else if (c.tip === 'kutu') { var kxx = kutuX(c, n, C), x1 = kxx[0], x2 = kxx[1], y1 = Math.min(n.ya, n.yb), y2 = Math.max(n.ya, n.yb); d = x >= x1 - 4 && x <= x2 + 4 && y >= y1 - 4 && y <= y2 + 4 ? Math.min(Math.abs(x - x1), Math.abs(x - x2), Math.abs(y - y1), Math.abs(y - y2), 4) : 99; }
       else if (c.tip === 'uzun' || c.tip === 'kisa') { var u1 = Math.min(n.yb, n.ys), u2 = Math.max(n.yb, n.ys); d = x >= Math.min(n.xa, n.xb) && x <= Math.max(n.xa, n.xb) && y >= u1 && y <= u2 ? 4 : 99; }
       else if (c.tip === 'fib') { var lo2 = Math.min(n.ya, n.yb), hi2 = Math.max(n.ya, n.yb); d = x >= Math.min(n.xa, n.xb) - 4 && y >= lo2 - 4 && y <= hi2 + 4 ? 4 : 99; }
+      else if (CZ_EK[c.tip]) d = CZ_EK[c.tip].vur(x, y, n, c, C);
       else if (c.tip === 'kanal' && c.c) d = Math.min(dogruUzaklik(x, y, n.xa, n.ya, n.xb, n.yb, 0, 1), dogruUzaklik(x, y, n.xc, n.yc, n.xc + n.xb - n.xa, n.yc + n.yb - n.ya, 0, 1));
       else d = dogruUzaklik(x, y, n.xa, n.ya, n.xb, n.yb, c.tip === 'uzat' ? -1e4 : 0, c.tip === 'uzat' || c.tip === 'isinC' ? 1e4 : 1);
       if (d < 6 && (!en || d < en.d)) en = { c: c, d: d, tut: tut };
@@ -197,7 +198,7 @@
       var fid = v ? v.c.id : null; if (fid !== czFare) { czFare = fid; istek(true); }
       host.style.cursor = v || (k.x <= sonC.paneW && tcVurus(k.x, k.y)) ? 'pointer' : k.x <= sonC.paneW && kagitUstunde(k) ? (kagitUstunde(k) === 'kapat' ? 'pointer' : 'ns-resize') : '';
     };
-    var cift = function (e) { var k = konum(e), v = vurus(k.x, k.y); if (!v) return; e.stopPropagation(); if (v.c.tip === 'metin') { metinSor(host, k, null, v.c); return; } seciliCizim = null; cizimSec(v.c.id, v.c.tip === 'uzun' || v.c.tip === 'kisa' ? 'kart' : 'ayar'); };
+    var cift = function (e) { var k = konum(e), v = vurus(k.x, k.y); if (!v) return; e.stopPropagation(); if (v.c.tip === 'metin') { metinSor(host, k, null, v.c); return; } seciliCizim = null; if (v.c.tip === 'uzun' || v.c.tip === 'kisa') cizimSec(v.c.id, 'kart'); else { cizimSec(v.c.id, 'hap'); czAyarAc(v.c); } }; // v53: çift tık TradingView'deki gibi ayar penceresini açar
     // kademe profili: fare kademe sütunundayken ışın çizilir; çıkınca kaybolur (engine/kademe.js)
     var kdHareket = function (e) { var k = konum(e), B = kd.bolge, ic = !!(B && ui.arac === 'imlec' && k.x >= B.x1 - 4 && k.x <= B.x2 + 2 && k.y >= B.yTop && k.y <= B.yAlt), pn = ui.arac === 'imlec' && !surukle ? kdPinYakin(k) : null; if (pn !== kd.fareP) { kd.fareP = pn; kdYenile(); } if (ic || pn) host.style.cursor = 'pointer'; if (ic || kd.fare) { kd.fare = ic ? k : null; kdYenile(); } };
     var kdCik = function () { if (kd.fare) { kd.fare = null; kdYenile(); } };
@@ -258,9 +259,10 @@
     czEl = el('div', 'lie-cz-kart lie-cam');
     var sat = function (a, b, renk) { return '<div class="kv"><span>' + a + '</span><b' + (renk ? ' style="color:' + renk + '"' : '') + '>' + b + '</b></div>'; };
     czEl.innerHTML = '<div class="kb"><i style="background:' + (yon > 0 ? 'var(--l-m)' : 'var(--l-r)') + '"></i><b>' + (yon > 0 ? 'Long' : 'Short') + ' ' + kac(SEM.base) + '</b><em>' + fmtPx(c.a.p) + '</em></div>' +
-      '<div class="rr"><span>R:R</span><b>' + rrYazi(H.rr) + '</b></div>' +
+      '<div class="rr"><span>R:R</span><b>' + rrYazi(H.rr) + '</b>' + (H.usd && isFinite(H.netRR) ? '<em title="Gidiş-dönüş ücreti (' + MALIYET_BP + ' bp) düşüldükten sonra">net ' + rrYazi(H.netRR) + '</em>' : '') + '</div>' +
       H.tps.map(function (t, j) { return sat('TP' + (j + 1) + ' ' + fmtPx(t.p) + ' · %' + Math.round(t.yz), '+' + (Math.abs(t.p - c.a.p) / c.a.p * 100).toFixed(2) + '%', 'var(--l-m)'); }).join('') + sat('Hedef ' + fmtPx(c.b.p), '+' + H.hY.toFixed(2) + '%' + (H.usd ? ' · +$' + usdTam(H.tps.length ? H.kar : H.tamKar) : ''), 'var(--l-m)') + (H.karaStop ? sat('Kâra stop ' + fmtPx(c.st), '+' + (-H.sY).toFixed(2) + '%' + (H.usd ? ' · +$' + usdTam(-H.zarar) : ''), 'var(--l-a)') : sat('Stop ' + fmtPx(c.st), '−' + H.sY.toFixed(2) + '%' + (H.usd ? ' · −$' + usdTam(H.zarar) : ''), 'var(--l-r)')) +
-      (H.usd ? sat('Boyut', (H.adet >= 1 ? H.adet.toFixed(3) : H.adet.toPrecision(3)) + ' ' + kac(SEM.base) + ' · ' + H.kaldirac.toFixed(1) + '×') + sat('Bakiye · risk', '$' + usdTam(pozBakiye()) + ' · %' + (+ui.riskYuzde || 1)) : '') +
+      (H.usd && !H.karaStop ? sat('Stopta kayıp (ücret dahil)', '−$' + usdTam(H.zarar), 'var(--l-r)') : '') +
+      (H.usd ? sat('Boyut', (H.adet >= 1 ? H.adet.toFixed(3) : H.adet.toPrecision(3)) + ' ' + kac(SEM.base) + ' · ' + H.kaldirac.toFixed(1) + '×', H.kaldirac > 20 ? T.amber : null) + sat('Bakiye · risk', '$' + usdTam(pozBakiye()) + ' · %' + (+ui.riskYuzde || 1)) : '') +
       '<div class="mn"></div>';
     var mn = czEl.querySelector('.mn'), sira = function (ik, ad, fn, ok, sinif) { var b = el('button', sinif || '', '<span class="ik">' + svg(ik) + '</span><span>' + ad + '</span>' + (ok ? '<u>›</u>' : '')); b.onclick = function (ev) { ev.stopPropagation(); fn(b); }; mn.appendChild(b); };
     sira(IK.ayar, 'Ayarlar', function () { czMod = 'ayar'; cizimCubuk(); }, true);
@@ -387,6 +389,7 @@
       }
     }
     ayr();
+    dug(svg(IK.ayar) + '<span class="st">Tümü</span>', 'Bütün ayarlar: Stil · Koordinatlar · Görünürlük (çift tık)', function () { czAyarAc(c); });
     dug('<span class="st">Şablon</span>' + svg(IKON.asagi), 'Bu görünümü adıyla kaydet, kayıtlı şablona geç, yeni çizimlerin varsayılanı yap', function (b) { popAc(b, function (e, yenile) { czSablonMenu(e, yenile, c, degis); }); }, false, 'gen');
     ayr();
     dug(svg('<rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M3 10.5V3.8A1.3 1.3 0 0 1 4.3 2.5H10.5"/>'), 'Kopyala (biraz sağa)', function () {
@@ -446,7 +449,7 @@
   // Fibonacci: [seviye, açık mı]. Kullanıcı seviyeleri açar / kapatır / değiştirir / ekler; çizimde c.sev olarak saklanır.
   var FIB_VARS = [[0, 1], [0.236, 1], [0.382, 1], [0.5, 1], [0.618, 1], [0.705, 1], [0.786, 1], [1, 1], [1.272, 0], [1.618, 0], [2.618, 0], [-0.272, 0], [-0.618, 0]];
   // şablona giren görünüm alanları (noktalar ve metin hariç)
-  var CZ_ALAN = ['renk', 'saydam', 'kal', 'stil', 'dolgu', 'sev', 'sol', 'sag', 'orta', 'yazi', 'etiket', 'fiyat', 'tp', 'alarm'];
+  var CZ_ALAN = ['renk', 'saydam', 'kal', 'stil', 'dolgu', 'sev', 'sol', 'sag', 'orta', 'yazi', 'etiket', 'fiyat', 'tp', 'alarm', 'trendCiz', 'trendRenk', 'trendStil', 'tekRenk', 'arka', 'arkaS', 'karsit', 'kademeYaz', 'etkX', 'etkY', 'fyazi', 'log', 'gor'];
   /** kullanıcının son ayarı o aracın varsayılanı olur: bir dahaki çizim aynı görünümle doğar (Şablon › 'Değişiklikleri hatırla' ile kapatılır) */
   function czHatirla(c) { if (ui.czHatirla === false || !c || !c.tip) return; ui.czVars = ui.czVars || {}; ui.czVars[c.tip] = czStilAl(c); uiKaydet(); }
   function czKopya(x) { return JSON.parse(JSON.stringify(x)); }
@@ -462,6 +465,35 @@
     if (!c.m || c.tip === 'metin') return;
     g.save(); g.setLineDash([]); g.globalAlpha = 1; g.font = '500 ' + (c.yazi || 11) + 'px ' + T.font; g.textBaseline = 'bottom'; g.textAlign = hiza || 'center'; g.fillStyle = renk; g.globalAlpha = 0.9;
     g.fillText(c.m, x, y - 4); g.restore();
+  }
+  /** v53 Fibonacci (TradingView düzeni): seviye renkleri, arkaplan, karşıt yön, log ölçek, uzatma, etiket konumu, değer / yüzde, trend çizgisi */
+  function fibCiz(C, g, c, n, sec, renk, cz) {
+    var x1 = c.sol ? 0 : Math.min(n.xa, n.xb), x2 = c.sag === false ? Math.max(n.xa, n.xb) : C.xr, seviye = fibSeviye(c), al = c.saydam > 0 ? c.saydam : 1;
+    var p0 = c.karsit ? c.a.p : c.b.p, p1 = c.karsit ? c.b.p : c.a.p, lg = c.log && p0 > 0 && p1 > 0;
+    var fy = function (Lv) { return lg ? Math.exp(Math.log(p0) - Lv * (Math.log(p0) - Math.log(p1))) : p0 - Lv * (p0 - p1); };
+    var lrenk = function (Lv) { if (c.tekRenk) return c.tekRenk; var lr = fibRenk(c, Lv); return lr || (Lv === 0.618 || Lv === 0.705 ? T.violet : renk); };
+    if (!seviye.length) return;
+    // arkaplan: ardışık iki seviye arası, üstteki seviyenin renginde (TradingView); kapalıysa eski hafif OTE bandı
+    if (c.arka) {
+      for (var i = 0; i + 1 < seviye.length; i++) { var ya = C.y(fy(seviye[i])), yb = C.y(fy(seviye[i + 1])); if (!sonlu(ya, yb)) continue; g.fillStyle = rgba(lrenk(seviye[i + 1]), (c.arkaS > 0 ? c.arkaS : 0.08) * al); g.fillRect(x1, Math.min(ya, yb), x2 - x1, Math.abs(yb - ya)); }
+    } else if (seviye.indexOf(0.618) >= 0 && seviye.indexOf(0.786) >= 0 && (c.dolgu === undefined || c.dolgu > 0)) { var y618 = C.y(fy(0.618)), y786 = C.y(fy(0.786)); g.fillStyle = rgba(c.tekRenk || T.violet, (c.dolgu > 0 ? c.dolgu : 0.045) * al); g.fillRect(x1, Math.min(y618, y786), x2 - x1, Math.abs(y786 - y618)); }
+    if (c.trendCiz || sec) { g.save(); g.strokeStyle = c.trendRenk || renk; g.globalAlpha = (c.trendCiz ? 0.7 : 0.3) * al; g.lineWidth = 1; g.setLineDash(CZ_STIL[c.trendStil === undefined ? 1 : c.trendStil] || [2, 3]); cz(n.xa, n.ya, n.xb, n.yb); g.restore(); }
+    var boy = c.fyazi || 9, ex = c.etkX === 'sag' ? 'sag' : 'sol', ey = c.etkY || 'ust';
+    seviye.forEach(function (Lv) {
+      var pr = fy(Lv), yy = C.y(pr); if (!sonlu(yy)) return;
+      var lc = lrenk(Lv), uc = Lv === 0 || Lv === 1, vurgu = uc || Lv === 0.618 || Lv === 0.705;
+      g.strokeStyle = lc; g.globalAlpha = (c.tekRenk || fibRenk(c, Lv) ? 0.8 : vurgu ? 0.6 : 0.32) * al; g.lineWidth = c.kal || 1;
+      g.setLineDash(c.stil !== undefined ? CZ_STIL[c.stil] : uc ? [] : [2, 3]); cz(x1, yy, x2, yy); g.setLineDash([]);
+      var ks = c.kademeYaz === false ? '' : c.kademeYaz === 'yuzde' ? (+(Lv * 100).toFixed(1)) + '%' : Lv.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+      var fs = c.fiyat === false ? '' : fmtPx(pr), metin = ks && fs ? ks + ' (' + fs + ')' : ks || fs; if (!metin) return;
+      g.globalAlpha = 0.9 * al; g.font = '500 ' + boy + 'px ' + T.font; g.fillStyle = lc;
+      var tx = ex === 'sol' ? x1 + 4 : (c.sag === false ? x2 + 6 : x2 - 4), hz = ex === 'sol' ? 'left' : (c.sag === false ? 'left' : 'right');
+      g.textAlign = hz; g.textBaseline = ey === 'ust' ? 'bottom' : ey === 'alt' ? 'top' : 'middle';
+      var ty = ey === 'ust' ? yy - 2 : ey === 'alt' ? yy + 2 : yy;
+      if (ey === 'orta') { g.save(); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = rgba(T.zemin, 0.92); g.strokeText(metin, tx, ty); g.restore(); }
+      g.fillText(metin, tx, ty); g.globalAlpha = 1;
+    });
+    czAd(g, c, x1 + 4, Math.min(C.y(fy(seviye[0])), C.y(fy(seviye[seviye.length - 1]))) - 8, renk, 'left');
   }
   function cizimCiz(C) {
     if (olcum) olcumCiz(C);
@@ -504,22 +536,8 @@
         czAd(g, c, bx1 + 6, by1, renk, 'left');
       } else if (c.tip === 'uzun' || c.tip === 'kisa') pozKutuCiz(C, c, n, sec);
       else if (c.tip === 'metin') { g.font = '600 ' + (c.yazi || 13) + 'px ' + T.font; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = renk; g.fillText(c.m || '', n.xa + 4, n.ya); }
-      else if (c.tip === 'fib' && sonlu(n.xb, n.yb)) {
-        var x1 = c.sol ? 0 : Math.min(n.xa, n.xb), fx2 = c.sag === false ? Math.max(n.xa, n.xb) : C.xr, seviye = fibSeviye(c);
-        var fy = function (Lv) { return c.b.p - Lv * (c.b.p - c.a.p); };
-        var y618 = C.y(fy(0.618)), y786 = C.y(fy(0.786));
-        if (seviye.indexOf(0.618) >= 0 && seviye.indexOf(0.786) >= 0 && (c.dolgu === undefined || c.dolgu > 0)) { g.fillStyle = rgba(T.violet, c.dolgu > 0 ? c.dolgu : 0.045); g.fillRect(x1, Math.min(y618, y786), fx2 - x1, Math.abs(y786 - y618)); }
-        seviye.forEach(function (Lv) {
-          var yy = C.y(fy(Lv)), ote = Lv === 0.618 || Lv === 0.705, lr = fibRenk(c, Lv);
-          if (lr) ote = false;
-          g.strokeStyle = lr || (ote ? T.violet : renk); g.globalAlpha = (ote || Lv === 0 || Lv === 1 ? 0.6 : 0.32) * (c.saydam > 0 ? c.saydam : 1); g.lineWidth = 1; g.setLineDash(Lv === 0 || Lv === 1 ? [] : [2, 3]);
-          g.lineWidth = c.kal || 1; cz(x1, yy, fx2, yy); g.setLineDash([]); g.globalAlpha = 0.85;
-          g.font = '500 9px ' + T.font; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = lr || (ote ? T.violet : renk);
-          g.fillText(Lv.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + (c.fiyat === false ? '' : '  ' + fmtPx(fy(Lv))), x1 + 4, yy - 2); g.globalAlpha = 1;
-        });
-        czAd(g, c, x1 + 4, Math.min(C.y(fy(seviye[0])), C.y(fy(seviye[seviye.length - 1]))) - 8, renk, 'left');
-        if (sec) { g.strokeStyle = renk; g.globalAlpha = 0.3; g.setLineDash([2, 3]); cz(n.xa, n.ya, n.xb, n.yb); g.globalAlpha = 1; }
-      }
+      else if (c.tip === 'fib' && sonlu(n.xb, n.yb)) fibCiz(C, g, c, n, sec, renk, cz);
+      else if (CZ_EK[c.tip] && (CZ_EK[c.tip].n === 1 || sonlu(n.xb, n.yb))) { CZ_EK[c.tip].ciz(C, g, c, n, renk, cz, sec); czAd(g, c, n.xa + 6, n.ya - 6, renk, 'left'); }
       if (sec) {
         g.setLineDash([]); g.fillStyle = T.zemin; g.strokeStyle = renk; g.lineWidth = 1.5;
         tutamaklar(c, n).forEach(function (q) { if (!sonlu(q[1], q[2])) return; g.beginPath(); g.arc(q[1], q[2], 4.5, 0, Math.PI * 2); g.fill(); g.stroke(); });
@@ -542,8 +560,12 @@
     ort += kalan / 100 * kar;
     var o = { yon: yon, rr: riskY > 0 ? ort / riskY : Infinity, hY: kar / giris * 100, ortY: ort / giris * 100, sY: riskY / giris * 100, karaStop: riskY <= 0, usd: false, tps: tps };
     if (h > 0 && risk > 0) {
-      var riskUsd = h * rz / 100, adet = riskUsd / risk, ucret = adet * giris * MALIYET_BP / 1e4;
-      o.usd = true; o.adet = adet; o.kar = adet * ort - ucret; o.tamKar = adet * kar - ucret; o.zarar = adet * riskY + ucret; o.ucret = ucret; o.nominal = adet * giris; o.kaldirac = o.nominal / h;
+      // v53: risk % = ÜCRET DAHİL en fazla kayıp. Eskiden boyut yalnız stop mesafesinden hesaplanıp ücret üstüne ekleniyordu: stop
+      // daraldıkça boyut ve ücret büyüyor, stopta kayıp riskin 2–3 katına çıkıyordu. Şimdi boyut = risk ÷ (stop mesafesi + gidiş-dönüş
+      // ücreti); stop nerede olursa olsun stopta kayıp = bakiye × risk %. Dar stopun bedeli artık kârda görünür (net R:R düşer).
+      var riskUsd = h * rz / 100, birimUcret = giris * MALIYET_BP / 1e4, adet = riskUsd / (risk + birimUcret), ucret = adet * birimUcret;
+      o.usd = true; o.adet = adet; o.kar = adet * ort - ucret; o.tamKar = adet * kar - ucret; o.zarar = riskY > 0 ? adet * riskY + ucret : adet * riskY + ucret; o.ucret = ucret; o.nominal = adet * giris; o.kaldirac = o.nominal / h;
+      o.netRR = riskY > 0 && o.zarar > 0 ? o.kar / o.zarar : Infinity; o.riskUsd = riskUsd;
     }
     return o;
   }

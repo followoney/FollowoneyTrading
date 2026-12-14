@@ -10,13 +10,13 @@
     if (feedsOn && kur) kur();
   }
   function sockIzle() {
-    var btc = SEM.base === 'BTC', sinir = { okx: 45000, okxK: btc ? 12000 : 45000, byK: btc ? 12000 : 45000, bnDepth: btc ? 12000 : 45000, bnTr: btc ? 30000 : 120000, byTr: 50000, hl: 70000, dydx: 180000 };
+    var btc = SEM.base === 'BTC', sinir = { okx: 45000, okxK: btc ? 12000 : 45000, byK: btc ? 12000 : 45000, bnDepth: btc ? 12000 : 45000, bgK: btc ? 12000 : 45000, bnTr: btc ? 30000 : 120000, byTr: 50000, hl: 70000, dydx: 180000 };
     for (var ad in sinir) if (socks[ad] && simdi() - sockT[ad] >= sinir[ad]) sockYenile(ad);
     for (var ad2 in socks) if (socks[ad2] && socks[ad2].readyState === 3 && simdi() - sockT[ad2] > 6000) sockYenile(ad2);
   }
   /** bağlantıyı canlı tutan ping (her soket için tek yerden) */
   function sockPing() {
-    var p = { okx: 'ping', okxK: 'ping', byTr: '{"op":"ping"}', byK: '{"op":"ping"}', hl: '{"method":"ping"}' };
+    var p = { okx: 'ping', okxK: 'ping', byTr: '{"op":"ping"}', byK: '{"op":"ping"}', bgK: 'ping', hl: '{"method":"ping"}' };
     for (var ad in p) { try { if (socks[ad] && socks[ad].readyState === 1) socks[ad].send(p[ad]); } catch (e) { /* */ } }
   }
   /** OKX defteri WebSocket ile (400 kademe, ~100 ms; sıra numarası denetimli). REST yalnız yedek. */
@@ -64,11 +64,35 @@
     };
     ws.onclose = function () { if (socks.byK !== ws) return; if (feedsOn) setTimeout(bybitKitap, 3000); };
   }
+  /** Bitget defteri WebSocket ile (v53: REST 5 sn yerine; ilk anlık 500 kademe, sonra ~100 ms artımlı; seq / pseq zinciri denetimli) */
+  function bitgetKitap() {
+    if (opt.defterBitget === false) return;
+    var ws; try { ws = new WebSocket('wss://ws.bitget.com/v2/ws/public'); } catch (e) { return; }
+    sockBasla('bgK', ws, bitgetKitap);
+    var f = feeds.bitget, son = null, hazir = false, beklT = 0, bv = semBorsa('BITGET', SEM.base + 'USDT');
+    var abone = function (op) { try { ws.send(JSON.stringify({ op: op, args: [{ instType: 'USDT-FUTURES', channel: 'books', instId: bv.pid }] })); } catch (e) { /* */ } };
+    var yenile = function () { if (simdi() - beklT < 3000) return; beklT = simdi(); hazir = false; f.wsT = 0; abone('unsubscribe'); abone('subscribe'); };
+    ws.onopen = function () { abone('subscribe'); };
+    ws.onmessage = function (ev) {
+      if (socks.bgK !== ws) return;
+      sockT.bgK = simdi();
+      if (ev.data === 'pong') return;
+      var m; try { m = JSON.parse(ev.data); } catch (x) { return; }
+      if (!m.action || !m.data || !m.data[0] || !m.arg || m.arg.instId !== bv.pid) return;
+      var d = m.data[0];
+      if (m.action === 'snapshot') { f.book.clear(); hazir = true; }
+      else if (!hazir || (son !== null && +d.pseq !== son)) { yenile(); return; }
+      for (var k = 0; k < d.bids.length; k++) f.book.set(false, d.bids[k][0], d.bids[k][1]);
+      for (var q = 0; q < d.asks.length; q++) f.book.set(true, d.asks[q][0], d.asks[q][1]);
+      son = +d.seq; f.book.ok = true; f.book.t = f.wsT = simdi(); f.err = '';
+    };
+    ws.onclose = function () { if (socks.bgK !== ws) return; if (feedsOn) setTimeout(bitgetKitap, 3000); };
+  }
   /** Binance akışı çok uzak fiyatları da yollar; ±%10 dışı düşürülür (işlemciyi yormasın) */
   function kitapBuda() {
     var p = sonFiyat.p; if (!(p > 0)) return;
     var lo = p * 0.9 * SEM.tick, hi = p * 1.1 * SEM.tick, b = feeds.binance.book;
-    b.b.forEach(function (q, tk) { if (tk < lo) b.b.delete(tk); });
+    b.v++; b.b.forEach(function (q, tk) { if (tk < lo) b.b.delete(tk); });
     b.a.forEach(function (q, tk) { if (tk > hi) b.a.delete(tk); });
   }
 
@@ -208,7 +232,7 @@
     gun = { base: '', bas: 0, mum: [], profil: null, once: null, yuk: false, hata: '', cvd: [] };
   }
   function veriBaslat() {
-    okxKitap(); bybitKitap(); gunYokla(); piyasaYokla(); ekBaslat();
+    okxKitap(); bybitKitap(); bitgetKitap(); gunYokla(); piyasaYokla(); ekBaslat();
     feedTimers.push(her(4000, sockIzle));
     feedTimers.push(her(18000, sockPing));
     feedTimers.push(her(5000, hacimBuda));

@@ -48,7 +48,7 @@
     ustKur(); solKur(); sagKur();
     var tut = el('div', 'lp-tut'); tut.title = 'Sürükle: panel genişliği'; kb.panel.appendChild(tut); panelTut(tut);
     kb.govde = el('div', 'lp-gov'); kb.panel.appendChild(kb.govde);
-    var bos = el('span', 'dok-bos'); kb.akis = el('div', 'dok-akis'); bos.appendChild(kb.akis); kb.sol.appendChild(bos); kb.sol.appendChild(kb.sag); setTimeout(akisSur, 300); // v50: tek alt şerit — solda + ve araçlar, sağda Kâğıt ve Menü
+    var bos = el('span', 'dok-bos'); kb.akis = el('div', 'dok-akis'); bos.appendChild(kb.akis); kb.sol.appendChild(bos); kb.sol.appendChild(kb.sag); akisSurPlan(300); // v50: tek alt şerit — solda + ve araçlar, sağda Kâğıt ve Menü
     [kb.ust, kb.sol, kb.panel].forEach(function (x) { document.body.appendChild(x); });
     balonBagla(kb.ust, 'alt'); balonBagla(kb.sol, 'ust');
     kagitKur();
@@ -240,15 +240,19 @@
   // Sol çubuk kalktı, grafik genişledi. Sol altta cam bir hap: imleç + son kullanılan üç araç; yanında + düğmesi.
   // + basılınca araç ızgarası düğmeden "doğar" (+ döner, × olur). Kategoriler iç içe: "Çizgiler" içine girilir, ‹ ile dönülür.
   // Araç seçilince ızgara kapanır; çizim bitince imlece dönülür. Dışarı tıklamak ya da Esc ızgarayı kapatır.
-  var ARAC_KAT = [
-    { id: 'cizgi', ad: 'Çizgiler', ikon: 'trend', alt: ['trend', 'isinC', 'uzat', 'yatay', 'isin', 'dikey', 'kanal'] },
-    { a: 'fib' }, { a: 'kutu' },
-    { id: 'poz', ad: 'Pozisyon', ikon: 'uzun', alt: ['uzun', 'kisa'] },
-    { a: 'metin' }, { a: 'cetvel' },
+  var ARAC_KAT = [ // v53: TradingView kategorileri
+    { id: 'cizgi', ad: 'Çizgiler', ikon: 'trend', alt: ['trend', 'isinC', 'bilgi', 'uzat', 'aci', 'yatay', 'isin', 'dikey', 'kesisim'] },
+    { id: 'kanal', ad: 'Kanallar', ikon: 'kanal', alt: ['kanal', 'regresyon', 'duzTD'] },
+    { id: 'dirgen', ad: 'Dirgenler', ikon: 'dirgen', alt: ['dirgen'] },
+    { id: 'fib', ad: 'Fibonacci', ikon: 'fib', alt: ['fib', 'fibUzat', 'fibZaman'] },
+    { id: 'sekil', ad: 'Şekiller', ikon: 'kutu', alt: ['kutu', 'metin'] },
+    { id: 'poz', ad: 'Tahmin', ikon: 'uzun', alt: ['uzun', 'kisa'] },
+    { id: 'hacim', ad: 'Hacim tabanlı', ikon: 'hprofil', alt: ['avwap', 'hprofil'] },
+    { id: 'olcum', ad: 'Ölçümler', ikon: 'cetvel', alt: ['fiyatAr', 'tarihAr', 'cetvel'] },
     { id: 'ayar', ad: 'Çizim ayarı', ikon: 'miknatis', alt: [{ ayar: 'miknatis', ad: 'Mıknatıs', ikon: 'miknatis' }, { ayar: 'surekli', ad: 'Çizimde kal', ikon: 'surekli' }, { ayar: 'cizimKilit', ad: 'Hepsini kilitle', ikon: 'kilit' }, { ayar: 'cizimGizli', ad: 'Hepsini gizle', ikon: 'goz' }] },
     { islem: 'sil', ad: 'Temizle', ikon: 'sil' }
   ];
-  var KISA_AD = { trend: 'Trend', isinC: 'Işın', uzat: 'Uzatılmış', yatay: 'Yatay', isin: 'Yatay ışın', dikey: 'Dikey', kanal: 'Kanal', fib: 'Fibonacci', kutu: 'Kutu', uzun: 'Long', kisa: 'Short', metin: 'Metin', cetvel: 'Ölç', imlec: 'İmleç' };
+  var KISA_AD = { trend: 'Trend', isinC: 'Işın', uzat: 'Uzatılmış', yatay: 'Yatay', isin: 'Yatay ışın', dikey: 'Dikey', kanal: 'Kanal', fib: 'Fibonacci', kutu: 'Kutu', uzun: 'Long', kisa: 'Short', metin: 'Metin', cetvel: 'Tarih + fiyat', imlec: 'İmleç' };
   var fab = { acik: false, sayfa: null };
   function sonAraclar() { var l = (ui.sonArac || []).filter(function (a) { return ARAC[a] && a !== 'imlec'; }); ['trend', 'yatay', 'fib'].forEach(function (a) { if (l.length < 3 && l.indexOf(a) < 0) l.push(a); }); return l.slice(0, 3); }
   function solKur() {
@@ -448,22 +452,24 @@
     if (!o || !o.metin) return;
     var t = simdi(), k = (o.tur || '') + '|' + o.metin; if (akis.son[k] && t - akis.son[k] < 180000) return; akis.son[k] = t;
     o.t = t; if (o.sem === undefined) o.sem = SEM.base;
+    if (o.grup) akis.kuyruk = akis.kuyruk.filter(function (x) { return x.grup !== o.grup; }); // aynı gruptan bekleyen eski haber yenisiyle değişir
     akis.kuyruk.push(o); akis.gecmis.push(o); if (akis.gecmis.length > 60) akis.gecmis.shift();
     if (akis.kuyruk.length > 24) { var i = akis.kuyruk.findIndex(function (x) { return (x.onem || 0) < 1; }); akis.kuyruk.splice(i >= 0 ? i : 0, 1); } // taşarsa önce önemsiz olan düşer
     akisSur();
   }
   function akisUygun(o) { return !o.sem || o.sem === SEM.base; }
   var AKIS_ETIKET = { haber: 'HABER', tarama: 'TARAMA', uyari: 'UYARI', gosterge: '' };
+  function akisSurPlan(ms) { if (akis.bekT) return; akis.bekT = setTimeout(function () { akis.bekT = 0; akisSur(); }, ms); } // v53: tek bekleyen zamanlayıcı (eskiden her yeni haber ayrı bir 1,5 sn döngüsü açıyor, dar alanda saniyede ~90 uyanmaya çıkıyordu)
   function akisSur() {
     if (akis.aktif || !kb || !kb.akis || !kb.akis.isConnected) return;
     while (akis.kuyruk.length && !akisUygun(akis.kuyruk[0])) akis.kuyruk.shift();
     var o = akis.kuyruk.shift(); if (!o) return;
     var A = kb.akis, W = A.clientWidth;
-    if (W < 80) { akis.kuyruk.unshift(o); setTimeout(akisSur, 1500); return; } // alan çok dar (çekmece geniş): bekle
+    if (W < 80) { akis.kuyruk.unshift(o); akisSurPlan(1500); return; } // alan çok dar (çekmece geniş): bekle
     var et = o.etiket || AKIS_ETIKET[o.tur] || '', zm = new Date(o.t), saat = ('0' + zm.getHours()).slice(-2) + ':' + ('0' + zm.getMinutes()).slice(-2);
     var e = el('div', 'ak-o', '<i style="background:' + (o.renk || T.text) + '"></i>' + (et ? '<b>' + kac(et) + '</b>' : '') + '<span>' + kac(o.metin) + '</span><em>' + saat + '</em>');
     A.appendChild(e);
-    var w = e.offsetWidth, sure = (W + w) / AKIS_HIZ * 1000, bitti = function () { e.remove(); akis.aktif = null; setTimeout(akisSur, 400); };
+    var w = e.offsetWidth, sure = (W + w) / AKIS_HIZ * 1000, bitti = function () { e.remove(); akis.aktif = null; akisSurPlan(400); };
     akis.aktif = { o: o, e: e };
     e.onclick = function () { if (o.tikla) { try { o.tikla(); } catch (er) { /* */ } } else bolumAc(o.tur === 'haber' ? 'haber' : 'bildirim'); };
     if (typeof e.animate !== 'function') { e.style.transform = 'translateX(0)'; setTimeout(bitti, Math.min(sure, 8000)); return; }
@@ -528,6 +534,21 @@
     document.body.appendChild(kok);
     modal = { kok: kok, k: k };
     kur(e, modalKapat);
+    penSurukle(e, sinif);
+  }
+  /** v54: pencereler başlığından tutulup sürüklenir; son konum pencere türü başına hatırlanır (ekran dışına taşmaz) */
+  function penSurukle(e, sinif) {
+    var P = ui.penPoz || (ui.penPoz = {}), koy = function (x, y) { var w = e.offsetWidth, h = e.offsetHeight; x = clamp(x, 8 - w + 80, W.innerWidth - 80); y = clamp(y, 8, W.innerHeight - 48); e.style.position = 'fixed'; e.style.left = Math.round(x) + 'px'; e.style.top = Math.round(y) + 'px'; e.style.margin = '0'; return [x, y]; };
+    if (P[sinif]) koy(P[sinif][0], P[sinif][1]);
+    if (e.__suruk) return; e.__suruk = true;
+    e.addEventListener('pointerdown', function (ev) {
+      var bas = ev.target && ev.target.closest && ev.target.closest('.mb,.gyb'); if (!bas || ev.button !== 0 || ev.target.closest('button,input,select')) return;
+      ev.preventDefault(); var r = e.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top, son = null;
+      e.classList.add('suruk');
+      var hr = function (m) { son = koy(m.clientX - dx, m.clientY - dy); };
+      var bt = function () { W.removeEventListener('pointermove', hr, true); W.removeEventListener('pointerup', bt, true); e.classList.remove('suruk'); if (son) { P[sinif] = son; uiKaydet(); } };
+      W.addEventListener('pointermove', hr, true); W.addEventListener('pointerup', bt, true);
+    });
   }
   var semListe = null, semListeT = 0, semFiyat = {};
   /** fiyat / hacim: OKX, Binance, Bybit, Gate, Bitget toplu listeleri (her biri tek istek); yoksa o satırda boş kalır */

@@ -13,7 +13,7 @@
   if (!ui.kasa || typeof ui.kasa !== 'object') ui.kasa = { bas: 1000, para: 1000, risk: 1, oto: false, acik: [], biten: [], egri: [] };
   try { var msKay = W.localStorage && W.localStorage.getItem('lie.v32.sinyal'); if (msKay) msSinyal = JSON.parse(msKay) || []; } catch (e) { msSinyal = []; }
   function msKaydet() { try { W.localStorage.setItem('lie.v32.sinyal', JSON.stringify(msSinyal.slice(-120))); } catch (e) { /* */ } }
-  // Sınav sonuçları (ön kayıtlı; ayrıntı arsiv/replay/tarama). durum: gecti | zayif | kaldi
+  // Sınav sonuçları (ön kayıtlı; ayrıntı git geçmişinde: arsiv/replay/tarama, 37afd9a). durum: gecti | zayif | kaldi
   // [dönem, işlem, kazanan %, ort. R]. Ön kayıtlı sınav (2020–22, hiç bakılmamış veri): üçü birlikte 3.844 işlem +0,17R, t 1,9 → geçti.
   // Sıkışma'nın yalnız SAT olması ve toplamanın %3 yerine %2 eşiği sınavdan SONRA seçildi; aşağıdaki satırlar o son hâlin ölçümüdür.
   var MS_KARNE = {

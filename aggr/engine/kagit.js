@@ -8,7 +8,7 @@
   var kg = null, kgCizgiL = [], kgSonT = {}, kgEl = null;
   function kgYeniHesap(ad, bakiye) { return { ad: ad, bakiye0: bakiye, bakiye: bakiye, poz: {}, emir: [], islem: [], egri: [{ t: rpSaat(), b: bakiye }], gunluk: [], olus: rpSaat() }; }
   function kgYukle() { try { kg = JSON.parse(W.localStorage.getItem('lie.kagit.v1') || 'null'); } catch (e) { kg = null; } if (!kg || !kg.hesaplar) kg = { hesaplar: { h1: kgYeniHesap('Kâğıt hesap', 10000) } }; if (!kg.hesaplar[ui.kagit.hesap]) ui.kagit.hesap = Object.keys(kg.hesaplar)[0]; }
-  function kgKaydet() { try { W.localStorage.setItem('lie.kagit.v1', JSON.stringify(kg)); } catch (e) { /* */ } }
+  function kgKaydet() { if (!aktifMi()) return; try { W.localStorage.setItem('lie.kagit.v1', JSON.stringify(kg)); } catch (e) { /* */ } }
   function kgH() { if (!kg) kgYukle(); return kg.hesaplar[ui.kagit.hesap]; }
   function kgFiyat(pz) { if (pz === SEM.pazar) { var p = rp.on ? rpFiyat() : dFiyat(); return p > 0 ? p : NaN; } var o = pazarOku(pz), q = o ? msFiyat(o.base) : NaN; return q > 0 ? q : NaN; } // oynatmada canlı fiyat değil, oynatmanın fiyatı
   function kgGunluk(H, m, tur) { H.gunluk.unshift({ t: rpSaat(), m: m, tur: tur || 'bilgi' }); if (H.gunluk.length > 300) H.gunluk.length = 300; }

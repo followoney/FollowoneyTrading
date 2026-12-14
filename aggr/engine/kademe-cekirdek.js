@@ -97,3 +97,79 @@
     var b = 1 / (1 + Math.exp(-(z - 1.5) * 1.6)), k = Math.min(1, omurMs / 300000) * 0.6 + 0.4 * Math.max(0, Math.min(1, varlik)), g = 0.35 + 0.45 * (tutmaAlt || 0) + 0.2 * Math.min(1, hvnPay || 0);
     return Math.round(100 * Math.pow(Math.max(1e-6, b) * Math.max(1e-6, k) * g, 1 / 3));
   }
+
+  /* ---------- v52: olay ayrıştırma ve mikro yapı ölçüleri (kaynaklar: Cont–Kukanov–Stoikov OFI; Cont–Stoikov–Talreja kuyruk modeli;
+   *            Stoikov mikrofiyat / ağırlıklı orta; VisualHFT çok kademeli dengesizlik ağırlığı; Bookmap iceberg yenileme ilkesi) ---------- */
+  /** bir kovadaki değişimi üçe ayırır: eskiden kalan (resting), EMİLEN (o fiyatta işlemle giden), ÇEKİLEN (işlemsiz giden = iptal),
+   *  ve YENİLENEN (işlem varken kademenin geri dolması: iceberg / sürekli kotasyon izi). Tutarlar USD. */
+  function kdAyir(onceki, simdiki, islem) {
+    islem = Math.max(0, islem || 0);
+    // son = önceki − işlem + eklenen − çekilen  ⇒  net (eklenen − çekilen) = Δ + işlem
+    var net = simdiki - onceki + islem, o = { em: islem, cek: 0, yen: 0, ekl: 0 };
+    if (net < 0) o.cek = -net;
+    else if (net > 0) { o.yen = Math.min(net, islem); o.ekl = net - o.yen; }
+    return o;
+  }
+  /** Order Flow Imbalance (Cont, Kukanov, Stoikov 2014), bir örnek adımı: en iyi alış / satış fiyatı ve boyutu önce→şimdi.
+   *  e = 1{Pb≥Pb'}qb − 1{Pb≤Pb'}qb' − 1{Pa≤Pa'}qa + 1{Pa≥Pa'}qa'  (' = önceki). Pozitif: alış baskısı. */
+  function kdOfi(o, s) {
+    if (!o || !s) return 0;
+    return (s.pb >= o.pb ? s.qb : 0) - (s.pb <= o.pb ? o.qb : 0) - (s.pa <= o.pa ? s.qa : 0) + (s.pa >= o.pa ? o.qa : 0);
+  }
+  /** beklenen orta fiyat kayması: ΔP ≈ c · OFI / D^λ (makalede c ≈ 0,45, λ ≈ 1); D = en iyi kademelerin ortalama derinliği (aynı birimde) */
+  function kdOfiEtki(ofi, D, c) { return D > 0 ? (c || 0.45) * ofi / D : 0; }
+  /** çok kademeli dengesizlik: I = (B − A)/(B + A), her kademe kendi tarafının en iyisine uzaklığıyla w(d) = (1 + d/S)^-2 ağırlıkla (S: yayılım) */
+  function kdDenge(alis, satis, S) {
+    var B = 0, A = 0; S = Math.max(S || 0, 1e-12);
+    for (var i = 0; i < alis.length; i++) B += alis[i][1] * Math.pow(1 + alis[i][0] / S, -2);
+    for (i = 0; i < satis.length; i++) A += satis[i][1] * Math.pow(1 + satis[i][0] / S, -2);
+    return B + A > 0 ? (B - A) / (B + A) : 0;
+  }
+  /** ağırlıklı orta (mikrofiyatın ilk mertebesi): karşı tarafın boyutuyla ağırlıklandırılmış en iyi fiyatlar. Alış kuyruğu kalınsa fiyat satışa yakındır. */
+  function kdAgirlikliOrta(pb, qb, pa, qa) { return qb + qa > 0 ? (qb * pa + qa * pb) / (qb + qa) : (pb + pa) / 2; }
+  /** aktör sınıfı: bir satırın son dakikadaki olaylarından. Sıra önemli: iceberg > takoz > balina > MM > birikim */
+  function kdAktor(o) {
+    var v = Math.max(o.v, 1);
+    if (o.yen60 >= 0.5 * v && o.em60 >= 0.5 * v) return 'iceberg';
+    if ((o.onem60 >= 2) && o.yakin) return 'takoz'; // ölçüm: dokunuşa yakın iptal olağan (iptal/işlem ≈ 60); takoz = 1 dk'da ≥ 2 sıra dışı (%99,9) çekilme
+    if (o.z >= 2.8 && o.omur >= 30000) return 'balina';
+    if (o.enIyi) return 'mm';
+    return o.yon ? 'satici' : 'alici';
+  }
+
+  /* ---------- v52 kalibrasyon primitifleri ---------- */
+  /** sınırlı bellekli dağılım: halka örneklem (en çok n), nicelikler ≤ 5 sn'de bir sıralanarak yenilenir. Ağır kuyruklu dağılımda ortalama yerine nicelik. */
+  function KdNicelik(n) { this.n = n || 1024; this.x = []; this.i = 0; this.s = null; this.sT = 0; }
+  KdNicelik.prototype.ekle = function (v) { if (this.x.length < this.n) this.x.push(v); else { this.x[this.i] = v; this.i = (this.i + 1) % this.n; } };
+  KdNicelik.prototype.q = function (f, t) { if (this.x.length < 50) return Infinity; if (!this.s || (t || 0) - this.sT > 5000) { this.s = this.x.slice().sort(function (a, b) { return a - b; }); this.sT = t || 0; } return this.s[Math.min(this.s.length - 1, Math.floor(f * this.s.length))]; };
+  /** üstel unutmalı tek değişkenli EKK (kesişimsiz): y ≈ β·x; β, R² ve etkin örnek sayısı. τ örnek cinsinden. */
+  function KdRegresyon(tau) { this.l = Math.exp(-1 / (tau || 600)); this.xx = 0; this.xy = 0; this.yy = 0; this.n = 0; }
+  KdRegresyon.prototype.ekle = function (x, y) { var l = this.l; this.xx = l * this.xx + x * x; this.xy = l * this.xy + x * y; this.yy = l * this.yy + y * y; this.n = l * this.n + 1; };
+  KdRegresyon.prototype.beta = function () { return this.xx > 0 ? this.xy / this.xx : 0; };
+  KdRegresyon.prototype.r2 = function () { return this.xx > 0 && this.yy > 0 ? (this.xy * this.xy) / (this.xx * this.yy) : 0; };
+  /** çekilmenin fiyata uzaklık sınıfı (baz puan): 0: ≤1, 1: ≤3, 2: ≤10, 3: ≤30, 4: >30 — iptaller dokunuşa yakın yoğunlaşır, eşik sınıf içi olmalı */
+  function kdUzakSinif(bp) { return bp <= 1 ? 0 : bp <= 3 ? 1 : bp <= 10 ? 2 : bp <= 30 ? 3 : 4; }
+  /* ---------- v53 süzgeç ve ölçek primitifleri (ekrana gelen her çubuk bunlardan geçer) ---------- */
+  /** log-yüzdelik boy (0–1): medyan kademe ≈ %25, görünen %99'luk ≈ %85, üstü %100'e doyar. Doğrusal z ölçeği bütün sıradan kademeleri
+   *  aynı boya topluyordu; log1p(v/medyan) farkları açar, tek dev duvar geri kalanı ezmez. */
+  function kdLogBoy(v, med, q99) {
+    if (!(v > 0) || !(med > 0)) return 0; var ust = Math.log1p(Math.max(q99, med * 1.5) / med);
+    return Math.max(0, Math.min(1, 0.85 * Math.log1p(v / med) / ust));
+  }
+  /** kalıcılık güveni (0–1): kademe ne kadar süredir yerinde. 0,5 sn altı titreşim = 0 (çizilmez), ~20 sn'de %63, 60 sn'de ~%95.
+   *  HFT kotasyonlarının çoğu saniyeler içinde gelip gider; soluk = yeni, parlak = oturmuş emir. */
+  function kdGuven(yasMs, esikMs) { var e = esikMs == null ? 500 : esikMs; return yasMs < e ? 0 : 1 - Math.exp(-(yasMs - e) / 20000); }
+  /** işlem deltası: aynı fiyatta agresif alıcı ile agresif satıcının çarpışması. d ∈ [−1, 1] (alıcı +), toplam hacim, net USD.
+   *  Bekleyen defterde aynı fiyatta iki taraf birlikte duramaz (defter kesişmez); çarpışma ancak GERÇEKLEŞEN işlemde ölçülür. */
+  function kdDelta(al, sat) { al = Math.max(0, al || 0); sat = Math.max(0, sat || 0); var top = al + sat; return { d: top > 0 ? (al - sat) / top : 0, top: top, net: al - sat }; }
+  /** tek kaynaklı en iyi fiyatlar (Book: b/a Map<tick, miktar>): en iyi alış / satış, boyut (USD), ilk 10 kademe [uzaklık, USD] */
+  function kdTepe(B, tick) {
+    var bb = -Infinity, ba = Infinity; B.b.forEach(function (q, k) { if (k > bb) bb = k; }); B.a.forEach(function (q, k) { if (k < ba) ba = k; });
+    if (!isFinite(bb) || !isFinite(ba) || ba <= bb) return null;
+    var bt = [], at = []; B.b.forEach(function (q, k) { if (k > bb - 4000) bt.push(k); }); B.a.forEach(function (q, k) { if (k < ba + 4000) at.push(k); });
+    bt.sort(function (x, y) { return y - x; }); at.sort(function (x, y) { return x - y; });
+    var pb = bb / tick, pa = ba / tick, al = [], sa = [];
+    for (var i = 0; i < Math.min(10, bt.length); i++) al.push([(bb - bt[i]) / tick, B.b.get(bt[i]) * bt[i] / tick]);
+    for (i = 0; i < Math.min(10, at.length); i++) sa.push([(at[i] - ba) / tick, B.a.get(at[i]) * at[i] / tick]);
+    return { pb: pb, pa: pa, qb: al[0][1], qa: sa[0][1], al: al, sa: sa };
+  }
