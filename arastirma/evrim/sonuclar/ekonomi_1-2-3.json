@@ -1,0 +1,130 @@
+{
+ "kosu": [
+  {
+   "tohum": 1,
+   "kip": "evrim",
+   "bit_son_yari": 0.15798315395079873,
+   "n": 21280,
+   "kar_ilk_yari": 0,
+   "kar_son_yari": -3965.1162377773057,
+   "isabet": 0,
+   "bahis": 218,
+   "sayac": {
+    "dogum": 0,
+    "olum": 0,
+    "bicilen": 0,
+    "gocmen": 0,
+    "puan": 34880
+   },
+   "N_son": 32,
+   "nesil": 0,
+   "servet_medyan": 635.3691966651149,
+   "uyuyan": 0
+  },
+  {
+   "tohum": 1,
+   "kip": "takas",
+   "bit_son_yari": 0.15798315395079873,
+   "n": 21280,
+   "kar_ilk_yari": 0,
+   "kar_son_yari": -3965.1162377773057,
+   "isabet": 0,
+   "bahis": 218,
+   "sayac": {
+    "dogum": 0,
+    "olum": 0,
+    "bicilen": 0,
+    "gocmen": 0,
+    "puan": 34880
+   },
+   "N_son": 32,
+   "nesil": 0,
+   "servet_medyan": 641.0258825725507,
+   "uyuyan": 0
+  },
+  {
+   "tohum": 2,
+   "kip": "evrim",
+   "bit_son_yari": 0.15664059012401013,
+   "n": 21280,
+   "kar_ilk_yari": 0,
+   "kar_son_yari": -3882.0756079337193,
+   "isabet": 0,
+   "bahis": 215,
+   "sayac": {
+    "dogum": 0,
+    "olum": 0,
+    "bicilen": 0,
+    "gocmen": 0,
+    "puan": 34880
+   },
+   "N_son": 32,
+   "nesil": 0,
+   "servet_medyan": 625.3144898894282,
+   "uyuyan": 0
+  },
+  {
+   "tohum": 2,
+   "kip": "takas",
+   "bit_son_yari": 0.15664059012401013,
+   "n": 21280,
+   "kar_ilk_yari": 0,
+   "kar_son_yari": -3882.0756079337193,
+   "isabet": 0,
+   "bahis": 215,
+   "sayac": {
+    "dogum": 0,
+    "olum": 0,
+    "bicilen": 0,
+    "gocmen": 0,
+    "puan": 34880
+   },
+   "N_son": 32,
+   "nesil": 0,
+   "servet_medyan": 638.6495047439087,
+   "uyuyan": 0
+  },
+  {
+   "tohum": 3,
+   "kip": "evrim",
+   "bit_son_yari": 0.1509072335062957,
+   "n": 21280,
+   "kar_ilk_yari": 0,
+   "kar_son_yari": -3860.0935402713085,
+   "isabet": 0,
+   "bahis": 214,
+   "sayac": {
+    "dogum": 0,
+    "olum": 0,
+    "bicilen": 0,
+    "gocmen": 0,
+    "puan": 34880
+   },
+   "N_son": 32,
+   "nesil": 0,
+   "servet_medyan": 639.9292108127759,
+   "uyuyan": 0
+  },
+  {
+   "tohum": 3,
+   "kip": "takas",
+   "bit_son_yari": 0.1509072335062957,
+   "n": 21280,
+   "kar_ilk_yari": 0,
+   "kar_son_yari": -3860.0935402713085,
+   "isabet": 0,
+   "bahis": 214,
+   "sayac": {
+    "dogum": 0,
+    "olum": 0,
+    "bicilen": 0,
+    "gocmen": 0,
+    "puan": 34880
+   },
+   "N_son": 32,
+   "nesil": 0,
+   "servet_medyan": 641.6348686827863,
+   "uyuyan": 0
+  }
+ ]
+}

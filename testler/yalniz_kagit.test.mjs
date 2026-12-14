@@ -9,7 +9,7 @@ const KOK = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ATLA = new Set(['node_modules', '.git', 'veri', 'data', 'testler', 'tests']);
 
 test('yalnız kâğıt işlem: kodda borsa emir uç noktası veya API anahtarı yok', () => {
-  const yasak = [/\/fapi\/v1\/order/i, /\/api\/v3\/order/i, /X-MBX-APIKEY/i, /"action"\s*:\s*\{\s*"type"\s*:\s*"order"/, /signature=/i, /apiSecret/i];
+  const yasak = [/\/fapi\/v1\/order(?!book)/i, /\/api\/v3\/order(?!book)/i, /X-MBX-APIKEY/i, /"action"\s*:\s*\{\s*"type"\s*:\s*"order"/, /signature=/i, /apiSecret/i];
   let n = 0;
   const tara = (d) => {
     for (const ad of readdirSync(d)) {

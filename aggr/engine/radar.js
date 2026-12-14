@@ -177,9 +177,14 @@
     L.forEach(function (x) {
       var w = Math.max(4, Math.min(100, (x.p - alt) / (ust - alt) * 100)), icinde = x.r24 >= 1;
       h += '<button class="rd-s" data-pz="' + kac(x.pz) + '" title="Grafiğe git"><b>' + kac(x.base) + '</b><i class="pl ' + (x.k ? x.k.toLowerCase() : 'p0') + '">' + (x.k || '·') + '</i><span class="br"><i style="width:' + w.toFixed(0) + '%"></i></span><em class="' + (x.r24 >= 0 ? 'ar' : 'ek') + '">' + rdYuz(x.r24) + '</em>' +
-        '<small>hacim ' + x.vk3.toFixed(1) + '× · 3 saat ' + rdYuz(x.r3) + (x.alpha ? ' · Alpha' : '') + (x.yas < 250 ? ' · ' + x.yas.toFixed(0) + ' günlük' : '') + (icinde ? '<u>patlamanın içinde</u>' : '') + '</small></button>';
+        '<small><b class="nd">' + rdNeden(x) + '</b> · hacim ' + x.vk3.toFixed(1) + '× · 3 saat ' + rdYuz(x.r3) + (x.alpha ? ' · Alpha' : '') + (x.yas < 250 ? ' · ' + x.yas.toFixed(0) + ' günlük' : '') + (icinde ? '<u>patlamanın içinde</u>' : '') + '</small></button>';
     });
-    return h + '<div class="ac">Çubuk: patlama puanı (P1 üst %20 · P2 üst %5 · P3 üst %1 · P4 üst %0,5). Sağdaki sayı: son 24 saat. Bu liste nereye bakılacağını gösterir, al sinyali değildir.</div>';
+    return h + '<div class="ac">Neden listede: yalnız hacim süzgeci (3 saatlik hacim ≥ 2×, Alpha ya da genç kontrat) ya da model puan sınıfı. Yüzde = görülmemiş 6 ayda o sınıftan 7 günde ×2 olanlar (taban %1,5). Liste nereye bakılacağını gösterir, al sinyali değildir.</div>';
   }
   var RD_SINAV = [['P1 · üst %20', 11.1, 7.6, 1104], ['P2 · üst %5', 19.4, 13.2, 315], ['P3 · üst %1', 29.2, 20.0, 89], ['P4 · üst %0,5', 32.7, 22.4, 55]];
+  /** satırın neden listede olduğu ve o sınıfın geçmiş isabeti. Süzgeç oranı: 2025-06 → 2026-11, 539 coin, 7 gün ayrık olaylar (ZETA incelemesi, 14 Ara 2026) */
+  function rdNeden(x) {
+    var i = { P1: 0, P2: 1, P3: 2, P4: 3 }[x.k];
+    return i === undefined ? 'yalnız hacim süzgeci · model puanı düşük · geçmişte %3,5' : x.k + ' puan sınıfı · geçmişte %' + String(RD_SINAV[i][1]).replace('.', ',');
+  }
   var RD_MUHUR = Date.parse('2026-11-30T12:00:00Z') / 1000;

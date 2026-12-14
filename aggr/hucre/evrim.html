@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hücre Evrimi</title>
+<style>
+:root{--bg:#05070b;--yuzey:#0b0f16;--yuzey2:#111722;--cizgi:#1a2130;--metin:#e8ebf2;--soluk:#8b93a5;--sessiz:#566073;
+--yon:#c7b6ff;--oyn:#ffcc66;--hiz:#6fd6ff;--cek:#ff9f6e;--iyi:#3fd2b4;--kotu:#ff7b8f;
+--mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--metin);font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+#kok{display:grid;grid-template-rows:56px minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100vh}
+header{display:flex;align-items:center;gap:22px;padding:0 22px;border-bottom:1px solid var(--cizgi);background:radial-gradient(120% 140% at 50% -40%,#121a2a 0%,var(--bg) 60%);min-width:0}
+.marka{font:600 11px var(--sans);letter-spacing:.32em;color:var(--soluk);white-space:nowrap}.marka b{color:var(--metin);font-weight:600}
+.fiyat{font:600 20px var(--mono);font-variant-numeric:tabular-nums}
+.hap{font:600 10.5px var(--sans);letter-spacing:.08em;padding:5px 11px;border-radius:999px;border:1px solid var(--cizgi);background:var(--yuzey);color:var(--soluk);white-space:nowrap}
+.hap b{color:var(--metin);font:600 11px var(--mono)}
+header a{margin-left:auto;color:var(--soluk);font:600 11px var(--sans);letter-spacing:.1em;text-decoration:none;white-space:nowrap}header a:hover{color:var(--metin)}
+.durum{font:500 11px var(--mono);color:var(--sessiz);white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);min-height:0}
+.sol{position:relative;min-height:0;border-right:1px solid var(--cizgi)}
+#kap{width:100%;height:100%;display:block;cursor:crosshair}
+.anahtar{position:absolute;left:16px;bottom:12px;font:500 10.5px var(--sans);color:var(--soluk);line-height:1.6;pointer-events:none;max-width:46%}
+.anahtar b{color:var(--metin);font-weight:600}
+.sag{overflow-y:auto;min-height:0;padding:14px 20px 24px;background:linear-gradient(180deg,var(--yuzey) 0%,var(--bg) 100%)}
+.sag::-webkit-scrollbar{width:7px}.sag::-webkit-scrollbar-thumb{background:var(--yuzey2);border-radius:4px}
+h4{margin:0 0 8px;font:600 10.5px var(--sans);letter-spacing:.22em;color:var(--soluk);display:flex;align-items:baseline;gap:8px}
+h4 em{font:400 10.5px var(--mono);letter-spacing:0;color:var(--sessiz);font-style:normal;margin-left:auto}
+.blok{border-bottom:1px solid var(--cizgi);padding:12px 0 14px}
+.gorev{display:grid;grid-template-columns:12px minmax(0,1fr) 64px 92px;gap:10px;align-items:center;padding:6px 0}
+.gorev i{width:10px;height:10px;border-radius:50%}
+.gorev .ad{font:600 12px var(--sans)}.gorev .ac{font:400 10.5px var(--sans);color:var(--sessiz);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gorev .say{font:500 11px var(--mono);color:var(--soluk);text-align:right}
+.gorev .bit{font:600 12px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.gorev .bit small{display:block;font:400 9.5px var(--mono);color:var(--sessiz)}
+#zaman{width:100%;height:150px;display:block}
+.kucuk{font-size:11px;color:var(--soluk);line-height:1.55}
+.satir{display:grid;grid-template-columns:140px 1fr 58px;gap:10px;align-items:center;font-size:11.5px;margin:4px 0}
+.satir span:first-child{color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yol{height:5px;border-radius:3px;background:var(--yuzey2);position:relative;overflow:hidden}.yol i{position:absolute;top:0;bottom:0;border-radius:3px}
+.deger{font:500 11px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.genom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 10px}
+.genom div{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:8px;padding:5px 8px}.genom small{display:block;font:600 9px var(--sans);letter-spacing:.12em;color:var(--sessiz)}.genom b{font:600 12px var(--mono)}
+.uyari{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:var(--soluk);font-size:13px;line-height:1.7;background:rgba(5,7,11,.7)}
+.uyari code{font-family:var(--mono);color:var(--metin);background:var(--yuzey2);padding:3px 8px;border-radius:6px}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:70vh auto}#kok{height:auto;min-height:100vh;grid-template-rows:auto auto}header{flex-wrap:wrap;padding:8px 14px;gap:8px 14px}.sol{border-right:0;border-bottom:1px solid var(--cizgi)}.anahtar{max-width:90%}}
+</style>
+</head>
+<body>
+<div id="kok">
+  <header>
+    <div class="marka"><b>HÜCRE EVRİMİ</b> · AVIDA + TIERRA</div>
+    <div class="fiyat" id="fiyat">—</div>
+    <span class="hap">hücre <b id="hN">—</b></span>
+    <span class="hap">en çok nesil <b id="hNesil">—</b></span>
+    <span class="hap">doğum <b id="hDogum">—</b> · ölüm <b id="hOlum">—</b></span>
+    <span class="durum" id="durum">bağlanıyor</span>
+    <a href="index.html?v=8">← MİKROSKOP</a>
+  </header>
+  <main>
+    <section class="sol">
+      <canvas id="kap"></canvas>
+      <div class="anahtar"><b>Petri kabı.</b> Dilim = hücrenin görevi · açı = defterde baktığı bölge (0–40 bp) · merkezden uzaklık = ufku (5–200 BTC) · boyut = enerji · parlaklık = gerçek beceri (bit). Doğan hücre ebeveyninden bir çizgiyle çıkar; ölen söner.</div>
+      <div class="uyari" id="uyari"><div>Evrim servisi çalışmıyor.<br><code>node aggr/evrim/servis.mjs</code> (birleşik defter servisi de açık olmalı).</div></div>
+    </section>
+    <section class="sag">
+      <div class="blok"><h4>GÖREV KARNESİ <em>son 6 000 tahmin · gerçek etiket</em></h4><div id="gorevler"></div>
+        <div class="kucuk" style="margin-top:6px">Bit/tahmin = tabana göre bilgi kazancı. 0 = yazı-tura ya da taban kadar; ancak 0'ın üstü gerçek beceridir. Enerji yalnız buradan gelir (Avida); her tahminin maliyeti vardır, enerjisi biten ölür (Tierra).</div></div>
+      <div class="blok"><h4>POPÜLASYON ZAMANDA <em>her 10 sn</em></h4><canvas id="zaman"></canvas></div>
+      <div class="blok" id="secili"><h4>SEÇİLİ HÜCRE</h4><div class="kucuk">Kaptaki bir hücreye tıklayın.</div></div>
+    </section>
+  </main>
+</div>
+<script src="evrim_ekran.js?v=4"></script>
+</body>
+</html>

@@ -12,3 +12,9 @@ __pycache__/
 .env
 *.log
 .claude/settings.local.json
+# aggr yerel derlemesi (13 MB, yeniden üretilebilir): yalnız bilgisayarda durur
+/aggr-uygulama/aggr-dist.zip
+
+# derleme çıktıları
+*.pdb
+*.exe

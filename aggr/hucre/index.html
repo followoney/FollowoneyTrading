@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hücre Mikroskobu</title>
+<style>
+:root{--bg:#05070b;--yuzey:#0b0f16;--yuzey2:#111722;--cizgi:#1a2130;--metin:#e8ebf2;--soluk:#8b93a5;--sessiz:#566073;
+--alis:#3fd2b4;--satis:#ff7b8f;--dolum:#ffcc66;--hayalet:#a98bff;--yenile:#6fd6ff;--noron:#c7b6ff;
+--mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--metin);font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+#kok{display:grid;grid-template-rows:56px minmax(0,1fr);height:100vh}
+header{display:flex;align-items:center;gap:28px;padding:0 22px;border-bottom:1px solid var(--cizgi);background:radial-gradient(120% 140% at 50% -40%,#121a2a 0%,var(--bg) 60%)}
+.marka{font:600 11px var(--sans);letter-spacing:.32em;color:var(--soluk);white-space:nowrap}
+.marka b{color:var(--metin);font-weight:600}
+.fiyat{font:600 22px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.gorus{display:flex;align-items:center;gap:10px}
+.hap{font:600 11px var(--sans);letter-spacing:.14em;padding:6px 12px;border-radius:999px;border:1px solid var(--cizgi);background:var(--yuzey)}
+.bekle{display:none;font:600 11px var(--mono);color:var(--dolum);white-space:nowrap}
+.noktalar{display:flex;gap:5px}.noktalar i{width:8px;height:8px;border-radius:50%;display:block;background:var(--sessiz)}
+.kaynak{margin-left:auto;font:500 11px var(--mono);color:var(--sessiz);white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr);min-height:0}
+#doku{width:100%;height:100%;display:block;cursor:crosshair}
+.sol{position:relative;min-height:0;border-right:1px solid var(--cizgi)}
+.lejant{position:absolute;left:18px;bottom:14px;display:flex;gap:16px;font:500 10.5px var(--sans);color:var(--soluk);pointer-events:none;flex-wrap:wrap;max-width:70%}
+.lejant span{display:flex;align-items:center;gap:6px}.lejant i{width:8px;height:8px;border-radius:50%;display:block}
+.sag{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:linear-gradient(180deg,var(--yuzey) 0%,var(--bg) 100%)}
+.mbas{padding:16px 20px 6px}
+.mbas small{display:block;font:600 10px var(--sans);letter-spacing:.3em;color:var(--sessiz)}
+.mbas h2{margin:4px 0 2px;font:600 18px var(--sans);letter-spacing:.01em}
+.mbas p{margin:0;color:var(--soluk);font-size:12px}
+#mikro{width:100%;height:300px;display:block}
+.organeller{overflow-y:auto;padding:4px 20px 24px}
+.organeller::-webkit-scrollbar{width:7px}.organeller::-webkit-scrollbar-thumb{background:var(--yuzey2);border-radius:4px}
+.org{border-top:1px solid var(--cizgi);padding:12px 0 10px}
+.org h4{margin:0 0 8px;font:600 10.5px var(--sans);letter-spacing:.2em;color:var(--soluk);display:flex;gap:8px;align-items:baseline}
+.org h4 em{font:400 10.5px var(--mono);letter-spacing:0;color:var(--sessiz);font-style:normal;margin-left:auto}
+.satir{display:grid;grid-template-columns:150px 1fr 62px;gap:10px;align-items:center;font-size:11.5px;margin:4px 0}
+.satir span:first-child{color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yol{height:5px;border-radius:3px;background:var(--yuzey2);position:relative;overflow:hidden}
+.yol i{position:absolute;top:0;bottom:0;left:0;border-radius:3px}
+.yol.iki i{left:50%}
+.deger{font:500 11px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.formul{font:400 10.5px var(--mono);color:var(--sessiz);margin:2px 0 6px;line-height:1.5}
+.kucuk{font-size:11px;color:var(--soluk);line-height:1.55}
+.uyari{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:var(--soluk);font-size:13px;line-height:1.7}
+.uyari code{font-family:var(--mono);color:var(--metin);background:var(--yuzey2);padding:3px 8px;border-radius:6px}
+#kok{grid-template-rows:56px minmax(0,1fr) clamp(290px,40vh,360px)}
+.tSekme .ara{flex:1}
+.evrimBag{color:var(--soluk);font:600 11px var(--sans);letter-spacing:.12em;text-decoration:none;white-space:nowrap;border:1px solid var(--cizgi);border-radius:999px;padding:5px 11px}.evrimBag:hover{color:var(--metin);border-color:#3a4458}
+#kok{grid-template-columns:minmax(0,1fr)}
+@media (max-width:700px){header{gap:12px;padding:0 14px}.marka{letter-spacing:.18em}.fiyat{font-size:18px}.noktalar{display:none}}
+@media (max-width:1000px){.tBas{flex-wrap:wrap;gap:6px 18px}.tBas h3{white-space:normal}.tDurum{white-space:normal;margin-left:0}.tSekme{flex-wrap:wrap}.tLejant{position:static;padding:6px 8px 0}}
+.tahmin{border-top:1px solid var(--cizgi);background:linear-gradient(180deg,#080b12 0%,var(--bg) 100%);display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0;padding:10px 20px 12px;gap:8px}
+.tBas{display:flex;align-items:baseline;gap:22px}
+.tBaslik{display:flex;align-items:baseline;gap:14px;min-width:0}
+.tBas small{font:600 10px var(--sans);letter-spacing:.3em;color:var(--sessiz);white-space:nowrap}
+.tBas h3{margin:0;font:600 13.5px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tLejant{position:absolute;left:52px;top:6px;right:12px;display:flex;gap:12px;font:500 10px var(--sans);color:var(--soluk);flex-wrap:wrap;pointer-events:none;text-shadow:0 0 6px #070a10}
+.tLejant span{display:flex;align-items:center;gap:6px}.tLejant i{width:10px;height:10px;border-radius:50%;display:block}
+.tLejant i.cizgi{height:2px;width:14px;border-radius:1px}.tLejant i.yelpaze{border-radius:2px;background:rgba(199,182,255,.25);border:1px dashed rgba(199,182,255,.9)}
+.tDurum{margin-left:auto;font:500 11px var(--mono);color:var(--sessiz);white-space:nowrap}
+.tAkis{display:flex;align-items:center;gap:8px;min-height:40px;flex-wrap:wrap}
+.tNoronlar{display:grid;grid-template-columns:repeat(4,9px);gap:4px}.tNoronlar i{width:9px;height:9px;border-radius:50%;display:block}
+.tCip{display:flex;flex-direction:column;padding:3px 11px;border:1px solid var(--cizgi);border-radius:10px;background:var(--yuzey);min-width:112px}
+.tCip small{font:600 9px var(--sans);letter-spacing:.16em;color:var(--sessiz);text-transform:uppercase}
+.tCip b{font:600 14px var(--mono);font-variant-numeric:tabular-nums}.tCip em{font:400 10px var(--sans);color:var(--soluk);font-style:normal}
+.tOk{font:500 16px var(--mono);color:var(--sessiz)}
+.tGovde{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(420px,1fr);gap:18px;min-height:0}
+.tGrafik{position:relative;min-height:0;border:1px solid var(--cizgi);border-radius:10px;background:#070a10}
+#tCv{width:100%;height:100%;display:block;cursor:crosshair}
+.tSag{min-height:0;overflow:auto}
+.tSekme{display:flex;gap:6px;margin-bottom:6px}
+.tSekme button{font:600 10.5px var(--sans);letter-spacing:.04em;color:var(--soluk);background:var(--yuzey);border:1px solid var(--cizgi);border-radius:999px;padding:4px 11px;cursor:pointer}
+.tSekme button.secili{color:var(--metin);border-color:#3a4458;background:var(--yuzey2)}
+.tTablo{width:100%;border-collapse:collapse;font:500 11px var(--mono);font-variant-numeric:tabular-nums}
+.tTablo th{font:600 9.5px var(--sans);letter-spacing:.08em;color:var(--sessiz);text-align:right;padding:3px 6px;border-bottom:1px solid var(--cizgi);white-space:nowrap}
+.tTablo th:first-child,.tTablo td:first-child{text-align:left}
+.tTablo td{padding:4px 6px;text-align:right;border-bottom:1px solid #0f141e;white-space:nowrap;color:var(--metin)}
+.tTablo td:first-child{font:500 11px var(--sans);color:var(--soluk);display:flex;align-items:center;gap:7px}
+.tTablo td:first-child i{width:8px;height:8px;border-radius:50%;display:block;flex:none}
+.tTablo td span{color:var(--sessiz)}.tTablo td.guclu{color:var(--dolum)}
+.tNot{margin-top:6px;font-size:10.5px}
+@media (max-width:1000px){main{grid-template-columns:1fr;grid-template-rows:62vh auto}#kok{height:auto;min-height:100vh;grid-template-rows:56px auto auto}.sag{border-top:1px solid var(--cizgi)}.kaynak{display:none}.tGovde{grid-template-columns:1fr;grid-template-rows:240px auto}}
+</style>
+</head>
+<body>
+<div id="kok">
+  <header>
+    <div class="marka"><b>HÜCRE MİKROSKOBU</b> · BTC</div>
+    <div class="fiyat" id="fiyat">—</div>
+    <div class="gorus"><span class="hap" id="gorus">bağlanıyor</span><div class="noktalar" id="noktalar"></div><span class="bekle" id="bekle"></span></div>
+    <div class="kaynak" id="kaynak">birleşik defter servisi bekleniyor</div>
+    <a class="evrimBag" href="evrim.html?v=1">EVRİM →</a>
+  </header>
+  <main>
+    <section class="sol">
+      <canvas id="doku"></canvas>
+      <div class="lejant">
+        <span><i style="background:var(--alis)"></i>alış kademe hücresi</span><span><i style="background:var(--satis)"></i>satış kademe hücresi</span>
+        <span><i style="background:var(--dolum)"></i>dolum (piyasa yiyor)</span><span><i style="border:1.5px solid var(--hayalet)"></i>hayalet (ekle-çek)</span>
+        <span><i style="background:var(--yenile)"></i>gizli likidite yenilenmesi</span><span><i style="background:var(--noron)"></i>asistan nöron · dendrit = okuduğu kademeler</span>
+      </div>
+      <div class="uyari" id="uyari"><div>Birleşik defter servisinden 20 saniyedir veri gelmiyor.<br>Servis kapalıysa PowerShell'de <code>node aggr/defter/servis.mjs</code> çalıştırın;<br>açıksa bilgisayar şu an çok yoğun olabilir. Sayfa kendiliğinden yeniden bağlanır.</div></div>
+    </section>
+    <section class="sag">
+      <div class="mbas"><small>MİKROSKOP</small><h2 id="secAd">—</h2><p id="secAlt">Soldaki bir kademeye ya da nörona tıklayın.</p></div>
+      <div style="display:grid;grid-template-rows:300px minmax(0,1fr);min-height:0">
+        <canvas id="mikro"></canvas>
+        <div class="organeller" id="organeller"></div>
+      </div>
+    </section>
+  </main>
+  <section class="tahmin">
+    <div class="tBas">
+      <div class="tBaslik"><small>HÜCRE → TAHMİN</small><h3>Hücrelerin kararı TimesFM-fin tahminine bağlı</h3></div>
+      <div class="tDurum" id="tDurum">köprü bekleniyor</div>
+    </div>
+    <div class="tAkis" id="tAkis"></div>
+    <div class="tGovde">
+      <div class="tGrafik"><canvas id="tCv"></canvas>
+        <div class="tLejant">
+          <span><i class="cizgi" style="background:var(--metin)"></i>fiyat · hacim saati</span>
+          <span><i class="yelpaze"></i>TimesFM %10–%90 · ortalama yol</span>
+          <span><i style="background:var(--yenile)"></i>hücre kararı</span>
+          <span><i style="background:var(--dolum)"></i>Hücre → TimesFM</span>
+          <span><i class="cizgi" style="background:var(--alis)"></i>şerit: organizma kararı</span>
+          <span><i class="cizgi" style="background:repeating-linear-gradient(90deg,var(--hayalet) 0 2px,transparent 2px 5px)"></i>akış kesintisi (karneye girmez)</span>
+        </div>
+        <div class="uyari" id="tUyari"><div>Hücre → TimesFM köprüsü çalışmıyor.<br><code>node aggr/tahmin/kopru.mjs</code> ve TimesFM sunucusu gerekir.</div></div></div>
+      <div class="tSag">
+        <div class="tSekme"><button data-kume="hepsi" class="secili">bütün adımlar</button><button data-kume="karar">hücre yön kararında</button><span class="ara"></span><button data-ufuk="2">2 adım</button><button data-ufuk="8">8</button><button data-ufuk="32" class="secili">32 adım</button></div>
+        <div id="tKarne"><div class="kucuk">Karne, ilk tahminlerin sonucu gerçekleşince dolar (32 adım ≈ 320 BTC işlem).</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="hucre.js?v=8"></script>
+<script src="ekran.js?v=8"></script>
+<script src="tahmin_panel.js?v=8"></script>
+</body>
+</html>

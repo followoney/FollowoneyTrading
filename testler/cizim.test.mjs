@@ -147,7 +147,7 @@ test('çizim: indikatör eklenmeden grafik boş; eklenince yapı, likidite, kuru
   await bekle(1500);
   assert.doesNotMatch(env.yazilar.join(' | '), /CHoCH|BOS|BSL|SSL|OTE/, 'indikatör yokken grafikte yapışık çizim yok');
   assert.deepEqual(Object.keys(L.durum().mtf), [], 'indikatör yokken üst dilim indirilmez');
-  for (const k of ['fy', 'bolge', 'likidite', 'seviye', 'trend', 'kurulum', 'ote', 'duvar', 'gunprofil', 'buyukislem', 'hacim', 'ema', 'vwap']) assert.ok(L.gosterge.ekle(k), k + ' eklendi');
+  for (const k of ['fy', 'bolge', 'likidite', 'seviye', 'trend', 'kurulum', 'ote', 'kademe', 'gunprofil', 'buyukislem', 'hacim', 'ema', 'vwap']) assert.ok(L.gosterge.ekle(k), k + ' eklendi');
   await bekle(3200);
   const d = L.durum();
   L.durdur();
@@ -158,8 +158,7 @@ test('çizim: indikatör eklenmeden grafik boş; eklenince yapı, likidite, kuru
   const metin = env.yazilar.join(' | ');
   assert.match(metin, /BSL|SSL|EQH|EQL/, 'likidite etiketi');
   assert.ok(d.defterPanosu, 'DEFTER ayrı panoya kuruldu');
-  assert.match(metin, /\$\/satır/, 'DOM merdiveni çizildi (kademe adımı)');
-  assert.match(metin, /FİYAT/, 'DOM kolon başlıkları');
+  assert.ok(L.kademe().hazir && L.kademe().kademe > 10, 'kademe profili birleşik defteri topladı');
   assert.ok(d.defter.hl.ok, 'Hyperliquid deftere katıldı');
   assert.ok(d.kurulum && d.kurulum.kurulum >= 0, 'kullanıcı stratejisi (MTF kurulum) hesaplandı');
   assert.ok(d.isi && d.isi.sutun >= 1, 'ısı haritası örnek aldı');
@@ -177,15 +176,16 @@ test('çizim: fiyat ekseni geçici olarak boşken (zaman dilimi değişimi) hata
   const opt = buildTemplate(0).states.chart.indicators.lie_motor.options;
   bars.forEach((b, i) => L.mum({ t: b.t, ts: b.t, tf: 300, o: b.o, h: b.h, l: b.l, c: b.c, kapali: i < bars.length - 1, opt }));
   await bekle(1500);
+  L.gosterge.ekle('kademe');
   bos = false;
   await bekle(1600);
-  const d = L.durum();
+  const d = L.durum(), kd = L.kademe();
   L.durdur();
   assert.deepEqual(d.hata, {}, JSON.stringify(d.hata));
-  assert.match(env.yazilar.join(' | '), /\$\/satır/, 'defter çizildi');
+  assert.ok(kd.hazir && kd.kademe > 0, 'kademe profili çizildi');
 });
 
-test('defter panosu: her bölüm (EMİR DEFTERİ, DOM, ISI, İŞLEMLER, PİYASA, HABERLER) karanlık ve açık temada hatasız çizilir; dar panoda tek bölüm açık kalır', { timeout: 150000 }, async (t0) => {
+test('defter panosu: her bölüm (ISI, İŞLEMLER, PİYASA, HABERLER) karanlık ve açık temada hatasız çizilir; dar panoda tek bölüm açık kalır', { timeout: 150000 }, async (t0) => {
   const b1 = bir1mSon(10);
   const bars = ornekle(b1, 300).slice(-600);
   const grafik = grafikKur(bars, 0, 200);
@@ -194,12 +194,12 @@ test('defter panosu: her bölüm (EMİR DEFTERİ, DOM, ISI, İŞLEMLER, PİYASA,
   const opt = buildTemplate(0).states.chart.indicators.lie_motor.options;
   bars.forEach((b, i) => L.mum({ t: b.t, ts: b.t, tf: 300, o: b.o, h: b.h, l: b.l, c: b.c, kapali: i < bars.length - 1, opt }));
   await bekle(2300);
-  const beklenen = { defter: /BİRİKİMLİ DERİNLİK/, dom: /TOPLAM/, isi: /son 30 dk|dk birikti/, islem: /CVD|BORSA/ };
+  const beklenen = { isi: /son 30 dk|dk birikti/, islem: /CVD|BORSA/ };
   for (const [tema, palet] of [['koyu', 'neon'], ['acik', 'klasik'], ['acik', 'renkkoru']]) {
     const t = L.tema(tema, palet);
     assert.equal(t.mod, tema);
-    assert.equal(t.zemin, tema === 'acik' ? '#FCFBF7' : '#15171C'); // tasarım dili v34: krem ve grafit
-    for (const id of ['defter', 'dom', 'isi', 'islem', 'piyasa', 'haber', 'bildirim', 'masa']) {
+    assert.equal(t.zemin, tema === 'acik' ? '#F8F9FB' : '#1D2026'); // tasarım dili v47: cam beyazı ve yumuşak grafit
+    for (const id of ['isi', 'islem', 'piyasa', 'haber', 'bildirim', 'masa']) {
       env.yazilar.length = 0;
       assert.deepEqual(L.defterAc(id), [id], 'dar panoda yalnız ' + id + ' açık');
       await bekle(420); if (beklenen[id]) await gorunce(env.yazilar, beklenen[id]);
@@ -347,4 +347,62 @@ test('pozisyon ve alarm katmanı: çizgiler, etiketler, panel ve seçenekler iki
     L.poz.koy(null); L.alarmlar.liste().length = 0; L.poz.tik(); for (let k = 0; k < 40 && el('lie-pe').length + el('lie-al').length; k++) await bekle(150); assert.equal(el('lie-pe').length + el('lie-al').length + el('lie-pz').length, 0, 'temizlik');
     const d = L.durum(); L.durdur(); assert.deepEqual(d.hata, {}); assert.deepEqual(hatalar || [], []);
   }
+});
+
+test('çizim araçları: fib seviyeleri kullanıcıdan, çizgi adları, kutu orta çizgisi ve uzatma; hepsi hatasız çizilir', { timeout: 40000 }, async () => {
+  const b1 = bir1mSon(20);
+  const bars = ornekle(b1, 900).slice(-600);
+  const tzOff = 3 * 3600;
+  const grafik = grafikKur(bars, tzOff);
+  const env = ortamKur(b1, grafik);
+  const A = bars[bars.length - 120], B = bars[bars.length - 40], C2 = bars[bars.length - 80];
+  const kayit = [
+    { id: 'f1', tip: 'fib', s: 'BTC', a: { t: A.t, p: A.l }, b: { t: B.t, p: B.h }, sev: [[0, 1], [0.5, 1], [0.618, 1], [0.786, 1], [1, 1], [1.414, 1], [0.236, 0]], sol: true, m: 'Ana dalga' },
+    { id: 't1', tip: 'trend', s: 'BTC', a: { t: A.t, p: A.c }, b: { t: B.t, p: B.c }, sag: true, m: 'Destek trendi', yazi: 14 },
+    { id: 'k1', tip: 'kutu', s: 'BTC', a: { t: A.t, p: A.h }, b: { t: B.t, p: A.l }, orta: true, sag: true, dolgu: 0.2, saydam: 0.5, stil: 1, m: 'OB 4s' },
+    { id: 'k2', tip: 'kanal', s: 'BTC', a: { t: A.t, p: A.c }, b: { t: B.t, p: B.c }, c: { t: C2.t, p: C2.c * 1.01 }, sol: true, sag: true, orta: false },
+    { id: 'y1', tip: 'yatay', s: 'BTC', a: { t: A.t, p: B.c }, m: 'Direnç', fiyat: false }
+  ];
+  const depo = { 'lie.cizimler.v1': JSON.stringify(kayit) };
+  globalThis.localStorage = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v); }, removeItem: (k) => { delete depo[k]; } };
+  try {
+    const L = motoruYukle();
+    const opt = buildTemplate(0).states.chart.indicators.lie_motor.options;
+    bars.forEach((b, i) => L.mum({ t: b.t + tzOff, ts: b.t, tf: 900, o: b.o, h: b.h, l: b.l, c: b.c, va: 5e5, vt: 4e5, kapali: i < bars.length - 1, opt }));
+    await gorunce(env.yazilar, /Ana dalga/, /OB 4s/, /1\.414/);
+    const d = L.durum(); L.durdur();
+    assert.deepEqual(d.hata, {}, 'katman hatası: ' + JSON.stringify(d.hata));
+    const metin = env.yazilar.join(' | ');
+    for (const ad of ['Ana dalga', 'Destek trendi', 'OB 4s', 'Direnç']) assert.match(metin, new RegExp(ad), ad + ' adı çizildi');
+    assert.match(metin, /1\.414  \d/, 'kullanıcının eklediği fib seviyesi fiyatıyla çizildi');
+    assert.doesNotMatch(metin, /0\.236  \d/, 'kapatılan fib seviyesi çizilmedi');
+    assert.equal(d.ui.surekli, false, 'çizimden sonra imlece dönülür (sürekli kip kapalı)');
+  } finally { delete globalThis.localStorage; }
+});
+
+test('kademe profili: sağ kenarda ince çizgiler; kademeye tıklayınca seçilir ve kart açılır, iğnelenir; boşa tıklayınca seçim kapanır', { timeout: 40000 }, async () => {
+  const b1 = bir1mSon(10);
+  const bars = ornekle(b1, 300).slice(-500);
+  const tzOff = 3 * 3600;
+  const grafik = grafikKur(bars, tzOff);
+  const env = ortamKur(b1, grafik);
+  const L = motoruYukle();
+  const opt = buildTemplate(0).states.chart.indicators.lie_motor.options;
+  bars.forEach((b, i) => L.mum({ t: b.t + tzOff, ts: b.t, tf: 300, o: b.o, h: b.h, l: b.l, c: b.c, va: 5e5, vt: 4e5, kapali: i < bars.length - 1, opt }));
+  assert.ok(L.gosterge.ekle('kademe'), 'kademe eklendi');
+  for (let k = 0; k < 60 && !(L.kademe().hazir && L.kademe().bolge); k++) await bekle(100);
+  const d0 = L.kademe();
+  assert.ok(d0.hazir && d0.kademe > 10 && d0.adim > 0, 'defter kovalara toplandı: ' + JSON.stringify(d0));
+  const B = d0.bolge, n0 = env.yazilar.length;
+  assert.ok(B.x2 - B.x1 <= 130, 'ince sütun (mumları kapatmaz): ' + (B.x2 - B.x1) + ' px');
+  assert.ok(L.kademeTikla(B.x1 + 30, 692 * 0.5), 'kademeye tıklama seçti');
+  await bekle(300);
+  const d1 = L.kademe();
+  assert.ok(d1.sec && d1.kart, 'seçim ve kart var');
+  assert.equal(L.kademeTikla(200, 300), false, 'boş yere tıklama kademe seçmez');
+  await bekle(200);
+  assert.ok(!L.kademe().sec, 'boşa tıklayınca seçim kapandı');
+  assert.doesNotMatch(env.yazilar.slice(n0).join(' | '), /alış|satış/, 'grafiğe kademe yazısı basılmaz (bilgi kartta)');
+  const d = L.durum(); L.durdur();
+  assert.deepEqual(d.hata, {}, 'katman hatası: ' + JSON.stringify(d.hata));
 });

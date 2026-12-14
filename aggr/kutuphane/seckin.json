@@ -1,0 +1,129 @@
+[
+  {
+    "id": "belkhayate", "ad": "Belkhayate Timing", "kisa": "Belkhayate", "tur": "osilator", "kat": "Seçkin", "yazar": "Mostafa Belkhayate · uufuk No 172",
+    "aciklama": "Fiyatı son n mumun orta noktasına (ortalama (Y+D)/2) göre, ortalama mum boyunun f katı birimle ölçer ve mum olarak çizer. ±4 dışı gerilmiş, ±8 aşırı. Heikin-Ashi yumuşatma mumları pürüzsüzleştirir. AL: −4 bölgesinden yukarı çıkış, SAT: +4 bölgesinden aşağı iniş.",
+    "lehce": "metastock",
+    "girdiler": [
+      { "k": "n", "ad": "Uzunluk", "v": 5, "min": 2, "max": 100 },
+      { "k": "f", "ad": "Birim (mum boyu katı)", "v": 0.2, "min": 0.05, "max": 1, "adim": 0.01 },
+      { "k": "ha", "ad": "Heikin-Ashi yumuşatma", "v": 0, "min": 0, "max": 1, "tip": "evet" }
+    ],
+    "formul": "m := Mov((H+L)/2, n, S);\nr := Mov(H-L, n, S) * f;\nr := If(r > 0, r, 0.0000001);\nto := (O-m)/r; th := (H-m)/r; tl := (L-m)/r; tc := (C-m)/r;\nhc := (to+th+tl+tc)/4;\nho := If(Cum(1) <= n+1, (to+tc)/2, (PREV + Ref(hc,-1))/2);\nmo := If(ha, ho, to); mc := If(ha, hc, tc);\nmh := If(ha, Max(th, Max(ho, hc)), th); ml := If(ha, Min(tl, Min(ho, hc)), tl);",
+    "mum": { "o": "mo", "h": "mh", "l": "ml", "c": "mc" },
+    "seviyeler": [0, { "v": 4, "renk": "bear" }, { "v": -4, "renk": "bull" }, { "v": 8, "renk": "bear" }, { "v": -8, "renk": "bull" }],
+    "bolgeler": [{ "alt": 4, "ust": 8, "renk": "bear" }, { "alt": -8, "ust": -4, "renk": "bull" }],
+    "sinyaller": [{ "f": "Cross(mc, -4)", "yon": 1, "metin": "AL" }, { "f": "Cross(4, mc)", "yon": -1, "metin": "SAT" }]
+  },
+  {
+    "id": "gravity", "ad": "Belkhayate Gravity · barycentre", "kisa": "Gravity", "tur": "fiyat", "kat": "Seçkin", "yazar": "Mostafa Belkhayate",
+    "aciklama": "Son n mumun en küçük kareler polinomu (ağırlık merkezi) ve artıkların sapmasının 1,618 / 2,618 katı bantlar. Uydurma son muma göre yapılır: yeni mum gelince bütün eğri yeniden çizilir (geleceğe bakar), geçmiş sinyal olarak okunmaz.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "n", "ad": "Uzunluk", "v": 180, "min": 20, "max": 1000 }, { "k": "d", "ad": "Polinom derecesi", "v": 3, "min": 1, "max": 6 }],
+    "formul": "g := PolyReg((H+L+C)/3, n, d);\ns := PolyStd((H+L+C)/3, n, d);",
+    "cizgiler": [
+      { "f": "g + 2.618*s", "ad": "Üst 2", "renk": "bear", "kal": 1, "sil": 0.55 },
+      { "f": "g + 1.618*s", "ad": "Üst 1", "renk": "bear", "kal": 1.3 },
+      { "f": "g", "ad": "Merkez", "renk": "amber", "kal": 2.2 },
+      { "f": "g - 1.618*s", "ad": "Alt 1", "renk": "bull", "kal": 1.3 },
+      { "f": "g - 2.618*s", "ad": "Alt 2", "renk": "bull", "kal": 1, "sil": 0.55 }
+    ]
+  },
+  {
+    "id": "most", "ad": "MOST · Moving Stop Loss", "kisa": "MOST", "tur": "fiyat", "kat": "Seçkin", "yazar": "Anıl Özekşi · uufuk No 163/289/442/483/491",
+    "aciklama": "Üstel ortalamanın ± % bandı; ortalama karşı bandı kesince taraf değiştirir. Çizgi yükselişte mavi, düşüşte pembe. Yüzde, grafiğin mum boyuna göre ölçeklenir (kapatılabilir).",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "per", "ad": "Ortalama uzunluğu", "v": 3, "min": 1, "max": 200 }, { "k": "yuzde", "ad": "Bant %", "v": 2, "min": 0.05, "max": 20, "adim": 0.05, "yuzde": true }],
+    "formul": "a1 := Mov(C, per, E); a2 := a1*(1-yuzde/100); a3 := a1*(1+yuzde/100);\nb1 := If(a1 < PREV, a2, If(a2 > PREV, a2, PREV));\nb2 := If(a1 > PREV, a3, If(a3 < PREV, a3, PREV));\nk1 := Cross(a1, Ref(b2,-1)); k2 := Cross(Ref(b1,-1), a1);\ns1 := BarsSince(k1) < BarsSince(k2);\nmost := If(s1, b1, b2);",
+    "cizgiler": [{ "f": "a1", "ad": "Ortalama", "renk": "soluk", "kal": 1, "sil": 0.7 }, { "f": "most", "ad": "MOST", "renkF": "If(s1, 1, -1)", "kal": 2 }],
+    "sinyaller": [{ "f": "Cross(s1, 0.5)", "yon": 1, "metin": "AL" }, { "f": "Cross(0.5, s1)", "yon": -1, "metin": "SAT" }]
+  },
+  {
+    "id": "ott", "ad": "OTT · Optimized Trend Tracker", "kisa": "OTT", "tur": "fiyat", "kat": "Seçkin", "yazar": "Anıl Özekşi · uufuk No 533",
+    "aciklama": "Değişken (VIDYA) ortalamanın 2 mum gerisinden ±%/2 izleyen çizgi. Ortalama OTT'yi yukarı keserse AL, aşağı keserse SAT.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "per", "ad": "Uzunluk", "v": 2, "min": 1, "max": 100 }, { "k": "opt", "ad": "Yüzde", "v": 1.4, "min": 0.1, "max": 20, "adim": 0.1, "yuzde": true }],
+    "formul": "v := Mov(C, per, VAR);\nq1 := Ref(v,-2)*(1+opt/200); q2 := Ref(v,-2)*(1-opt/200);\nott := If(Cum(1) <= 3, v, If(q1 <= PREV, q1, If(q2 >= PREV, q2, PREV)));",
+    "cizgiler": [{ "f": "v", "ad": "VAR", "renk": "mavi", "kal": 1.3 }, { "f": "ott", "ad": "OTT", "renkF": "v - ott", "kal": 2.2 }],
+    "sinyaller": [{ "f": "Cross(v, ott)", "yon": 1, "metin": "AL" }, { "f": "Cross(ott, v)", "yon": -1, "metin": "SAT" }]
+  },
+  {
+    "id": "supertrend_td", "ad": "SuperTrend TD · uufuk", "kisa": "ST-TD", "tur": "fiyat", "kat": "Seçkin", "yazar": "uufuk No 121/175/391",
+    "aciklama": "3 mumluk EMA'nın ATR bantları; yön, ortalamanın son 13 mumluk karşı bandı kesmesiyle (TD) değişir. Sistemdeki klasik Supertrend'den farklı: daha geç döner, yatayda daha az yanılır.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "factor", "ad": "Çarpan", "v": 1, "min": 0.2, "max": 10, "adim": 0.1 }, { "k": "pd", "ad": "ATR uzunluğu", "v": 10, "min": 1, "max": 100 }, { "k": "pd1", "ad": "TD uzunluğu", "v": 13, "min": 1, "max": 100 }],
+    "formul": "c1 := Mov(C, 3, E);\nup := c1 + factor*ATR(pd); dn := c1 - factor*ATR(pd);\ntd := If(Cross(c1, LLV(up, pd1)), 1, If(Cross(HHV(dn, pd1), c1), -1, PREV));\ndnx := If(dn = HighestSince(1, Cross(td, 0), dn), dn, PREV);\nupx := If(up = LowestSince(1, Cross(0, td), up), up, PREV);\nst := If(td = 1, dnx, upx);",
+    "cizgiler": [{ "f": "st", "ad": "SuperTrend", "renkF": "td", "kal": 2, "tip": "basamak" }],
+    "sinyaller": [{ "f": "Cross(td, 0)", "yon": 1, "metin": "AL" }, { "f": "Cross(0, td)", "yon": -1, "metin": "SAT" }]
+  },
+  {
+    "id": "qqe", "ad": "QQE · Quantitative Qualitative Estimation", "kisa": "QQE", "tur": "osilator", "kat": "Seçkin", "yazar": "uufuk No 3/220/520",
+    "aciklama": "RSI'ın üstel ortalaması (hızlı) ve onun oynaklığa göre izleyen seviyesi (yavaş, 4,236 × Wilder ATR). Hızlı yavaşı keserse yön.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "n", "ad": "RSI uzunluğu", "v": 14, "min": 2, "max": 100 }, { "k": "m", "ad": "Yumuşatma", "v": 5, "min": 1, "max": 50 }],
+    "formul": "hiz := QQEF(n, m); yav := QQES(n, m);",
+    "cizgiler": [{ "f": "hiz - 50", "ad": "Hızlı", "renk": "mavi", "kal": 2, "tip": "alan" }, { "f": "yav - 50", "ad": "Yavaş", "renk": "amber", "kal": 1.3 }],
+    "seviyeler": [0, { "v": 20, "renk": "bear" }, { "v": -20, "renk": "bull" }],
+    "sinyaller": [{ "f": "Cross(hiz, yav)", "yon": 1, "metin": "AL" }, { "f": "Cross(yav, hiz)", "yon": -1, "metin": "SAT" }]
+  },
+  {
+    "id": "ifish", "ad": "Inverse Fisher RSI", "kisa": "IFish RSI", "tur": "osilator", "kat": "Seçkin", "yazar": "Vervoort · uufuk No 293/432/461",
+    "aciklama": "RSI'ı −5…+5 aralığına taşıyıp ağırlıklı ortalamayla yumuşatır, ters Fisher (tanh) ile −1…+1'e sıkıştırır: kararlar uçlarda keskinleşir. −0,5 üstüne çıkış AL, +0,5 altına iniş SAT.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "n", "ad": "RSI uzunluğu", "v": 14, "min": 2, "max": 100 }, { "k": "w", "ad": "Ağırlıklı ortalama", "v": 9, "min": 1, "max": 100 }],
+    "formul": "v1 := 0.1*(RSI(n)-50);\nv2 := Mov(v1, w, W);\ny := (Exp(2*v2)-1)/(Exp(2*v2)+1);",
+    "cizgiler": [{ "f": "y", "ad": "IFish", "kal": 2, "tip": "alan", "yonRenk": true, "renk": "mavi" }],
+    "seviyeler": [0, { "v": 0.5, "renk": "bear" }, { "v": -0.5, "renk": "bull" }],
+    "bolgeler": [{ "alt": 0.5, "ust": 1, "renk": "bear" }, { "alt": -1, "ust": -0.5, "renk": "bull" }],
+    "olcek": { "min": -1.08, "max": 1.08 },
+    "sinyaller": [{ "f": "Cross(y, -0.5)", "yon": 1, "metin": "AL" }, { "f": "Cross(0.5, y)", "yon": -1, "metin": "SAT" }]
+  },
+  {
+    "id": "wavetrend", "ad": "WaveTrend", "kisa": "WaveTrend", "tur": "osilator", "kat": "Seçkin", "yazar": "LazyBear · uufuk No 529/530",
+    "aciklama": "Tipik fiyatın kendi üstel ortalamasından sapması, ortalama mutlak sapmanın 0,015 katıyla ölçülür (CCI benzeri), sonra yumuşatılır. Aşırı bölgede kesişim sinyaldir.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "n1", "ad": "Kanal uzunluğu", "v": 10, "min": 2, "max": 100 }, { "k": "n2", "ad": "Ortalama uzunluğu", "v": 21, "min": 2, "max": 100 }],
+    "formul": "ap := (H+L+C)/3;\nesa := Mov(ap, n1, E);\nd := Mov(Abs(ap - esa), n1, E);\nci := (ap - esa) / (0.015 * d);\nwt1 := Mov(ci, n2, E); wt2 := Mov(wt1, 4, S);",
+    "cizgiler": [{ "f": "wt1 - wt2", "ad": "Fark", "tip": "histogram" }, { "f": "wt1", "ad": "WT1", "renk": "mavi", "kal": 2 }, { "f": "wt2", "ad": "WT2", "renk": "bear", "kal": 1.2 }],
+    "seviyeler": [0, { "v": 53, "renk": "bear" }, { "v": 60, "renk": "bear" }, { "v": -53, "renk": "bull" }, { "v": -60, "renk": "bull" }],
+    "bolgeler": [{ "alt": 53, "ust": 60, "renk": "bear" }, { "alt": -60, "ust": -53, "renk": "bull" }],
+    "sinyaller": [{ "f": "Cross(wt1, wt2) AND wt1 < -53", "yon": 1, "metin": "AL" }, { "f": "Cross(wt2, wt1) AND wt1 > 53", "yon": -1, "metin": "SAT" }]
+  },
+  {
+    "id": "squeeze", "ad": "Squeeze Momentum", "kisa": "Squeeze", "tur": "osilator", "kat": "Seçkin", "yazar": "LazyBear · uufuk No 525",
+    "aciklama": "Bollinger bandı Keltner kanalının içine girince sıkışma (sarı nokta), çıkınca boşalma (yeşil nokta). Histogram: fiyatın kanal ortasından sapmasının doğrusal regresyon değeri; koyu = güçleniyor, açık = zayıflıyor.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "len", "ad": "Uzunluk", "v": 20, "min": 5, "max": 200 }, { "k": "bb", "ad": "BB çarpanı", "v": 2, "min": 0.5, "max": 5, "adim": 0.1 }, { "k": "kc", "ad": "KC çarpanı", "v": 1.5, "min": 0.5, "max": 5, "adim": 0.1 }],
+    "formul": "basis := Mov(C, len, S); dev := bb * Stdev(C, len);\nma := Mov(C, len, S); rng := Mov(H-L, len, S);\nsqzOn := (basis-dev > ma-rng*kc) AND (basis+dev < ma+rng*kc);\nval := LinearReg(C - ((HHV(H, len) + LLV(L, len))/2 + Mov(C, len, S))/2, len);",
+    "cizgiler": [{ "f": "val", "ad": "Momentum", "tip": "histogram" }, { "f": "If(sqzOn, 0, 0/0)", "ad": "Sıkışma", "tip": "nokta", "renk": "amber" }, { "f": "If(sqzOn, 0/0, 0)", "ad": "Serbest", "tip": "nokta", "renk": "mint" }]
+  },
+  {
+    "id": "sniper", "ad": "Sniper · çift yumuşatmalı momentum", "kisa": "Sniper", "tur": "osilator", "kat": "Seçkin", "yazar": "uufuk No 392",
+    "aciklama": "Fiyat değişiminin iki kez yumuşatılmış ortalamasının, mutlak değişimin aynı ortalamasına oranı (TSI ailesi), ±500 ölçeğinde. Sıfır kesişimi yön değişimidir.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "p1", "ad": "Uzun", "v": 10, "min": 2, "max": 100 }, { "k": "p2", "ad": "Kısa", "v": 2, "min": 1, "max": 50 }],
+    "formul": "d := C - Ref(C,-1);\ns := Mov(Mov(d, p1, E), p2, E) / Mov(Mov(Abs(d), p1, E), p2, E) * 500;",
+    "cizgiler": [{ "f": "s", "ad": "Sniper", "tip": "alan", "yonRenk": true, "renk": "mavi", "kal": 2 }],
+    "seviyeler": [0, { "v": 250, "renk": "bear" }, { "v": -250, "renk": "bull" }],
+    "sinyaller": [{ "f": "Cross(s, 0)", "yon": 1, "metin": "AL" }, { "f": "Cross(0, s)", "yon": -1, "metin": "SAT" }]
+  },
+  {
+    "id": "arsi", "ad": "ARSI · uyarlanır RSI", "kisa": "ARSI", "tur": "osilator", "kat": "Seçkin", "yazar": "uufuk No 277",
+    "aciklama": "RSI'ın yukarı ve aşağı ortalamaları, pencerede kaç yükselen / düşen mum olduğuna göre uyarlanan katsayıyla yumuşatılır.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "n", "ad": "Uzunluk", "v": 14, "min": 2, "max": 200 }],
+    "formul": "a := ARSI(n);",
+    "cizgiler": [{ "f": "a", "ad": "ARSI", "renk": "violet", "kal": 2 }],
+    "seviyeler": [50, { "v": 70, "renk": "bear" }, { "v": 30, "renk": "bull" }],
+    "bolgeler": [{ "alt": 70, "ust": 100, "renk": "bear" }, { "alt": 0, "ust": 30, "renk": "bull" }]
+  },
+  {
+    "id": "matrend", "ad": "MA Trend Filtresi · uufuk", "kisa": "MA Trend", "tur": "osilator", "kat": "Seçkin", "yazar": "uufuk No 405/406/409",
+    "aciklama": "Kapanış ortalamanın üstündeyse sayaç bir artar, altındaysa bir azalır; sayacın ortalaması sinyal çizgisidir. Sayaç ortalamasını keserse yön değişir.",
+    "lehce": "metastock",
+    "girdiler": [{ "k": "len", "ad": "Uzunluk", "v": 30, "min": 2, "max": 400 }],
+    "formul": "i1 := Mov(C, len, S);\na := If(C > i1, PREV+1, PREV-1);\ni2 := Mov(a, len, S);",
+    "cizgiler": [{ "f": "a - i2", "ad": "Fark", "tip": "histogram" }, { "f": "a - i2", "ad": "Trend", "renkF": "a - i2", "kal": 1.6 }],
+    "seviyeler": [0],
+    "sinyaller": [{ "f": "Cross(a, i2)", "yon": 1, "metin": "AL" }, { "f": "Cross(i2, a)", "yon": -1, "metin": "SAT" }]
+  }
+]

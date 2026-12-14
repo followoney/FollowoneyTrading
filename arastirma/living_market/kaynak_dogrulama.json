@@ -1,0 +1,722 @@
+{
+ "10.1016/0022-5193(70)90092-5": {
+  "ok": true,
+  "year": 1970,
+  "authors": "Keller, Segel",
+  "title": "Initiation of slime mold aggregation viewed as an instability",
+  "container": "Journal of Theoretical Biology"
+ },
+ "10.1109/3477.484436": {
+  "ok": true,
+  "year": 1996,
+  "authors": "Dorigo, Maniezzo, Colorni",
+  "title": "Ant system: optimization by a colony of cooperating agents",
+  "container": "IEEE Transactions on Systems, Man, and Cybernetics, Part B (Cybernetics)"
+ },
+ "10.1007/BF02223791": {
+  "ok": true,
+  "year": 1959,
+  "authors": "Grassé",
+  "title": "La reconstruction du nid et les coordinations interindividuelles chezBellicositermes natalensis etCubitermes sp. la théorie de la stigmergie: Essai d'interprétation du comportement des termites constructeurs",
+  "container": "Insectes Sociaux"
+ },
+ "10.1162/106454699568700": {
+  "ok": true,
+  "year": 1999,
+  "authors": "Theraulaz, Bonabeau",
+  "title": "A Brief History of Stigmergy",
+  "container": "Artificial Life"
+ },
+ "10.1016/0040-5809(70)90039-0": {
+  "ok": true,
+  "year": 1970,
+  "authors": "MacArthur",
+  "title": "Species packing and competitive equilibrium for many species",
+  "container": "Theoretical Population Biology"
+ },
+ "10.1038/227520a0": {
+  "ok": true,
+  "year": 1970,
+  "authors": "PRICE",
+  "title": "Selection and Covariance",
+  "container": "Nature"
+ },
+ "10.1109/RISP.1994.296580": {
+  "ok": true,
+  "year": null,
+  "authors": "Forrest, Perelson, Allen",
+  "title": "Self-nonself discrimination in a computer",
+  "container": "Proceedings of 1994 IEEE Computer Society Symposium on Research in Security and Privacy"
+ },
+ "10.1109/TEVC.2002.1011539": {
+  "ok": true,
+  "year": 2002,
+  "authors": "de Castro, Von Zuben",
+  "title": "Learning and optimization using the clonal selection principle",
+  "container": "IEEE Transactions on Evolutionary Computation"
+ },
+ "10.1146/annurev.iy.12.040194.005015": {
+  "ok": true,
+  "year": 1994,
+  "authors": "Matzinger",
+  "title": "Tolerance, Danger, and the Extended Family",
+  "container": "Annual Review of Immunology"
+ },
+ "10.1093/biomet/41.1-2.100": {
+  "ok": true,
+  "year": 1954,
+  "authors": "PAGE",
+  "title": "CONTINUOUS INSPECTION SCHEMES",
+  "container": "Biometrika"
+ },
+ "10.1093/jjfinec/nbt003": {
+  "ok": true,
+  "year": 2013,
+  "authors": "Cont, Kukanov, Stoikov",
+  "title": "The Price Impact of Order Book Events",
+  "container": "Journal of Financial Econometrics"
+ },
+ "10.1287/opre.1090.0780": {
+  "ok": true,
+  "year": 2010,
+  "authors": "Cont, Stoikov, Talreja",
+  "title": "A Stochastic Model for Order Book Dynamics",
+  "container": "Operations Research"
+ },
+ "10.1080/01621459.2014.982278": {
+  "ok": true,
+  "year": 2015,
+  "authors": "Huang, Lehalle, Rosenbaum",
+  "title": "Simulating and Analyzing Order Book Data: The Queue-Reactive Model",
+  "container": "Journal of the American Statistical Association"
+ },
+ "10.1073/pnas.0409157102": {
+  "ok": true,
+  "year": 2005,
+  "authors": "Farmer, Patelli, Zovko",
+  "title": "The predictive power of zero intelligence in financial markets",
+  "container": "Proceedings of the National Academy of Sciences"
+ },
+ "10.1080/14697688.2010.481632": {
+  "ok": true,
+  "year": 2011,
+  "authors": "Glattfelder, Dupuis, Olsen",
+  "title": "Patterns in high-frequency FX data: discovery of 12 empirical scaling laws",
+  "container": "Quantitative Finance"
+ },
+ "10.1103/PhysRevLett.85.461": {
+  "ok": true,
+  "year": 2000,
+  "authors": "Schreiber",
+  "title": "Measuring Information Transfer",
+  "container": "Physical Review Letters"
+ },
+ "10.21136/CMJ.1973.101168": {
+  "ok": true,
+  "year": 1973,
+  "authors": "Fiedler",
+  "title": "Algebraic connectivity of graphs",
+  "container": "Czechoslovak Mathematical Journal"
+ },
+ "10.1088/1742-5468/2008/10/P10008": {
+  "ok": true,
+  "year": 2008,
+  "authors": "Blondel, Guillaume, Lambiotte",
+  "title": "Fast unfolding of communities in large networks",
+  "container": "Journal of Statistical Mechanics: Theory and Experiment"
+ },
+ "10.1038/s41598-019-41695-z": {
+  "ok": true,
+  "year": 2019,
+  "authors": "Traag, Waltman, van Eck",
+  "title": "From Louvain to Leiden: guaranteeing well-connected communities",
+  "container": "Scientific Reports"
+ },
+ "10.1016/j.physrep.2012.03.001": {
+  "ok": true,
+  "year": 2012,
+  "authors": "Holme, Saramäki",
+  "title": "Temporal networks",
+  "container": "Physics Reports"
+ },
+ "10.2307/2981683": {
+  "ok": true,
+  "year": 1984,
+  "authors": "Dawid",
+  "title": "Present Position and Potential Developments: Some Personal Views: Statistical Theory: The Prequential Approach",
+  "container": "Journal of the Royal Statistical Society. Series A (General)"
+ },
+ "10.1198/016214506000001437": {
+  "ok": true,
+  "year": 2007,
+  "authors": "Gneiting, Raftery",
+  "title": "Strictly Proper Scoring Rules, Prediction, and Estimation",
+  "container": "Journal of the American Statistical Association"
+ },
+ "10.21314/JCF.2016.322": {
+  "ok": true,
+  "year": 2016,
+  "authors": "Bailey, Borwein, López de Prado",
+  "title": "The probability of backtest overfitting",
+  "container": "The Journal of Computational Finance"
+ },
+ "10.1023/A:1015059928466": {
+  "ok": true,
+  "year": 2002,
+  "authors": "Beyer, Schwefel",
+  "title": "Evolution strategies – A comprehensive introduction",
+  "container": "Natural Computing"
+ },
+ "10.1038/118558a0": {
+  "ok": true,
+  "year": 1926,
+  "authors": "VOLTERRA",
+  "title": "Fluctuations in the Abundance of a Species considered Mathematically1",
+  "container": "Nature"
+ },
+ "10.1016/j.physrep.2009.11.002": {
+  "ok": true,
+  "year": 2010,
+  "authors": "Fortunato",
+  "title": "Community detection in graphs",
+  "container": "Physics Reports"
+ },
+ "10.1103/RevModPhys.74.47": {
+  "ok": true,
+  "year": 2002,
+  "authors": "Albert, Barabási",
+  "title": "Statistical mechanics of complex networks",
+  "container": "Reviews of Modern Physics"
+ },
+ "10.2307/1968693": {
+  "ok": true,
+  "year": 1936,
+  "authors": "Murray, v. Neumann",
+  "title": "On Rings of Operators",
+  "container": "The Annals of Mathematics"
+ },
+ "10.1137/0302028": {
+  "ok": true,
+  "year": 1964,
+  "authors": "Wonham",
+  "title": "Some Applications of Stochastic Differential Equations to Optimal Nonlinear Filtering",
+  "container": "Journal of the Society for Industrial and Applied Mathematics Series A Control"
+ },
+ "10.1214/aoms/1177731118": {
+  "ok": true,
+  "year": 1945,
+  "authors": "Wald",
+  "title": "Sequential Tests of Statistical Hypotheses",
+  "container": "The Annals of Mathematical Statistics"
+ },
+ "10.1038/nature03204": {
+  "ok": true,
+  "year": 2005,
+  "authors": "Lieberman, Hauert, Nowak",
+  "title": "Evolutionary dynamics on graphs",
+  "container": "Nature"
+ },
+ "10.1017/S0305004100033193": {
+  "ok": true,
+  "year": 1958,
+  "authors": "Moran",
+  "title": "Random processes in genetics",
+  "container": "Mathematical Proceedings of the Cambridge Philosophical Society"
+ },
+ "10.1007/978-1-4613-8542-4": {
+  "ok": true,
+  "year": 1985,
+  "authors": "Liggett",
+  "title": "Interacting Particle Systems",
+  "container": "Grundlehren der mathematischen Wissenschaften"
+ },
+ "10.1017/CBO9780511815706": {
+  "ok": true,
+  "year": 2002,
+  "authors": "Gerstner, Kistler",
+  "title": "Spiking Neuron Models",
+  "container": ""
+ },
+ "10.1007/BF00275687": {
+  "ok": true,
+  "year": 1982,
+  "authors": "Oja",
+  "title": "Simplified neuron model as a principal component analyzer",
+  "container": "Journal of Mathematical Biology"
+ },
+ "10.1115/1.3662552": {
+  "ok": true,
+  "year": 1960,
+  "authors": "Kalman",
+  "title": "A New Approach to Linear Filtering and Prediction Problems",
+  "container": "Journal of Basic Engineering"
+ },
+ "10.1016/0047-259X(92)90042-E": {
+  "ok": true,
+  "year": 1992,
+  "authors": "Belavkin",
+  "title": "Quantum stochastic calculus and quantum nonlinear filtering",
+  "container": "Journal of Multivariate Analysis"
+ },
+ "10.1137/060651239": {
+  "ok": true,
+  "year": 2007,
+  "authors": "Bouten, Van Handel, James",
+  "title": "An Introduction to Quantum Filtering",
+  "container": "SIAM Journal on Control and Optimization"
+ },
+ "10.1103/PhysicsPhysiqueFizika.2.263": {
+  "ok": true,
+  "year": 1966,
+  "authors": "Kadanoff",
+  "title": "Scaling laws for ising models near \n<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\"><mml:msub><mml:mrow><mml:mi>T</mml:mi></mml:mrow><mml:mrow><mml:mi>c</mml:mi></mml:mrow></mml:msub></mml:math>",
+  "container": "Physics Physique Fizika"
+ },
+ "10.1103/PhysRevB.4.3174": {
+  "ok": true,
+  "year": 1971,
+  "authors": "Wilson",
+  "title": "Renormalization Group and Critical Phenomena. I. Renormalization Group and the Kadanoff Scaling Picture",
+  "container": "Physical Review B"
+ },
+ "10.1103/PhysRevA.52.R2493": {
+  "ok": true,
+  "year": 1995,
+  "authors": "Shor",
+  "title": "Scheme for reducing decoherence in quantum computer memory",
+  "container": "Physical Review A"
+ },
+ "10.1017/CBO9780511976667": {
+  "ok": true,
+  "year": 2012,
+  "authors": "Nielsen, Chuang",
+  "title": "Quantum Computation and Quantum Information",
+  "container": ""
+ },
+ "10.1109/34.192463": {
+  "ok": true,
+  "year": 1989,
+  "authors": "Mallat",
+  "title": "A theory for multiresolution signal decomposition: the wavelet representation",
+  "container": "IEEE Transactions on Pattern Analysis and Machine Intelligence"
+ },
+ "10.1080/01621459.1974.10482962": {
+  "ok": true,
+  "year": 1974,
+  "authors": "Hampel",
+  "title": "The Influence Curve and its Role in Robust Estimation",
+  "container": "Journal of the American Statistical Association"
+ },
+ "10.1038/236019a0": {
+  "ok": true,
+  "year": 1972,
+  "authors": "WILLIAMS, BJERKNES",
+  "title": "Stochastic Model for Abnormal Clone Spread through Epithelial Basal Layer",
+  "container": "Nature"
+ },
+ "10.1093/biomet/60.3.581": {
+  "ok": true,
+  "year": 1973,
+  "authors": "CLIFFORD, SUDBURY",
+  "title": "A model for spatial conflict",
+  "container": "Biometrika"
+ },
+ "10.1214/aop/1176996306": {
+  "ok": true,
+  "year": 1975,
+  "authors": "Holley, Liggett",
+  "title": "Ergodic Theorems for Weakly Interacting Infinite Systems and the Voter Model",
+  "container": "The Annals of Probability"
+ },
+ "10.1016/0167-2789(84)90256-2": {
+  "ok": true,
+  "year": 1984,
+  "authors": "Langton",
+  "title": "Self-reproduction in cellular automata",
+  "container": "Physica D: Nonlinear Phenomena"
+ },
+ "10.1113/jphysiol.1952.sp004764": {
+  "ok": true,
+  "year": 1952,
+  "authors": "Hodgkin, Huxley",
+  "title": "A quantitative description of membrane current and its application to conduction and excitation in nerve",
+  "container": "The Journal of Physiology"
+ },
+ "10.1007/BF01608499": {
+  "ok": true,
+  "year": 1976,
+  "authors": "Lindblad",
+  "title": "On the generators of quantum dynamical semigroups",
+  "container": "Communications in Mathematical Physics"
+ },
+ "10.1109/5.18626": {
+  "ok": true,
+  "year": 1989,
+  "authors": "Rabiner",
+  "title": "A tutorial on hidden Markov models and selected applications in speech recognition",
+  "container": "Proceedings of the IEEE"
+ },
+ "10.2307/1912559": {
+  "ok": true,
+  "year": 1989,
+  "authors": "Hamilton",
+  "title": "A New Approach to the Economic Analysis of Nonstationary Time Series and the Business Cycle",
+  "container": "Econometrica"
+ },
+ "10.1523/JNEUROSCI.18-24-10464.1998": {
+  "ok": true,
+  "year": 1998,
+  "authors": "Bi, Poo",
+  "title": "Synaptic Modifications in Cultured Hippocampal Neurons: Dependence on Spike Timing, Synaptic Strength, and Postsynaptic Cell Type",
+  "container": "The Journal of Neuroscience"
+ },
+ "10.1007/BF00317988": {
+  "ok": true,
+  "year": 1987,
+  "authors": "Freeman",
+  "title": "Simulation of chaotic EEG patterns with a dynamic model of the olfactory system",
+  "container": "Biological Cybernetics"
+ },
+ "10.1103/PhysRevLett.70.2401": {
+  "ok": false,
+  "err": "HTTP Error 404: Not Found"
+ },
+ "10.1126/science.1177894": {
+  "ok": true,
+  "year": 2010,
+  "authors": "Tero, Takagi, Saigusa",
+  "title": "Rules for Biologically Inspired Adaptive Network Design",
+  "container": "Science"
+ },
+ "10.1016/j.jtbi.2006.07.015": {
+  "ok": true,
+  "year": 2007,
+  "authors": "Tero, Kobayashi, Nakagaki",
+  "title": "A mathematical model for adaptive transport network in path finding by true slime mold",
+  "container": "Journal of Theoretical Biology"
+ },
+ "10.1016/j.jtbi.2012.06.017": {
+  "ok": true,
+  "year": 2012,
+  "authors": "Bonifaci, Mehlhorn, Varma",
+  "title": "Physarum can compute shortest paths",
+  "container": "Journal of Theoretical Biology"
+ },
+ "10.1016/S0896-6273(03)00149-1": {
+  "ok": true,
+  "year": 2003,
+  "authors": "Poirazi, Brannon, Mel",
+  "title": "Pyramidal Neuron as Two-Layer Neural Network",
+  "container": "Neuron"
+ },
+ "10.1146/annurev.neuro.28.061604.135703": {
+  "ok": true,
+  "year": 2005,
+  "authors": "London, Häusser",
+  "title": "DENDRITIC COMPUTATION",
+  "container": "Annual Review of Neuroscience"
+ },
+ "10.1038/4580": {
+  "ok": true,
+  "year": 1999,
+  "authors": "Rao, Ballard",
+  "title": "Predictive coding in the visual cortex: a functional interpretation of some extra-classical receptive-field effects",
+  "container": "Nature Neuroscience"
+ },
+ "10.1038/nrn2787": {
+  "ok": true,
+  "year": 2010,
+  "authors": "Friston",
+  "title": "The free-energy principle: a unified brain theory?",
+  "container": "Nature Reviews Neuroscience"
+ },
+ "10.1126/science.275.5306.1593": {
+  "ok": true,
+  "year": 1997,
+  "authors": "Schultz, Dayan, Montague",
+  "title": "A Neural Substrate of Prediction and Reward",
+  "container": "Science"
+ },
+ "10.3389/fncir.2015.00085": {
+  "ok": true,
+  "year": 2016,
+  "authors": "Frémaux, Gerstner",
+  "title": "Neuromodulated Spike-Timing-Dependent Plasticity, and Theory of Three-Factor Learning Rules",
+  "container": "Frontiers in Neural Circuits"
+ },
+ "10.1016/j.cell.2008.10.008": {
+  "ok": true,
+  "year": 2008,
+  "authors": "Turrigiano",
+  "title": "The Self-Tuning Neuron: Synaptic Scaling of Excitatory Synapses",
+  "container": "Cell"
+ },
+ "10.1097/00004647-200110000-00001": {
+  "ok": true,
+  "year": 2001,
+  "authors": "Attwell, Laughlin",
+  "title": "An Energy Budget for Signaling in the Grey Matter of the Brain",
+  "container": "Journal of Cerebral Blood Flow &amp; Metabolism"
+ },
+ "10.1073/pnas.91.22.10625": {
+  "ok": true,
+  "year": 1994,
+  "authors": "Pellerin, Magistretti",
+  "title": "Glutamate uptake into astrocytes stimulates aerobic glycolysis: a mechanism coupling neuronal activity to glucose utilization.",
+  "container": "Proceedings of the National Academy of Sciences"
+ },
+ "10.1126/science.1202529": {
+  "ok": true,
+  "year": 2011,
+  "authors": "Paolicelli, Bolasco, Pagani",
+  "title": "Synaptic Pruning by Microglia Is Necessary for Normal Brain Development",
+  "container": "Science"
+ },
+ "10.1016/0014-4827(65)90211-9": {
+  "ok": true,
+  "year": 1965,
+  "authors": "Hayflick",
+  "title": "The limited in vitro lifetime of human diploid cell strains",
+  "container": "Experimental Cell Research"
+ },
+ "10.1098/rstb.1952.0012": {
+  "ok": true,
+  "year": 1952,
+  "authors": "Turing",
+  "title": "The chemical basis of morphogenesis",
+  "container": "Philosophical Transactions of the Royal Society of London. Series B, Biological Sciences"
+ },
+ "10.1113/jphysiol.2014.271940": {
+  "ok": true,
+  "year": 2014,
+  "authors": "Levin",
+  "title": "Endogenous bioelectrical networks store non‐genetic patterning information during development and regeneration",
+  "container": "The Journal of Physiology"
+ },
+ "10.1073/pnas.94.2.719": {
+  "ok": true,
+  "year": 1997,
+  "authors": "Tsodyks, Markram",
+  "title": "The neural code between neocortical pyramidal neurons depends on neurotransmitter release probability",
+  "container": "Proceedings of the National Academy of Sciences"
+ },
+ "10.1152/jn.00686.2005": {
+  "ok": true,
+  "year": 2005,
+  "authors": "Brette, Gerstner",
+  "title": "Adaptive Exponential Integrate-and-Fire Model as an Effective Description of Neuronal Activity",
+  "container": "Journal of Neurophysiology"
+ },
+ "10.1007/BF00115009": {
+  "ok": true,
+  "year": 1988,
+  "authors": "Sutton",
+  "title": "Learning to predict by the methods of temporal differences",
+  "container": "Machine Learning"
+ },
+ "10.1523/JNEUROSCI.02-01-00032.1982": {
+  "ok": true,
+  "year": 1982,
+  "authors": "Bienenstock, Cooper, Munro",
+  "title": "Theory for the development of neuron selectivity: orientation specificity and binocular interaction in visual cortex",
+  "container": "The Journal of Neuroscience"
+ },
+ "10.1126/science.274.5293.1724": {
+  "ok": true,
+  "year": 1996,
+  "authors": "van Vreeswijk, Sompolinsky",
+  "title": "Chaos in Neuronal Networks with Balanced Excitatory and Inhibitory Activity",
+  "container": "Science"
+ },
+ "10.1146/annurev.neuro.29.051605.113038": {
+  "ok": true,
+  "year": 2007,
+  "authors": "Gold, Shadlen",
+  "title": "The Neural Basis of Decision Making",
+  "container": "Annual Review of Neuroscience"
+ },
+ "10.1037/0033-295X.85.2.59": {
+  "ok": true,
+  "year": 1978,
+  "authors": "Ratcliff",
+  "title": "A theory of memory retrieval.",
+  "container": "Psychological Review"
+ },
+ "10.1016/S0896-6273(02)01092-9": {
+  "ok": true,
+  "year": 2002,
+  "authors": "Wang",
+  "title": "Probabilistic Decision Making by Slow Reverberation in Cortical Circuits",
+  "container": "Neuron"
+ },
+ "10.1146/annurev.micro.55.1.165": {
+  "ok": true,
+  "year": 2001,
+  "authors": "Miller, Bassler",
+  "title": "Quorum Sensing in Bacteria",
+  "container": "Annual Review of Microbiology"
+ },
+ "10.1016/j.cell.2011.02.013": {
+  "ok": true,
+  "year": 2011,
+  "authors": "Hanahan, Weinberg",
+  "title": "Hallmarks of Cancer: The Next Generation",
+  "container": "Cell"
+ },
+ "10.1038/nrm2147": {
+  "ok": true,
+  "year": 2007,
+  "authors": "Vousden, Lane",
+  "title": "p53 in health and disease",
+  "container": "Nature Reviews Molecular Cell Biology"
+ },
+ "10.1038/bjc.1972.33": {
+  "ok": true,
+  "year": 1972,
+  "authors": "Kerr, Wyllie, Currie",
+  "title": "Apoptosis: A Basic Biological Phenomenon with Wideranging Implications in Tissue Kinetics",
+  "container": "British Journal of Cancer"
+ },
+ "10.1109/TNN.2003.820440": {
+  "ok": true,
+  "year": 2003,
+  "authors": "Izhikevich",
+  "title": "Simple model of spiking neurons",
+  "container": "IEEE Transactions on Neural Networks"
+ },
+ "10.1093/cercor/bhl152": {
+  "ok": true,
+  "year": 2007,
+  "authors": "Izhikevich",
+  "title": "Solving the Distal Reward Problem through Linkage of STDP and Dopamine Signaling",
+  "container": "Cerebral Cortex"
+ },
+ "10.1016/0014-4827(54)90165-2": {
+  "ok": true,
+  "year": 1954,
+  "authors": "Moberger, Lindström, Andersson",
+  "title": "Freeze-drying with a modified Glick-Malmström apparatus",
+  "container": "Experimental Cell Research",
+  "not": "YANLIŞ KAYNAK: DOI çözülüyor ama Abercrombie (temas ketlemesi) makalesi değil; kullanılmadı.",
+  "kullanilabilir": false
+ },
+ "10.1142/S2382626619500114": {
+  "ok": true,
+  "year": 2018,
+  "authors": "Xu, Gould, Howison",
+  "title": "Multi-Level Order-Flow Imbalance in a Limit Order Book",
+  "container": "Market Microstructure and Liquidity"
+ },
+ "10.1080/14697688.2018.1489139": {
+  "ok": true,
+  "year": 2018,
+  "authors": "Stoikov",
+  "title": "The micro-price: a high-frequency estimator of future prices",
+  "container": "Quantitative Finance"
+ },
+ "10.1080/14697680400000022": {
+  "ok": true,
+  "year": 2004,
+  "authors": "Bouchaud, Gefen, Potters",
+  "title": "Fluctuations and response in financial markets: the subtle nature of ‘random’ price changes",
+  "container": "Quantitative Finance"
+ },
+ "10.1103/PhysRevX.1.021006": {
+  "ok": true,
+  "year": 2011,
+  "authors": "Tóth, Lempérière, Deremble",
+  "title": "Anomalous Price Impact and the Critical Nature of Liquidity in Financial Markets",
+  "container": "Physical Review X"
+ },
+ "10.2307/1913210": {
+  "ok": true,
+  "year": 1985,
+  "authors": "Kyle",
+  "title": "Continuous Auctions and Insider Trading",
+  "container": "Econometrica"
+ },
+ "10.1142/S2382626615500057": {
+  "ok": true,
+  "year": 2015,
+  "authors": "Bacry, Mastromatteo, Muzy",
+  "title": "Hawkes Processes in Finance",
+  "container": "Market Microstructure and Liquidity"
+ },
+ "10.1093/biomet/58.1.83": {
+  "ok": true,
+  "year": 1971,
+  "authors": "HAWKES",
+  "title": "Spectra of some self-exciting and mutually exciting point processes",
+  "container": "Biometrika"
+ },
+ "10.1080/14697688.2019.1622295": {
+  "ok": true,
+  "year": 2019,
+  "authors": "Sirignano, Cont",
+  "title": "Universal features of price formation in financial markets: perspectives from deep learning",
+  "container": "Quantitative Finance"
+ },
+ "10.1109/TSP.2019.2907260": {
+  "ok": true,
+  "year": 2019,
+  "authors": "Zhang, Zohren, Roberts",
+  "title": "DeepLOB: Deep Convolutional Neural Networks for Limit Order Books",
+  "container": "IEEE Transactions on Signal Processing"
+ },
+ "10.1111/mafi.12413": {
+  "ok": true,
+  "year": 2023,
+  "authors": "Kolm, Turiel, Westray",
+  "title": "Deep order flow imbalance: Extracting alpha at multiple horizons from the limit order book",
+  "container": "Mathematical Finance"
+ },
+ "10.1007/BF00992698": {
+  "ok": true,
+  "year": 1992,
+  "authors": "Watkins, Dayan",
+  "title": "Q-learning",
+  "container": "Machine Learning"
+ },
+ "10.1145/1772690.1772758": {
+  "ok": true,
+  "year": 2010,
+  "authors": "Li, Chu, Langford",
+  "title": "A contextual-bandit approach to personalized news article recommendation",
+  "container": "Proceedings of the 19th international conference on World wide web"
+ },
+ "10.1080/01621459.1979.10481029": {
+  "ok": true,
+  "year": 1979,
+  "authors": "Schoen, Land",
+  "title": "A General Algorithm for Estimating a Markov-Generated Increment-Decrement Life Table with Applications to Marital-Status Patterns",
+  "container": "Journal of the American Statistical Association"
+ },
+ "10.1016/0304-405X(85)90044-3": {
+  "ok": true,
+  "year": 1985,
+  "authors": "Glosten, Milgrom",
+  "title": "Bid, ask and transaction prices in a specialist market with heterogeneously informed traders",
+  "container": "Journal of Financial Economics"
+ },
+ "10.1111/j.1540-6261.1991.tb03749.x": {
+  "ok": true,
+  "year": 1991,
+  "authors": "HASBROUCK",
+  "title": "Measuring the Information Content of Stock Trades",
+  "container": "The Journal of Finance"
+ },
+ "10.1080/14697688.2013.803148": {
+  "ok": true,
+  "year": 2013,
+  "authors": "Gould, Porter, Williams",
+  "title": "Limit order books",
+  "container": "Quantitative Finance"
+ },
+ "10.1038/s41586-019-1924-6": {
+  "ok": true,
+  "year": 2020,
+  "authors": "Dabney, Kurth-Nelson, Uchida",
+  "title": "A distributional code for value in dopamine-based reinforcement learning",
+  "container": "Nature"
+ }
+}

@@ -3,11 +3,10 @@
   // sürüklenir). Tam ekranda bütün bölümler yan yana durur. Fiyat merdivenleri: tekerlek/sürükle = kaydır, çift tık = fiyata dön.
   var KADEMELER = [1, 5, 10, 20, 30, 50, 100];
   var SATIR = { sik: { h: 13, f: 9.5 }, normal: { h: 16, f: 10.5 }, genis: { h: 20, f: 11.5 } };
+  // EMİR DEFTERİ ve MERDİVEN bölümleri v45'te grafiğe taşındı: Kademe Profili (engine/kademe.js), fiyatın hizasında, sağa yaslı.
   var BOLUMLER = [
     { id: 'takip', ad: 'TAKİP LİSTESİ', ikon: '<path d="M3 3.5h10M3 8h10M3 12.5h6"/><path d="M11.5 11l1.2 1.2 2-2.4"/>', html: true, kendi: function (B) { takipCiz(B); } },
     { id: 'emir', ad: 'İŞLEM · EMİR', ikon: '<path d="M5 13V3M2.6 5.4L5 3l2.4 2.4M11 3v10M8.6 10.6L11 13l2.4-2.4"/>', html: true, kendi: function (B) { emirPanelCiz(B); } },
-    { id: 'defter', ad: 'EMİR DEFTERİ', ikon: '<path d="M2 3.5h7M2 6.5h11M2 9.5h5M2 12.5h9"/>', mer: true },
-    { id: 'dom', ad: 'FOLLOWONEY · MERDİVEN', ikon: '<path d="M5.5 2v12M10.5 2v12M2 5h12M2 8h12M2 11h12"/>', mer: true },
     { id: 'isi', ad: 'ISI HARİTASI', ikon: '<path d="M2.5 2.5h3v3h-3zM6.5 6.5h3v3h-3zM10.5 10.5h3v3h-3z" fill="currentColor"/><path d="M10.5 2.5h3v3h-3zM2.5 10.5h3v3h-3z"/>', mer: true },
     { id: 'islem', ad: 'İŞLEMLER', ikon: '<path d="M2 11l3.2-4 2.8 2.6L11 5l3 3"/><path d="M2 14h12"/>' },
     { id: 'piyasa', ad: 'PİYASA', ikon: '<path d="M2.5 13.5v-4M6.2 13.5v-7M9.8 13.5v-5.5M13.5 13.5v-11"/>', html: true },
@@ -66,6 +65,7 @@
     yenile();
     document.body.appendChild(e);
     var r = anchor.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight;
+    for (var ua = anchor.parentElement; !r.width && !r.height && ua; ua = ua.parentElement) r = ua.getBoundingClientRect(); /* gizli düğme (üstüne gelince görünen) → görünür ebeveyne yaslan */
     if (yon === 'sag') { e.style.left = Math.round(r.right + 8) + 'px'; e.style.top = Math.round(clamp(r.top - 6, 6, Math.max(6, W.innerHeight - h - 6))) + 'px'; }
     else {
     e.style.left = Math.round(clamp(r.left, 6, Math.max(6, W.innerWidth - w - 6))) + 'px';
@@ -253,9 +253,9 @@
   }
   function defterDuzen() {
     if (!dKok) return;
-    if (!Array.isArray(ui.acik)) ui.acik = ['dom'];
+    if (!Array.isArray(ui.acik)) ui.acik = [];
     ui.acik = ui.acik.filter(function (id) { return dB[id]; });
-    if (!Array.isArray(ui.acikTam) || !ui.acikTam.length) ui.acikTam = ['defter', 'dom', 'isi', 'islem'];
+    if (!Array.isArray(ui.acikTam) || !ui.acikTam.length) ui.acikTam = ['isi', 'islem'];
     dKok.className = 'lie-defter' + (coklu() ? ' genis' : ' dar') + (dTam ? ' tam' : '') + (!coklu() && ui.acik.length === 1 ? ' tek' : '');
     var tekB = !coklu() && ui.acik.length === 1 ? dB[ui.acik[0]] : null;
     if (dBas.ad) dBas.ad.textContent = dTam ? '' : tekB ? tekB.t.ad : ui.acik.length ? ui.acik.length + ' BÖLÜM' : dBas.ad.textContent;
@@ -395,7 +395,7 @@
       if (t.html) { if (simdi() - (B.htmlT || 0) > 900 || !B.sonHtml) { B.htmlT = simdi(); var h = t.id === 'piyasa' ? piyasaHtml(mid) : t.id === 'haber' ? haberHtml() : t.id === 'masa' ? masaHtml() : bildirimHtml(); if (h !== B.sonHtml) { B.ic.innerHTML = h; B.sonHtml = h; } } return; }
       var K = tuvalHazir(B); if (!K) return;
       if (!(mid > 0) || (t.mer && !anaBorsalar().some(borsaCanli))) { K.g.fillStyle = T.soluk; K.g.font = '600 12px ' + T.font; K.g.textAlign = 'center'; K.g.fillText('Borsalara bağlanıyor…', K.w / 2, K.h / 2 - 8); K.g.font = '500 10px ' + T.font; K.g.fillText(navigator && navigator.onLine === false ? 'İnternet bağlantısı yok' : 'genelde 2–5 saniye', K.w / 2, K.h / 2 + 10); K.g.textAlign = 'left'; return; }
-      ({ defter: cizDefter, dom: cizDom, isi: cizIsi, islem: cizIslem })[t.id](B, K.g, K.w, K.h, mid);
+      ({ isi: cizIsi, islem: cizIslem })[t.id](B, K.g, K.w, K.h, mid);
     });
   }
   function yaz2(g, s, x, y, renk, hiza) { g.fillStyle = renk; g.textAlign = hiza || 'left'; g.fillText(s, x, y); }
@@ -460,47 +460,6 @@
     return pr;
   }
   function prDeg(pr, dizi, k) { var r = k - pr.k0; return r >= 0 && r < pr.n ? dizi[r] : 0; }
-  /** Çekilen / eklenen: pencere başındaki defterle fark + bu sürede gerçekleşen işlemler geri eklenir */
-  function ceHesap(B, M, pr) {
-    if (B.ceT && simdi() - B.ceT < 300 && B.ce && B.ce.altK === M.altK && B.ce.step === M.step && B.ce.R === M.R) return B.ce;
-    var sn = ui.psSn || 10, t = simdi(), eski = null;
-    for (var i = B.gec.length - 1; i >= 0; i--) { var g0 = B.gec[i]; if (g0.step !== M.step || g0.pr.an !== pr.an) break; if (t - g0.t >= sn * 1000) { eski = g0; break; } }
-    var o = { altK: M.altK, step: M.step, R: M.R, b: new Float64Array(M.R), a: new Float64Array(M.R), hazir: !!eski };
-    if (eski) {
-      var is = hacimTopla(hacSn, Math.floor(eski.t / 1000), M.altK, M.R, grupK(B.id), borsaAcik);
-      for (var r = 0; r < M.R; r++) {
-        var k = M.altK + r, r0 = k - eski.pr.k0; if (r0 < 0 || r0 >= eski.pr.n) continue;
-        var b1 = prDeg(pr, pr.bid, k), a1 = prDeg(pr, pr.ask, k), b0 = eski.pr.bid[r0], a0 = eski.pr.ask[r0];
-        if (!(a0 > b0 && b1 > a1)) o.b[r] = b1 - b0 + is.sat[r]; // satır taraf değiştirdiyse gösterilmez
-        if (!(b0 > a0 && a1 > b1)) o.a[r] = a1 - a0 + is.al[r];
-      }
-    }
-    B.ce = o; B.ceT = simdi();
-    return o;
-  }
-  /** Duruş: satırdaki emir son 15 dakikanın ne kadarında (bugünkü boyunun en az %60'ı kadar) bekledi */
-  function durusHesap(B, M) {
-    if (B.durT && simdi() - B.durT < 2000 && B.dur && B.dur.altK === M.altK && B.dur.step === M.step && B.dur.R === M.R) return B.dur;
-    var o = { altK: M.altK, step: M.step, R: M.R, v: null };
-    if (isi && isi.sonKol - isi.kol0 >= 30) { // en az 5 dakika birikmeden gösterilmez
-      var S = isi.satir, kolon = [];
-      for (var kk = Math.max(isi.kol0, isi.sonKol - 90); kk <= isi.sonKol; kk++) { var cc = ((kk % ISI_KOL) + ISI_KOL) % ISI_KOL; if (isi.say[cc]) kolon.push(cc); }
-      if (kolon.length >= 30) {
-        o.dk = Math.round(kolon.length / 6);
-        o.v = new Float32Array(M.R);
-        for (var r = 0; r < M.R; r++) {
-          var f0 = Math.floor(((M.altK + r) * M.step - isi.taban) / isi.kova + 1e-6), f1 = Math.max(f0, Math.ceil(((M.altK + r + 1) * M.step - isi.taban) / isi.kova - 1e-6) - 1);
-          if (f0 < 0 || f1 >= S) continue;
-          var deg = kolon.map(function (c) { var s = 0; for (var f = f0; f <= f1; f++) s += isi.veri[c * S + f]; return s / isi.say[c]; });
-          var son = deg[deg.length - 1], n = 0; if (!(son > 0)) continue;
-          for (var q = 0; q < deg.length; q++) if (deg[q] >= 0.6 * son) n++;
-          o.v[r] = n / deg.length;
-        }
-      }
-    }
-    B.dur = o; B.durT = simdi();
-    return o;
-  }
   function ozetDegerler(dizi) { var a = []; for (var i = 0; i < dizi.length; i++) if (dizi[i] > 0) a.push(dizi[i]); a.sort(function (x, y) { return x - y; }); return { med: a.length ? a[a.length >> 1] : 0, p98: a.length ? a[Math.min(a.length - 1, Math.floor(a.length * 0.98))] : 1, enb: a.length ? a[a.length - 1] : 1 }; }
   function buyukEsik(oz) { return ui.duvarEsik > 0 ? esikUsd(ui.duvarEsik) : Math.max(3 * oz.med, esikUsd(3e5)); }
   /** Orta fiyattan k satırına birikimli toplam, ortalama dolum ve kayma */
@@ -525,7 +484,6 @@
     if (bk && bk.top > 0) h += '<div class="cz"></div>' + ipSatir('Fiyattan buraya toplam', usd(bk.top)) + ipSatir(usd(bk.top) + ' piyasa ' + (bk.ask ? 'ALIŞI' : 'SATIŞI') + ' ort.', fmtPx(bk.ort)) + ipSatir('Kayma', bk.bp.toFixed(1) + ' bp');
     return h + (ek || '');
   }
-  function durusYazi(v, dk) { return v === null || v === undefined ? '' : ipSatir('Duruş (son ' + (dk || 15) + ' dk)', '%' + Math.round(v * 100) + (v >= 0.6 ? ' · kalıcı' : v >= 0.25 ? ' · değişken' : ' · yeni / oynak')); }
   function fiyatCizgi(g, M, w, mid, x0, pw) {
     var ym = M.y(mid); if (ym < M.ust || ym > M.ust + M.R * M.rowH) return;
     g.fillStyle = T.amber; g.fillRect(0, Math.round(ym) - 0.5, w, 1);
@@ -536,90 +494,6 @@
   }
 
   /* ---------- EMİR DEFTERİ: birikimli derinlik + Δ + boyut + toplam ---------- */
-  function cizDefter(B, g, w, h, mid) {
-    var SA = SATIR[ui.yogun] || SATIR.normal, ustB = 60, altB = 18, M = merdiven(B, h, ustB, altB, mid, SA.h), pr = profilAl(B, M), ce = ceHesap(B, M, pr), dur = ui.kol.durus === false ? { v: null } : durusHesap(B, M);
-    // üst blok: ±%0,5 / %1 / %2 alıcı payı
-    dengeAl(mid).forEach(function (d, i) {
-      var or = d.b + d.a > 0 ? d.b / (d.b + d.a) : 0.5, y = 9 + i * 12, x1 = 42, bw = Math.max(30, w - 42 - 112);
-      g.font = '600 9.5px ' + T.mono; yaz2(g, '±' + (d.z * 100).toFixed(1).replace('.0', '') + '%', 8, y, T.soluk);
-      g.fillStyle = rgba(T.bull, 0.75); g.fillRect(x1, y - 3, bw * or, 6); g.fillStyle = rgba(T.bear, 0.75); g.fillRect(x1 + bw * or, y - 3, bw * (1 - or), 6);
-      g.fillStyle = T.zemin; g.fillRect(x1 + bw / 2 - 0.5, y - 4, 1, 8);
-      yaz2(g, usd(d.b), w - 66, y, T.bull, 'right'); yaz2(g, usd(d.a), w - 30, y, T.bear, 'right');
-      g.font = '700 9.5px ' + T.mono; yaz2(g, Math.round(or * 100) + '%', w - 6, y, or >= 0.5 ? T.bull : T.bear, 'right');
-    });
-    var bw2 = w >= 300 ? 58 : 0, bw1 = 52, bwd = w >= 240 ? 50 : 0, sx = 5, pw = 58, x0 = sx + pw, xd = w - bw2 - bw1 - bwd, barW = xd - 6, hy = ustB - 8;
-    g.fillStyle = T.panel; g.fillRect(0, ustB - 16, w, 16); g.fillStyle = T.cizgi2; g.fillRect(0, ustB - 1, w, 1); g.fillRect(0, ustB - 17, w, 1);
-    g.font = '700 9px ' + T.font; yaz2(g, 'FİYAT', x0 - 6, hy, T.soluk, 'right'); yaz2(g, 'BİRİKİMLİ DERİNLİK', x0 + 4, hy, T.soluk);
-    if (bwd) yaz2(g, 'Ç/E', xd + bwd - 5, hy, T.soluk, 'right'); yaz2(g, 'BOYUT', xd + bwd + bw1 - 5, hy, T.soluk, 'right'); if (bw2) yaz2(g, 'TOPLAM', w - 5, hy, T.soluk, 'right');
-    // satır verisi
-    var topA = new Float64Array(M.R), topB = new Float64Array(M.R), icerde = M.km >= pr.k0 && M.km <= pr.hi, s = 0, i, k;
-    var basA = icerde ? M.km : M.altK, basB = icerde ? M.km : M.ustK;
-    for (k = basA; k <= M.ustK; k++) { s += prDeg(pr, pr.ask, k); if (k >= M.altK) topA[k - M.altK] = s; }
-    for (s = 0, k = basB; k >= M.altK; k--) { s += prDeg(pr, pr.bid, k); if (k <= M.ustK) topB[k - M.altK] = s; }
-    var tum = []; for (k = M.altK; k <= M.ustK; k++) tum.push(Math.max(prDeg(pr, pr.bid, k), prDeg(pr, pr.ask, k)));
-    var oz = ozetDegerler(tum), esik = buyukEsik(oz), enT = Math.max(topA[M.R - 1], topB[0], 1), ceEn = 1;
-    for (i = 0; i < M.R; i++) ceEn = Math.max(ceEn, Math.abs(ce.b[i]), Math.abs(ce.a[i]));
-    g.save(); g.beginPath(); g.rect(0, ustB, w, M.R * M.rowH); g.clip();
-    // birikimli alan (basamaklı)
-    [[topA, T.bear, 1], [topB, T.bull, -1]].forEach(function (z) {
-      var d = z[0]; g.fillStyle = rgba(z[1], T.acik ? 0.13 : 0.12);
-      for (var r = 0; r < M.R; r++) if (d[r] > 0) g.fillRect(0, ustB + (M.R - 1 - r) * M.rowH, (d[r] / enT) * barW, M.rowH);
-      g.strokeStyle = rgba(z[1], 0.75); g.lineWidth = 1; g.beginPath(); var bas = true;
-      for (var i2 = 0; i2 < M.R; i2++) { var r2 = M.R - 1 - i2; if (!(d[r2] > 0)) { bas = true; continue; } var xx = Math.round((d[r2] / enT) * barW) + 0.5, yy = ustB + i2 * M.rowH; if (bas) { g.moveTo(xx, yy); bas = false; } else g.lineTo(xx, yy); g.lineTo(xx, yy + M.rowH); }
-      g.stroke();
-    });
-    var fk = B.fare ? M.satir(B.fare.y) : null, sk = B.sec == null ? null : B.sec, skY = null; B.sonM = M; B.sonUst = ustB;
-    for (i = 0; i < M.R; i++) {
-      k = M.ustK - i; var r = k - M.altK, y0 = ustB + i * M.rowH, yc = y0 + M.rowH / 2 + 0.5, b = prDeg(pr, pr.bid, k), a = prDeg(pr, pr.ask, k), ust2 = k > M.km || (k === M.km && a >= b), v = ust2 ? a : b, v2 = ust2 ? b : a, c = ust2 ? T.bear : T.bull, buyuk2 = v >= esik && v > 0;
-      var len = v > 0 ? Math.max(1, Math.pow(Math.min(1, v / oz.enb), 0.75) * (barW - x0 + 30)) : 0;
-      g.fillStyle = rgba(c, buyuk2 ? 0.85 : T.acik ? 0.34 : 0.4); if (len) g.fillRect(x0, y0 + 2, Math.min(len, xd - x0 - 4), M.rowH - 4);
-      if (v2 > 0) { g.fillStyle = rgba(ust2 ? T.bull : T.bear, 0.5); g.fillRect(x0, y0 + M.rowH - 3, Math.min(Math.max(1, Math.pow(v2 / oz.enb, 0.75) * (barW - x0)), xd - x0 - 4), 2); }
-      if (buyuk2) { g.fillStyle = rgba(T.amber, T.acik ? 0.16 : 0.12); g.fillRect(xd, y0, w - xd, M.rowH); }
-      if (fk === k) { g.fillStyle = notr(0.1); g.fillRect(0, y0, w, M.rowH); }
-      if (sk === k) { g.fillStyle = rgba(T.vurgu, T.acik ? 0.13 : 0.17); g.fillRect(0, y0, w, M.rowH); g.fillStyle = T.vurgu; g.fillRect(0, y0, 2, M.rowH); skY = y0; }
-      if (dur.v && v > oz.med * 0.5) { var dv = dur.v[r]; g.fillStyle = dv >= 0.6 ? T.mint : dv >= 0.25 ? T.amber : notr(0.3); g.fillRect(1, y0 + 2, 3, M.rowH - 4); }
-      var yuv = k % 5 === 0;
-      g.font = (yuv || buyuk2 ? '700 ' : '400 ') + SA.f + 'px ' + T.mono; yaz2(g, (k * M.step).toFixed(M.dec), x0 - 6, yc, buyuk2 ? T.amber : yuv ? T.text : T.ikincil, 'right');
-      g.font = (buyuk2 ? '700 ' : '400 ') + SA.f + 'px ' + T.mono;
-      if (v > 0) yaz2(g, mik(v, (k + 0.5) * M.step), xd + bwd + bw1 - 5, yc, buyuk2 ? T.amber : T.text, 'right');
-      if (bw2) { var tp = ust2 ? topA[r] : topB[r]; if (tp > 0) { g.font = '400 ' + (SA.f - 0.5) + 'px ' + T.mono; yaz2(g, mik(tp, (k + 0.5) * M.step), w - 5, yc, T.soluk, 'right'); } }
-      if (bwd && ce.hazir) { var dl = ust2 ? ce.a[r] : ce.b[r]; if (Math.abs(dl) >= Math.max(1000, oz.med * 0.08)) { g.font = '400 ' + (SA.f - 0.5) + 'px ' + T.mono; yaz2(g, artili(dl, (k + 0.5) * M.step), xd + bwd - 5, yc, dl > 0 ? T.mavi : T.turuncu, 'right'); } }
-      if (buyuk2) { var ki = ust2 ? pr.askK[k - pr.k0] : pr.bidK[k - pr.k0]; if (ki >= 0 && len > 20) { g.font = '700 8.5px ' + T.mono; yaz2(g, feeds[FEED_SIRA[ki]].kisa, x0 + 4, yc, T.ters); } }
-    }
-    g.restore();
-    g.fillStyle = T.cizgi2; g.fillRect(xd - 1, ustB, 1, M.R * M.rowH);
-    fiyatCizgi(g, M, w, mid, 0, x0);
-    kapsamTara(g, M, pr, x0, xd - x0);
-    if (bwd && !ce.hazir) { g.font = '500 9px ' + T.font; yaz2(g, ui.psSn + 'sn…', xd + bwd - 5, ustB + 8, T.soluk, 'right'); }
-    altBilgi(g, w, h, M, pr, icerde ? 'Σ alış ' + usd(topB[0]) + ' · satış ' + usd(topA[M.R - 1]) : '');
-    kartYaz(B, skY !== null ? satirIp(B, M, pr, mid, sk, ipSatirCe(ce, sk - M.altK) + (dur.v ? durusYazi(dur.v[sk - M.altK], dur.dk) : '')) : null, skY, M.rowH);
-    if (B.fare) {
-      if (fk !== null) ipGizle();
-      else if (B.fare.y < ustB) ipGoster(B.fare.y < ustB - 16 ? '<div class="bs">Alıcı payı</div>Fiyatın ±%0,5 / ±%1 / ±%2 çevresinde bekleyen toplam alış ve satış emri. Yüzde = alışın payı.' : defterKolIp(B.fare.x, x0, xd, bwd, bw1), B.fare.cx, B.fare.cy);
-      else ipGizle();
-    }
-  }
-  function ipSatirCe(ce, r) { if (!ce.hazir || r < 0 || r >= ce.R) return ''; var d = Math.abs(ce.b[r]) > Math.abs(ce.a[r]) ? ce.b[r] : ce.a[r]; return Math.abs(d) < 1000 ? '' : '<div class="cz"></div>' + ipSatir(d > 0 ? 'Eklenen emir (' + ui.psSn + ' sn)' : 'Çekilen emir (' + ui.psSn + ' sn)', '<b style="color:' + (d > 0 ? 'var(--l-mv)' : 'var(--l-a)') + '">' + (d > 0 ? '+' : '') + usd(d) + '</b>'); }
-  function defterKolIp(x, x0, xd, bwd, bw1) {
-    if (x < x0) return '<div class="bs">Fiyat</div>Soldaki ince şerit = duruş: yeşil emir son 15 dakikanın çoğunda bekledi, sarı zaman zaman, gri yeni ya da oynak.';
-    if (x < xd) return '<div class="bs">Birikimli derinlik</div>Açık renkli basamak = fiyattan o satıra kadar toplam bekleyen emir. Koyu çubuk = o satırdaki emir. Sarı = büyük emir; harf en büyük payın borsası.';
-    if (x < xd + bwd) return '<div class="bs">Ç/E · çekilen / eklenen</div>Son ' + ui.psSn + ' saniyede o satıra eklenen (mavi +) ya da geri çekilen (turuncu −) emir. Gerçekleşen işlemler düşülür.';
-    return x < xd + bwd + bw1 ? '<div class="bs">Boyut</div>O satırda bekleyen emir.' : '<div class="bs">Toplam</div>Fiyattan o satıra kadar birikmiş emir: piyasa emriyle fiyatı oraya götürmek için gereken miktar.';
-  }
-  function kapsamTara(g, M, pr, x, w) {
-    var lo = Infinity, hi = -Infinity; pr.kapsam.forEach(function (z) { if (z.lo < lo) lo = z.lo; if (z.hi > hi) hi = z.hi; });
-    var yA = M.ust, yU = M.ust + M.R * M.rowH;
-    if (isFinite(hi) && M.y(hi) > yA) tara(g, x, yA, w, Math.min(yU, M.y(hi)) - yA);
-    if (isFinite(lo) && M.y(lo) < yU) tara(g, x, Math.max(yA, M.y(lo)), w, yU - Math.max(yA, M.y(lo)));
-  }
-  function altBilgi(g, w, h, M, pr, ek) {
-    g.fillStyle = T.panel; g.fillRect(0, h - 16, w, 16); g.fillStyle = T.cizgi2; g.fillRect(0, h - 17, w, 1);
-    g.font = '600 9px ' + T.mono;
-    var kisa = adimYazi(Math.round(M.step / SEM.birim)) + '$/satır', uzun = kisa + ' · ' + (M.R * M.step).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + '$ aralık', ekW = ek ? g.measureText(ek).width + 14 : 0;
-    var sol = g.measureText(uzun).width + 10 + ekW <= w ? uzun : kisa;
-    yaz2(g, sol, 8, h - 8, T.soluk);
-    if (ek && g.measureText(sol).width + 10 + ekW <= w) yaz2(g, ek, w - 6, h - 8, T.ikincil, 'right');
-  }
 
   /* ---------- DOM: Δ · HACİM · seviye · ALIŞ · Ç/E · FİYAT · Ç/E · SATIŞ · SATIM · ALIM ---------- */
   var DOM_KOL = [
@@ -634,110 +508,11 @@
     { id: 'satim', ad: 'SATIM', o: 0.9, m: 35, g: 'iz', ip: 'Son piyasa satımları', me: 'Son dakikada bu fiyattan piyasa emriyle SATILAN miktar (pencere ayarlardan).' },
     { id: 'alim', ad: 'ALIM', o: 0.9, m: 35, g: 'iz', ip: 'Son piyasa alımları', me: 'Son dakikada bu fiyattan piyasa emriyle ALINAN miktar.' }
   ];
-  function domKolonlar(w) {
-    var L = DOM_KOL.filter(function (k) { return !k.g || ui.kol[k.g] !== false; });
-    ['etk', 'delta', 'iz', 'hacim', 'ce'].forEach(function (g) { var t = L.reduce(function (s, k) { return s + k.m; }, 0); if (t > w) L = L.filter(function (k) { return k.g !== g; }); });
-    var tm = 0, to = 0, x = 0; L.forEach(function (k) { tm += k.m; to += k.o; });
-    var ek = Math.max(0, w - tm);
-    return L.map(function (k) { var kw = k.m + (to > 0 ? ek * k.o / to : 0), r = { id: k.id, ad: k.ad, x: x, w: kw, ip: k.ip, me: k.me }; x += kw; return r; });
-  }
   function seviyeler() {
     var L = [], P = gun.profil, O = gun.once;
     if (P) L.push(['POC', P.poc, T.amber], ['VAH', P.vah, T.mavi], ['VAL', P.val, T.mavi], ['VWAP', P.vwap, T.violet], ['TEPE', P.hi, T.ikincil], ['DİP', P.lo, T.ikincil]);
     if (O) L.push(['öPOC', O.poc, T.soluk], ['öVAH', O.vah, T.soluk], ['öVAL', O.val, T.soluk]);
     return L;
-  }
-  function domHacim(B, M) {
-    if (B.hcT && simdi() - B.hcT < 500 && B.hc && B.hc.altK === M.altK && B.hc.step === M.step && B.hc.R === M.R && B.hc.d === ui.donem) return B.hc;
-    var o, kat = grupK('dom');
-    if (ui.donem === 'gun') {
-      o = { al: new Float64Array(M.R), sat: new Float64Array(M.R) };
-      if (gun.profil) gun.profil.kova.forEach(function (d, kv) { var r = Math.floor(kv / kat) - M.altK; if (r >= 0 && r < M.R) { o.al[r] += d[0]; o.sat[r] += d[1]; } });
-    } else { var dk = ui.donem === 'canli' ? 100000 : +ui.donem; o = hacimTopla(hacDk, Math.floor(simdi() / 60000) - dk + 1, M.altK, M.R, kat, borsaAcik); }
-    o.altK = M.altK; o.step = M.step; o.R = M.R; o.d = ui.donem;
-    B.hc = o; B.hcT = simdi();
-    return o;
-  }
-  function cizDom(B, g, w, h, mid) {
-    var SA = SATIR[ui.yogun] || SATIR.normal, ustB = 18, altB = 33, M = merdiven(B, h, ustB, altB, mid, SA.h), pr = profilAl(B, M), ce = ceHesap(B, M, pr), hc = domHacim(B, M), dur = ui.kol.durus === false ? { v: null } : durusHesap(B, M);
-    var iz = hacimTopla(hacSn, Math.floor(simdi() / 1000) - (ui.izSn || 60), M.altK, M.R, grupK('dom'), borsaAcik), kol = domKolonlar(w), KX = {}; kol.forEach(function (c) { KX[c.id] = c; });
-    var i, k, r, tum = [], hcEn = 1, dEn = 1, ceEn = 1, izEn = 1, tB = 0, tA = 0, tD = 0, tH = 0, tS = 0, tAl = 0, tCa = 0, tCs = 0;
-    for (r = 0; r < M.R; r++) {
-      k = M.altK + r; var bb = prDeg(pr, pr.bid, k), aa = prDeg(pr, pr.ask, k); if (bb > 0) tum.push(bb); if (aa > 0) tum.push(aa); tB += bb; tA += aa;
-      var hv = hc.al[r] + hc.sat[r], dv0 = hc.al[r] - hc.sat[r]; hcEn = Math.max(hcEn, hv); dEn = Math.max(dEn, Math.abs(dv0)); tH += hv; tD += dv0;
-      ceEn = Math.max(ceEn, Math.abs(ce.b[r]), Math.abs(ce.a[r])); izEn = Math.max(izEn, iz.al[r], iz.sat[r]); tS += iz.sat[r]; tAl += iz.al[r]; tCa += ce.b[r]; tCs += ce.a[r];
-    }
-    var oz = ozetDegerler(tum), esik = buyukEsik(oz), sv = {}, fk = B.fare ? M.satir(B.fare.y) : null, su = perf(), sk = B.sec == null ? null : B.sec, skY = null; B.sonM = M; B.sonUst = ustB;
-    seviyeler().forEach(function (s) { var kk = Math.floor(s[1] / M.step + 1e-7); if (!sv[kk]) sv[kk] = s; });
-    var pocK = gun.profil ? Math.floor(gun.profil.poc / M.step + 1e-7) : null, vahK = gun.profil ? gun.profil.vah / M.step : 0, valK = gun.profil ? gun.profil.val / M.step : 0;
-    // başlık
-    g.fillStyle = T.panel; g.fillRect(0, 0, w, ustB); g.fillStyle = T.cizgi2; g.fillRect(0, ustB - 1, w, 1);
-    g.font = '700 9px ' + T.font;
-    kol.forEach(function (c) { var sag = c.id === 'alis' || c.id === 'cea' || c.id === 'delta' || c.id === 'hacim'; if (c.id === 'fiyat') yaz2(g, c.ad, c.x + c.w / 2, ustB / 2, T.ikincil, 'center'); else if (sag) yaz2(g, c.ad, c.x + c.w - 4, ustB / 2, T.soluk, 'right'); else yaz2(g, c.ad, c.x + 4, ustB / 2, T.soluk); });
-    g.save(); g.beginPath(); g.rect(0, ustB, w, M.R * M.rowH); g.clip();
-    // fiyat kolonu zemini
-    g.fillStyle = T.panel; g.fillRect(KX.fiyat.x, ustB, KX.fiyat.w, M.R * M.rowH);
-    if (KX.hacim && gun.profil && ui.donem === 'gun') { var yv1 = clamp(M.y(gun.profil.vah), ustB, ustB + M.R * M.rowH), yv2 = clamp(M.y(gun.profil.val), ustB, ustB + M.R * M.rowH); g.fillStyle = rgba(T.mavi, 0.05); g.fillRect(KX.hacim.x, yv1, KX.hacim.w, yv2 - yv1); }
-    for (i = 0; i < M.R; i++) {
-      k = M.ustK - i; r = k - M.altK;
-      var y0 = ustB + i * M.rowH, yc = y0 + M.rowH / 2 + 0.5, pm = (k + 0.5) * M.step, b = prDeg(pr, pr.bid, k), a = prDeg(pr, pr.ask, k), yuv = k % 5 === 0, poc = k === pocK;
-      if (yuv) { g.fillStyle = T.cizgi2; g.fillRect(0, y0 + M.rowH - 0.5, w, 0.5); }
-      if (fk === k) { g.fillStyle = notr(0.1); g.fillRect(0, y0, w, M.rowH); }
-      if (sk === k) { g.fillStyle = rgba(T.vurgu, T.acik ? 0.13 : 0.17); g.fillRect(0, y0, w, M.rowH); g.fillStyle = T.vurgu; g.fillRect(0, y0, 2, M.rowH); skY = y0; }
-      var c = KX.delta, v;
-      if (c) { v = hc.al[r] - hc.sat[r]; if (Math.abs(v) > 0) { g.fillStyle = rgba(v > 0 ? T.bull : T.bear, 0.06 + 0.3 * Math.abs(v) / dEn); g.fillRect(c.x + 1, y0 + 1, c.w - 2, M.rowH - 2); g.font = '400 ' + (SA.f - 0.5) + 'px ' + T.mono; yaz2(g, mik(v, pm), c.x + c.w - 4, yc, v > 0 ? T.bull : T.bear, 'right'); } }
-      c = KX.hacim;
-      if (c) {
-        v = hc.al[r] + hc.sat[r];
-        if (v > 0) { var L = Math.max(1, (v / hcEn) * (c.w - 2)), La = L * hc.al[r] / v; g.fillStyle = rgba(T.bull, poc ? 0.75 : 0.4); g.fillRect(c.x + 1, y0 + 1, La, M.rowH - 2); g.fillStyle = rgba(T.bear, poc ? 0.75 : 0.4); g.fillRect(c.x + 1 + La, y0 + 1, L - La, M.rowH - 2); g.font = (poc ? '700 ' : '400 ') + (SA.f - 0.5) + 'px ' + T.mono; yaz2(g, mik(v, pm), c.x + c.w - 4, yc, T.text, 'right'); }
-      }
-      c = KX.etk;
-      if (c && sv[k]) { g.font = '800 ' + (sv[k][0].length > 3 ? 8 : 8.5) + 'px ' + T.font; yaz2(g, sv[k][0], c.x + c.w / 2, yc, sv[k][2], 'center'); }
-      else if (!c && sv[k] && KX.fiyat) { g.fillStyle = sv[k][2]; g.fillRect(KX.fiyat.x + KX.fiyat.w - 3, y0 + 2, 2, M.rowH - 4); }
-      [['alis', b, T.bull, true], ['satis', a, T.bear, false]].forEach(function (z) {
-        var cc = KX[z[0]]; if (!cc || !(z[1] > 0)) return;
-        var buy = z[1] >= esik, len = Math.max(1, Math.pow(Math.min(1, z[1] / Math.max(1, oz.p98)), 0.75) * (cc.w - 2));
-        g.fillStyle = rgba(z[2], buy ? 0.82 : T.acik ? 0.26 : 0.3); g.fillRect(z[3] ? cc.x + cc.w - 1 - len : cc.x + 1, y0 + 1, len, M.rowH - 2);
-        if (buy) { g.fillStyle = T.amber; g.fillRect(z[3] ? cc.x + cc.w - 2 : cc.x, y0 + 1, 2, M.rowH - 2); }
-        g.font = (buy ? '700 ' : '400 ') + SA.f + 'px ' + T.mono; yaz2(g, mik(z[1], pm), z[3] ? cc.x + cc.w - 5 : cc.x + 5, yc, buy && len > cc.w * 0.6 ? T.ters : T.text, z[3] ? 'right' : 'left');
-      });
-      if (ce.hazir) [['cea', ce.b[r], true, k <= M.km], ['ces', ce.a[r], false, k >= M.km]].forEach(function (z) {
-        var cc = KX[z[0]]; if (!cc || !z[3] || Math.abs(z[1]) < Math.max(1000, oz.med * 0.06)) return;
-        var u = Math.abs(z[1]) / ceEn; if (u > 0.12) { g.fillStyle = rgba(z[1] > 0 ? T.mavi : T.turuncu, 0.08 + 0.42 * u); g.fillRect(cc.x + 1, y0 + 1, cc.w - 2, M.rowH - 2); }
-        g.font = '400 ' + (SA.f - 0.5) + 'px ' + T.mono; yaz2(g, mik(z[1], pm), z[2] ? cc.x + cc.w - 4 : cc.x + 4, yc, u > 0.6 ? T.text : z[1] > 0 ? T.mavi : T.turuncu, z[2] ? 'right' : 'left');
-      });
-      c = KX.fiyat;
-      g.font = (yuv ? '700 ' : '400 ') + SA.f + 'px ' + T.mono; yaz2(g, (k * M.step).toFixed(M.dec), c.x + c.w / 2, yc, poc ? T.amber : yuv ? T.text : k > M.km ? rgba(T.bear, 0.9) : rgba(T.bull, 0.9), 'center');
-      if (dur.v && Math.max(a, b) > oz.med * 0.5) { var dv = dur.v[r]; g.fillStyle = dv >= 0.6 ? T.mint : dv >= 0.25 ? T.amber : notr(0.3); g.fillRect(c.x + 1, y0 + 2, 3, M.rowH - 4); }
-      [['satim', iz.sat[r], T.bear, 1], ['alim', iz.al[r], T.bull, 0]].forEach(function (z) {
-        var cc = KX[z[0]]; if (!cc || !(z[1] > 0)) return;
-        var yas = 1e9; for (var q = 0; q < grupK('dom'); q++) { var tt = sonIslem.get((k * grupK('dom') + q) * 2 + z[3]); if (tt !== undefined) yas = Math.min(yas, su - tt); }
-        var yeni = yas < 900 ? 1 - yas / 900 : 0;
-        g.fillStyle = rgba(z[2], Math.min(0.9, 0.1 + 0.38 * Math.sqrt(z[1] / izEn) + 0.35 * yeni)); g.fillRect(cc.x + 1, y0 + 1, cc.w - 2, M.rowH - 2);
-        g.font = (yeni > 0.2 ? '700 ' : '400 ') + (SA.f - 0.5) + 'px ' + T.mono; yaz2(g, mik(z[1], pm), cc.x + 4, yc, T.text);
-      });
-    }
-    g.restore();
-    g.fillStyle = T.cizgi2; kol.forEach(function (cc, ii) { if (ii) g.fillRect(Math.round(cc.x) - 0.5, 0, 1, ustB + M.R * M.rowH + 16); });
-    fiyatCizgi(g, M, w, mid, KX.fiyat.x, KX.fiyat.w);
-    kapsamTara(g, M, pr, KX.alis.x, KX.satis.x + KX.satis.w - KX.alis.x);
-    // toplam satırı
-    var yT = h - 33; g.fillStyle = T.panel2; g.fillRect(0, yT, w, 16); g.font = '700 9.5px ' + T.mono;
-    var tSat = { delta: [tD, tD >= 0 ? T.bull : T.bear], hacim: [tH, T.text], alis: [tB, T.bull], cea: [ce.hazir ? tCa : 0, tCa >= 0 ? T.mavi : T.turuncu], ces: [ce.hazir ? tCs : 0, tCs >= 0 ? T.mavi : T.turuncu], satis: [tA, T.bear], satim: [tS, T.bear], alim: [tAl, T.bull] };
-    kol.forEach(function (cc) { var z = tSat[cc.id]; if (cc.id === 'fiyat') { yaz2(g, 'TOPLAM', cc.x + cc.w / 2, yT + 8, T.soluk, 'center'); return; } if (!z) return; var sol = cc.id === 'ces' || cc.id === 'satis' || cc.id === 'satim' || cc.id === 'alim'; yaz2(g, mik(z[0], mid), sol ? cc.x + 4 : cc.x + cc.w - 4, yT + 8, z[1], sol ? 'left' : 'right'); });
-    var dkB = hacIlk ? Math.floor((simdi() - hacIlk) / 60000) : 0, ek = ui.donem === 'gun' ? (gun.profil ? 'hacim: gün · Binance' : gun.hata ? 'gün verisi yok' : 'gün verisi geliyor…') : 'hacim: ' + Math.min(dkB, ui.donem === 'canli' ? dkB : +ui.donem) + ' dk birikti';
-    altBilgi(g, w, h, M, pr, ek);
-    if (skY !== null) {
-        var fr = sk - M.altK, e2 = ''; if (hc.al[fr] + hc.sat[fr] > 0) e2 += '<div class="cz"></div>' + ipSatir('Alınan / satılan', '<b style="color:var(--l-b)">' + usd(hc.al[fr]) + '</b> / <b style="color:var(--l-r)">' + usd(hc.sat[fr]) + '</b>') + ipSatir('Δ', artili(hc.al[fr] - hc.sat[fr], mid));
-        if (iz.al[fr] + iz.sat[fr] > 0) e2 += ipSatir('Son ' + (ui.izSn >= 60 ? ui.izSn / 60 + ' dk' : ui.izSn + ' sn'), usd(iz.al[fr]) + ' al · ' + usd(iz.sat[fr]) + ' sat');
-        if (sv[sk]) e2 += ipSatir('Seviye', sv[sk][0] + ' ' + fmtPx(sv[sk][1]));
-        kartYaz(B, satirIp(B, M, pr, mid, sk, e2 + ipSatirCe(ce, fr) + (dur.v ? durusYazi(dur.v[fr], dur.dk) : '')), skY, M.rowH);
-    } else kartYaz(B, null);
-    if (B.fare) {
-      if (fk !== null) ipGizle();
-      else if (B.fare.y < ustB) { var hk = kol.find(function (cc) { return B.fare.x >= cc.x && B.fare.x < cc.x + cc.w; }); if (hk) ipGoster('<div class="bs">' + kac(hk.ip) + '</div>' + kac(hk.me), B.fare.cx, B.fare.cy); }
-      else ipGizle();
-    }
   }
 
   /* ---------- ISI HARİTASI: zaman × fiyat ---------- */
@@ -874,6 +649,7 @@
     h += '</div>';
     if (P.tk && P.tk.hi > P.tk.lo) { var u = clamp((mid - P.tk.lo) / (P.tk.hi - P.tk.lo), 0, 1); h += '<h4>24 SAAT ARALIĞI</h4><div class="ara-cub" style="background:linear-gradient(90deg,color-mix(in srgb,var(--l-r) 55%,transparent),color-mix(in srgb,var(--l-b) 55%,transparent))"><i style="left:' + (u * 100).toFixed(1) + '%"></i></div><div style="display:flex;justify-content:space-between;font:600 10px ' + kac(T.mono).replace(/&quot;/g, "'") + '"><span>' + fmtPx(P.tk.lo) + '</span><span style="color:var(--l-t)">%' + Math.round(u * 100) + '</span><span>' + fmtPx(P.tk.hi) + '</span></div>'; }
     var sv = seviyeler(); if (sv.length && mid > 0) { h += '<h4>GÜN SEVİYELERİ (00:00 UTC · BINANCE)</h4><table class="kt"><tr><th>Seviye</th><th>Fiyat</th><th>Uzaklık</th></tr>' + sv.slice().sort(function (a, b) { return b[1] - a[1]; }).map(function (s) { var d = (s[1] / mid - 1) * 100; return '<tr><td>' + kac(s[0].replace('ö', 'önceki ')) + '</td><td>' + fmtPx(s[1]) + '</td><td style="color:' + yon(d) + '">' + yz(d) + '</td></tr>'; }).join('') + '</table>'; }
+    h += dogrulamaHtml();
     h += mikroHtml(mid);
     var uc = +ui.ucret || 0, mk2 = function (o) { return !o ? '—' : o.yetersiz ? 'yetersiz' : o.bp.toFixed(2); };
     h += '<h4>PİYASA EMRİ MALİYETİ (bp, şu anki defter)</h4><table class="kt"><tr><th>Büyüklük</th><th>OKX al</th><th>OKX sat</th><th>Binance al</th><th>Gir+çık OKX</th></tr>' + [1000, 10000, 50000, 125000, 500000].map(function (m) {

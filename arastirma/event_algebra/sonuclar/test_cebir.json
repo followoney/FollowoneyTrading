@@ -1,0 +1,212 @@
+{
+ "tek_parca_tanim_eq_exp": {
+  "ok": true
+ },
+ "chen_tanimdan_kesin": {
+  "ok": true,
+  "info": "d=3,N=4, 7+6 parça, rasyonel"
+ },
+ "horner_eq_tanim_kesin": {
+  "ok": true
+ },
+ "blok_float_yakinsar": {
+  "ok": true,
+  "info": "maks göreli hata 1.42e-16"
+ },
+ "kullanici_ornegi_chen_kesin": {
+  "ok": true
+ },
+ "kullanici_ornegi": {
+  "S(A)": {
+   "S^t": "2",
+   "S^p": "50",
+   "S^tt": "2",
+   "S^tp": "-25",
+   "S^pt": "125",
+   "S^pp": "1250",
+   "S^ttt": "4/3",
+   "S^ttp": "-125/3",
+   "S^tpt": "100/3",
+   "S^tpp": "2500/3",
+   "S^ptt": "325/3",
+   "S^ptp": "-8750/3",
+   "S^ppt": "13750/3",
+   "S^ppp": "62500/3"
+  },
+  "S(B)": {
+   "S^t": "2",
+   "S^p": "250",
+   "S^tt": "2",
+   "S^tp": "225",
+   "S^pt": "275",
+   "S^pp": "31250",
+   "S^ttt": "4/3",
+   "S^ttp": "425/3",
+   "S^tpt": "500/3",
+   "S^tpp": "53750/3",
+   "S^ptt": "575/3",
+   "S^ptp": "61250/3",
+   "S^ppt": "72500/3",
+   "S^ppp": "7812500/3"
+  },
+  "S(A)⊗S(B)": {
+   "S^t": "4",
+   "S^p": "300",
+   "S^tt": "8",
+   "S^tp": "700",
+   "S^pt": "500",
+   "S^pp": "45000",
+   "S^ttt": "32/3",
+   "S^ttp": "1050",
+   "S^tpt": "700",
+   "S^tpp": "75000",
+   "S^ptt": "650",
+   "S^ptp": "60000",
+   "S^ppt": "45000",
+   "S^ppp": "4500000"
+  },
+  "S(A*B) dogrudan": {
+   "S^t": "4",
+   "S^p": "300",
+   "S^tt": "8",
+   "S^tp": "700",
+   "S^pt": "500",
+   "S^pp": "45000",
+   "S^ttt": "32/3",
+   "S^ttp": "1050",
+   "S^tpt": "700",
+   "S^tpp": "75000",
+   "S^ptt": "650",
+   "S^ptp": "60000",
+   "S^ppt": "45000",
+   "S^ppp": "4500000"
+  }
+ },
+ "akis_A_vs_B": {
+  "A": {
+   "S^t": "3",
+   "S^p": "15",
+   "S^tt": "9/2",
+   "S^tp": "45/2",
+   "S^pt": "45/2",
+   "S^pp": "225/2",
+   "S^ttt": "9/2",
+   "S^ttp": "55/2",
+   "S^tpt": "25/2",
+   "S^tpp": "100",
+   "S^ptt": "55/2",
+   "S^ptp": "275/2",
+   "S^ppt": "100",
+   "S^ppp": "1125/2"
+  },
+  "B": {
+   "S^t": "3",
+   "S^p": "15",
+   "S^tt": "9/2",
+   "S^tp": "45/2",
+   "S^pt": "45/2",
+   "S^pp": "225/2",
+   "S^ttt": "9/2",
+   "S^ttp": "45/2",
+   "S^tpt": "45/2",
+   "S^tpp": "225/2",
+   "S^ptt": "45/2",
+   "S^ptp": "225/2",
+   "S^ppt": "225/2",
+   "S^ppp": "1125/2"
+  }
+ },
+ "akis_A_B_seviye1_ayni": {
+  "ok": true
+ },
+ "akis_A_B_seviye2_AYNI_alan_sifir": {
+  "ok": true,
+  "info": "Lévy alanı A=0 B=0 (A'nın kirişten sapması +5/-5 simetrik)"
+ },
+ "akis_A_B_seviye3_farkli": {
+  "ok": true,
+  "info": "farklı 3. seviye kelimeleri: {'S^ttp': ('55/2', '45/2'), 'S^tpt': ('25/2', '45/2'), 'S^tpp': ('100', '225/2'), 'S^ptt': ('55/2', '45/2'), 'S^ptp': ('275/2', '225/2'), 'S^ppt': ('100', '225/2')}"
+ },
+ "akis_A_B_seviye3_fark": {
+  "S^ttp": [
+   "55/2",
+   "45/2"
+  ],
+  "S^tpt": [
+   "25/2",
+   "45/2"
+  ],
+  "S^tpp": [
+   "100",
+   "225/2"
+  ],
+  "S^ptt": [
+   "55/2",
+   "45/2"
+  ],
+  "S^ptp": [
+   "275/2",
+   "225/2"
+  ],
+  "S^ppt": [
+   "100",
+   "225/2"
+  ]
+ },
+ "tek_kanal_fiyat_ayirt_edemez": {
+  "ok": true,
+  "info": "1-B yol: S^k = (Δp)^k/k!"
+ },
+ "shuffle_ozdesligi_kesin": {
+  "ok": true,
+  "info": "306 kelime çifti"
+ },
+ "antipod_ters_kesin": {
+  "ok": true
+ },
+ "ters_yol_imzasi_eq_antipod": {
+  "ok": true
+ },
+ "agac_benzeri_iptal": {
+  "ok": true,
+  "info": "X·X^{-1} imzası = 1: yol bilgisi tamamen kaybolur"
+ },
+ "ters_seri_eq_antipod_float": {
+  "ok": true,
+  "info": "3.64e-11"
+ },
+ "log_exp_gidis_donus": {
+  "ok": true,
+  "info": "1.42e-16"
+ },
+ "logsig_lie_elemani": {
+  "ok": true,
+  "info": "artık/ölçek 1.34e-15"
+ },
+ "lyndon_sayisi_eq_witt": {
+  "ok": true,
+  "info": "d=3 Witt [3, 3, 8, 18]"
+ },
+ "lemma_kfakt_tamsayi_ve_modp": {
+  "ok": true
+ },
+ "chen_modp_kesin": {
+  "ok": true
+ },
+ "dogrusal_degismezlik": {
+  "ok": true,
+  "info": "3.05e-16  (birim/kanal dönüşümü yeniden hesap gerektirmez)"
+ },
+ "leadlag_alan_eq_yarim_QV": {
+  "ok": true,
+  "info": "alan=977.000000  ½QV=977.000000"
+ },
+ "kesilmis_imza_benzersiz_degil": {
+  "ok": true,
+  "info": "aynı artış + aynı Lévy alanı, farklı yol; ayrım ancak seviye 3'te"
+ },
+ "float_vs_kesin_400_parca": {
+  "ok": true,
+  "info": "maks göreli 3.55e-16, kesin hesap 0.50s"
+ }
+}

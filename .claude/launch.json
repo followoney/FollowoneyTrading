@@ -2,22 +2,72 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "birlesik-defter",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "aggr/defter/servis.mjs"
+      ],
+      "port": 8767
+    },
+    {
       "name": "lie-demo",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["arsiv/service/server.mjs", "--mode", "demo", "--port", "8788"],
+      "runtimeArgs": [
+        "arsiv/service/server.mjs",
+        "--mode",
+        "demo",
+        "--port",
+        "8788"
+      ],
       "port": 8788
     },
     {
       "name": "lie-live",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["arsiv/service/server.mjs", "--port", "8787"],
+      "runtimeArgs": [
+        "arsiv/service/server.mjs",
+        "--port",
+        "8787"
+      ],
       "port": 8787
     },
     {
       "name": "lie-replay",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["arsiv/service/server.mjs", "--mode", "replay", "--speed", "30", "--port", "8789"],
+      "runtimeArgs": [
+        "arsiv/service/server.mjs",
+        "--mode",
+        "replay",
+        "--speed",
+        "30",
+        "--port",
+        "8789"
+      ],
       "port": 8789
+    },
+    {
+      "name": "btc-terminal",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8766",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "aggr"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "koloni-motor",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "D:/Koloni/motor/servis.mjs",
+        "--port",
+        "8781"
+      ],
+      "port": 8781
     }
   ]
 }

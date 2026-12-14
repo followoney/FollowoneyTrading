@@ -202,14 +202,17 @@
   var ILK_PAZAR = { BINANCE_FUTURES: 'btcusdt', BYBIT: 'BTCUSDT', MEXC_FUTURES: 'BTC_USDT', BITGET: 'BTCUSDT', GATEIO: 'BTC_USDT', KUCOIN: 'XBTUSDTM', HYPERLIQUID: 'BTC', ASTER: 'BTCUSDT', HUOBI: 'BTC-USDT', BITUNIX: 'BTCUSDT', KRAKEN: 'PF_XBTUSD', BITMEX: 'XBTUSDT', DERIBIT: 'BTC-PERPETUAL', CRYPTOCOM: 'BTCUSD-PERP', PHEMEX: 'BTCUSDT', DYDX: 'BTC-USD', WHITEBIT: 'BTC_PERP', BITMART: 'BTCUSDT', BINANCE: 'btcusdt', COINBASE: 'BTC-USD', MEXC: 'BTCUSDT', BITFINEX: 'BTCF0:USTF0', BITSTAMP: 'btcusd', POLONIEX: 'BTC_USDT', HITBTC: 'BTCUSDT', BINANCE_US: 'BTCUSDT', OKEX: 'BTC-USDT-SWAP' };
   // ürün listesi tarayıcıya gelmeyen borsalarda parite adı kurala göre yazılır
   var TAHMIN = { BITMEX: function (b) { return b === 'BTC' ? ['XBTUSD', 'XBTUSDT'] : [b + 'USDT']; }, BITMART: function (b) { return [b + 'USDT']; }, MEXC_FUTURES: function (b) { return [b + '_USDT']; } };
+  // Fiyat sapması: aggr'a 60 piyasa yazılınca sekme saniyede binlerce işlem mesajı işliyor, grafik 1–4 sn geride kalıyordu (dogrulama.js ölçümü).
+  // Toplam akış için hacmin büyük kısmını taşıyan ilk 16 piyasa yeter (BORSA_SIRA hacim sırası); kalanı gecikme getirir, bilgi getirmez.
+  var TUM_AZAMI = 16;
   /** öbür borsaların piyasaları ekranda görünmeyen ikinci bir panoya yazılır: aggr onlara da bağlanır, grafiğin mumlarına dokunulmaz */
   function tumUygula(zorla) {
     var st = depo(); if (!st || !st.state.panes || !st.state.panes.panes.chart) return;
     var P = st.state.panes.panes, ana = SEM.pazar, L = [];
     if (ui.tumBorsa) {
-      tumPazarlar(SEM.base).forEach(function (m) { if (m !== ana && L.indexOf(m) < 0 && L.length < 60) L.push(m); });
+      tumPazarlar(SEM.base).forEach(function (m) { if (m !== ana && L.indexOf(m) < 0 && L.length < TUM_AZAMI) L.push(m); });
       var v2 = {}; urunler.forEach(function (o) { v2[o.borsa] = 1; });
-      for (var b in ILK_PAZAR) if (!v2[b] && st.state.exchanges && st.state.exchanges[b]) (TAHMIN[b] ? TAHMIN[b](SEM.base) : [ILK_PAZAR[b]]).forEach(function (p) { var m2 = b + ':' + p; if (L.indexOf(m2) < 0 && m2 !== ana) L.push(m2); });
+      for (var b in ILK_PAZAR) if (!v2[b] && st.state.exchanges && st.state.exchanges[b]) (TAHMIN[b] ? TAHMIN[b](SEM.base) : [ILK_PAZAR[b]]).forEach(function (p) { var m2 = b + ':' + p; if (L.indexOf(m2) < 0 && m2 !== ana && L.length < TUM_AZAMI) L.push(m2); });
     }
     var an = ana + '|' + L.join('+'), su = P.lie_akis ? P.lie_akis.markets || [] : [];
     if (!zorla && an === tumAnahtar && su.length === L.length) return;

@@ -204,7 +204,7 @@
     return isFinite(b) && isFinite(a) ? { b: b / SEM.tick, a: a / SEM.tick } : null;
   }
   function veriSifirla() {
-    hacDk = {}; hacSn = {}; hacIlk = 0; sonIslem = new Map(); bant = []; sonB = {}; piyasa = {};
+    dogrulamaSifirla(); hacDk = {}; hacSn = {}; hacIlk = 0; sonIslem = new Map(); bant = []; sonB = {}; piyasa = {};
     gun = { base: '', bas: 0, mum: [], profil: null, once: null, yuk: false, hata: '', cvd: [] };
   }
   function veriBaslat() {

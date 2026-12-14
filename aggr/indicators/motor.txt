@@ -1,4 +1,4 @@
-// ===== LIE V4 · MOTOR (OKX USDT vadeli) · sürüm 29 · TradingView düzeni =====
+// ===== FOLLOWONEY MOTORU · sürüm __SURUM__ · TradingView düzeni =====
 // ÜST ÇUBUK: sembol ara · favori zaman dilimleri + bütün dilimler (1 saniyeye kadar, özel dilim) · İndikatörler · favori indikatörler ·
 //   bildirim · geri al / yinele · risk · mum rengi · görünüm (karanlık / açık) · görüntü · tam ekran.
 // SOL ÇUBUK: imleç, çizgiler (trend, ışın, uzatılmış, yatay, yatay ışın, dikey, kanal), fib, dikdörtgen, long / short pozisyon, metin, cetvel;
@@ -18,13 +18,13 @@
 // OTE 4H (mor): Followoney iç yapısıyla 15 coin serisi (2017–2026), 1.179 işlem, maliyet dahil +0,08R/işlem, t≈1,9. ZAYIF KANIT (garanti değil).
 // RİSK (%) düğmesi: hesap ve işlem başı risk % → kurulumlarda pozisyon boyutu (kâğıt hesap; emir gönderilmez).
 // ACİL DURDURMA: adrese ?lie=kapali eklenirse motor hiç başlamaz (çalışma alanına girip silmek/değiştirmek için).
-// Motor onaltılık metni 32 karakterlik parçalar hâlinde (aggr çözümleyicisi uzun kesintisiz dizide donuyor).
+// Motor onaltılık metni kısa parçalar hâlinde, araları boşluklu (aggr çözümleyicisi uzun kesintisiz dizide donuyor; build-template.mjs HEX_PARCA).
 var lkod = '__MOTOR_HEX__'
 var lkapat = /lie=kapali/.test(window.location.search)
 if (!lkapat && (!window.LIE || window.LIE.surum !== __SURUM__)) {
   new Function(decodeURIComponent(lkod.replace(/ /g, '').replace(/../g, function (h) { return '%' + h })))()
 }
 var mum = avg_ohlc(bar)
-var kapali = bar.timestamp + bar.timeframe <= Date.now() / 1000
+var kapali = bar.timestamp + bar.timeframe <= (window.LIE && window.LIE.zaman ? window.LIE.zaman() : Date.now()) / 1000
 var lieok = !lkapat && window.LIE ? window.LIE.mum({ t: time, ts: bar.timestamp, tf: bar.timeframe, o: mum.open, h: mum.high, l: mum.low, c: mum.close, va: vbuy, vt: vsell, kapali: kapali, opt: options }) : 0
 line(null, lastValueVisible=false, priceLineVisible=false)

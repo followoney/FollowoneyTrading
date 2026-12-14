@@ -76,7 +76,7 @@
     kurulum: { ad: 'OB + 5d CHoCH Kurulumu', kisa: 'Kurulum', grup: 'lie', not: 'Üst dilim OB → 5 dk CHoCH → %61,8 limit → 2R. 3 yıllık test: kanıt yok', ayar: [A_evet('gecmis', 'Geçmiş işlemler', true), A_evet('uyari', 'Kurulumda bildirim', true)], ciz: function (C, S) { kurulumCiz(C, S); } },
     ote: { ad: '4 Saatlik OTE', kisa: 'OTE 4s', grup: 'lie', not: '%70,5 geri çekilme girişi. 15 coin serisi: +0,08R/işlem, zayıf kanıt', ayar: [A_evet('gecmis', 'Geçmiş işlemler', true), A_evet('uyari', 'Kurulumda bildirim', true)], ciz: function (C, S) { oteCiz(C, S); } },
     /* ---- defter ve akış ---- */
-    duvar: { ad: 'Emir Duvarları', kisa: 'Duvarlar', grup: 'akis', not: 'Defterdeki en büyük bekleyen emirler sağ kenarda; tutan ve çekilen duvarlar', ayar: [A_sayi('adet', 'Her yönde kaç duvar', 3, 1, 8), A_evet('cekilen', 'Çekilen duvarları göster', true)], ciz: function (C, S) { takozCiz(C, S); } },
+    kademe: { ad: 'Kademe Profili', kisa: 'Kademe', grup: 'akis', not: 'Birleşik defter ve gerçekleşen hacim grafiğin sağında, fiyat hizasında; balina, emilim, eklenen / çekilen duvar', ayar: [A_sayi('gen', 'Genişlik (px)', 110, 60, 260, 10), A_sec('satir', 'Satır yüksekliği', 3, [[2, '2 px'], [3, '3 px'], [4, '4 px'], [6, '6 px']]), A_sec('yum', 'Yumuşatma', 500, [[0, 'Yok'], [250, 'Az'], [500, 'Orta'], [1200, 'Çok']]), A_sec('kaynak', 'Defter', 'hepsi', [['hepsi', 'Bütün borsalar'], ['hizli', 'Yalnız hızlılar']]), A_sec('yasla', 'Hizalama', 'sag', [['sag', 'Sağa yaslı'], ['sol', 'Sola yaslı']]), A_renk('renkAl', 'Alış rengi', 'bull'), A_renk('renkSat', 'Satış rengi', 'bear'), A_sayi('z', 'Balina eşiği (z)', 2.2, 1, 5, 0.1), A_evet('hacim', 'Gerçekleşen hacim', true), A_evet('emilim', 'Emilim işareti', true), A_evet('olay', 'Eklenen / çekilen duvar', true)], ciz: function (C, S) { kademeCiz(C, S); } },
     gunprofil: { ad: 'Gün Seviyeleri · POC VAH VAL VWAP', kisa: 'Gün seviyeleri', grup: 'akis', not: 'Bugünün en çok işlem gören fiyatı, değer alanı ve ortalaması (Binance)', ayar: [A_evet('onceki', 'Önceki günün seviyeleri', false)], ciz: function (C, S) { gunSeviyeCiz(C, S); } },
     buyukislem: { ad: 'Büyük İşlemler', kisa: 'Büyük işlem', grup: 'akis', not: 'Pano açıkken görülen büyük piyasa emirleri ve likidasyonlar, balon olarak', ayar: [A_sec('esik', 'En küçük', 500000, [[100000, '100K$'], [300000, '300K$'], [500000, '500K$'], [1000000, '1M$'], [3000000, '3M$']]), A_evet('lik', 'Likidasyonlar (OKX)', true)], ciz: function (C, S) { buyukIslemCiz(C, S); } },
     hacim: { ad: 'Hacim', kisa: 'Hacim', grup: 'akis', not: 'Mum hacmi; istersen alış / satış ayrımıyla', ayar: [A_sec('tur', 'Görünüm', 'yon', [['yon', 'Mum yönüne göre'], ['ayrim', 'Alış / satış ayrımı']]), A_sayi('boy', 'Yükseklik (%)', 18, 5, 50), A_evet('ort', 'Ortalama (20)', true)], hesap: function () { var n = bars.length, v = dizi(n); for (var i = 0; i < n; i++) v[i] = mumHacim(bars[i]); return { v: v, ort: smaD(v, 20) }; }, ciz: function (C, S, I, D) { hacimCiz(C, S, D); }, deger: function (D, i) { var b = bars[i]; return b ? [[usd(mumHacim(b)), b.c >= b.o ? T.bull : T.bear]] : []; } },
@@ -87,6 +87,7 @@
     vwap: { ad: 'VWAP · hacim ağırlıklı ortalama', kisa: 'VWAP', grup: 'temel', not: 'Gün / hafta / ay başından beri ortalama işlem fiyatı, ±1 ve ±2 sapma', baslik: function (S) { return 'VWAP ' + { gun: 'gün', hafta: 'hafta', ay: 'ay' }[S.donem]; }, ayar: [A_sec('donem', 'Başlangıç', 'gun', [['gun', 'Gün (00:00 UTC)'], ['hafta', 'Hafta'], ['ay', 'Ay']]), A_sec('bant', 'Sapma bandı', 0, [[0, 'Yok'], [1, '±1'], [2, '±1 ve ±2']]), A_renk('renk', 'Renk', 'amber'), A_KAL], hesap: vwapHesap, seri: [{ k: 'u2', renk: 'renk', kal: 1, sil: 0.35 }, { k: 'u1', renk: 'renk', kal: 1, sil: 0.5 }, { k: 'c', renk: 'renk', kal: 'kal' }, { k: 'a1', renk: 'renk', kal: 1, sil: 0.5 }, { k: 'a2', renk: 'renk', kal: 1, sil: 0.35 }] },
     bb: { ad: 'Bollinger Bantları', kisa: 'BB', grup: 'temel', not: 'Ortalama ± sapma; bant dışı = gerilmiş fiyat', baslik: function (S) { return 'BB ' + S.n + ' ' + S.k; }, ayar: [A_sayi('n', 'Uzunluk', 20, 2, 500), A_sayi('k', 'Sapma', 2, 0.5, 5, 0.1), A_KAY, A_renk('renk', 'Renk', 'mavi')], hesap: function (S) { var d = kaynakDizi(S.kaynak), o = smaD(d, S.n), s = sapmaD(d, S.n), u = dizi(d.length), a = dizi(d.length); for (var i = 0; i < d.length; i++) { u[i] = o[i] + S.k * s[i]; a[i] = o[i] - S.k * s[i]; } return { c: o, u: u, a: a }; }, seri: [{ k: 'u', renk: 'renk', kal: 1 }, { k: 'c', renk: 'renk', kal: 1, sil: 0.55 }, { k: 'a', renk: 'renk', kal: 1 }], bant: ['u', 'a'] },
     st: { ad: 'Supertrend', kisa: 'Supertrend', grup: 'temel', not: 'ATR\'ye göre iz süren trend çizgisi', baslik: function (S) { return 'Supertrend ' + S.n + ' ' + S.k; }, ayar: [A_sayi('n', 'ATR uzunluğu', 10, 1, 200), A_sayi('k', 'Çarpan', 3, 0.5, 10, 0.1), A_KAL], hesap: stHesap, seri: [{ k: 'y', renk: '*bull', kal: 'kal' }, { k: 'd', renk: '*bear', kal: 'kal' }] },
+    atriz: { ad: 'ATR İz Stop · Vervoort', kisa: 'ATR İz', grup: 'temel', not: 'Boşluk ve aşırı mumlara dirençli ATR ile iz süren stop; kapanış çizgiyi kesince yön döner. 30 coin × 2 yıl sınamada tek başına al-sat olarak maliyet sonrası kâr yok: stop / yön süzgeci olarak kullan', baslik: function (S) { return 'ATR İz ' + S.n + ' ' + S.k + (S.yum === 'ema' ? ' E' : ''); }, ayar: [A_sayi('n', 'ATR uzunluğu', 5, 1, 100), A_sayi('k', 'Çarpan', 3.5, 0.5, 10, 0.1), A_sec('yum', 'Yumuşatma', 'wilder', [['wilder', 'Wilder (1. sürüm)'], ['ema', 'Üstel EMA (2. sürüm)']]), A_evet('isaret', 'AL / SAT işaretleri', true), A_evet('uyari', 'Yön dönünce bildirim', true), A_KAL], hesap: function (S) { var r = atrIz(bars, S.n, S.k, S.yum), n = bars.length, y = dizi(n), d = dizi(n); for (var i = 0; i < n; i++) { if (!isFinite(r.iz[i])) continue; if (r.yon[i] > 0) y[i] = r.iz[i]; else d[i] = r.iz[i]; } return { y: y, d: d, iz: r.iz, yon: r.yon }; }, seri: [{ k: 'y', renk: '*bull', kal: 'kal' }, { k: 'd', renk: '*bear', kal: 'kal' }], ciz: function (C, S, I, D) { atrIzIsaret(C, S, I, D); } },
     rsi: { ad: 'RSI · göreli güç', kisa: 'RSI', grup: 'temel', alt: true, not: '70 üstü aşırı alım, 30 altı aşırı satım', baslik: function (S) { return 'RSI ' + S.n; }, ayar: [A_sayi('n', 'Uzunluk', 14, 2, 200), A_KAY, A_sayi('ort', 'Ortalama (0 = yok)', 14, 0, 200), A_renk('renk', 'Renk', 'violet'), A_KAL], hesap: function (S) { var r = rsiD(kaynakDizi(S.kaynak), S.n); return { c: r, o: S.ort > 0 ? smaD(r, S.ort) : dizi(r.length) }; }, seri: [{ k: 'o', renk: '*amber', kal: 1 }, { k: 'c', renk: 'renk', kal: 'kal' }], sabit: [0, 100], cizgi: [30, 50, 70], bantSabit: [30, 70], bicim: function (v) { return v.toFixed(1); } },
     macd: { ad: 'MACD', kisa: 'MACD', grup: 'temel', alt: true, not: 'Hızlı ve yavaş ortalama farkı, sinyal ve histogram', baslik: function (S) { return 'MACD ' + S.h + ' ' + S.y + ' ' + S.s; }, ayar: [A_sayi('h', 'Hızlı', 12, 1, 200), A_sayi('y', 'Yavaş', 26, 2, 400), A_sayi('s', 'Sinyal', 9, 1, 100), A_KAY], hesap: function (S) { var d = kaynakDizi(S.kaynak), a = emaD(d, S.h), b = emaD(d, S.y), m = dizi(d.length), hs = dizi(d.length); for (var i = 0; i < d.length; i++) m[i] = a[i] - b[i]; var sg = emaD(m, S.s); for (var k = 0; k < d.length; k++) hs[k] = m[k] - sg[k]; return { h: hs, m: m, s: sg }; }, seri: [{ k: 'm', renk: '*mavi', kal: 1.4 }, { k: 's', renk: '*turuncu', kal: 1.4 }], histo: 'h', cizgi: [0], bicim: function (v) { return fmtPx(v); } }
   };
@@ -116,16 +117,66 @@
     return { y: y, d: d };
   }
 
+  /* ---------- ATR İz Stop: Sylvain Vervoort, "Modified ATR Trailing Stop" (MetaStock formülüne birebir) ----------
+   * HiLo = min(H−L, 1,5 × SMA(H−L, n))            aşırı uzun mumun etkisi kırpılır
+   * Href = L ≤ H₋₁ ? H − C₋₁ : (H − C₋₁) − (L − H₋₁)/2    yukarı boşluğun yarısı sayılır
+   * Lref = H ≥ L₋₁ ? C₋₁ − L : (C₋₁ − L) − (L₋₁ − H)/2    aşağı boşluğun yarısı sayılır
+   * ATRmod = Wilder(max(HiLo, Href, Lref), n)   (2. sürüm: EMA)        kayıp = k × ATRmod
+   * İz: iki kapanış da izin üstündeyse max(iz₋₁, C − kayıp); ikisi de altındaysa min(iz₋₁, C + kayıp); kesişmede yön döner.
+   * Yalnız o ana kadarki mumları kullanır; değer mum kapanınca kesinleşir. */
+  function atrIz(B, n, k, yum) {
+    var N = B.length, hl = dizi(N), d2 = dizi(N), iz = dizi(N), yon = new Int8Array(N), i;
+    n = Math.max(1, Math.round(+n || 5)); k = +k > 0 ? +k : 3.5;
+    for (i = 0; i < N; i++) hl[i] = B[i].h - B[i].l;
+    var mhl = smaD(hl, n);
+    for (i = 1; i < N; i++) {
+      if (!isFinite(mhl[i])) continue;
+      var b = B[i], o = B[i - 1];
+      var hiLo = Math.min(hl[i], 1.5 * mhl[i]);
+      var hRef = b.l <= o.h ? b.h - o.c : (b.h - o.c) - (b.l - o.h) / 2;
+      var lRef = b.h >= o.l ? o.c - b.l : (o.c - b.l) - (o.l - b.h) / 2;
+      d2[i] = Math.max(hiLo, hRef, lRef);
+    }
+    var am = yum === 'ema' ? yumusat(d2, n, 2 / (n + 1)) : rmaD(d2, n), onc = NaN, yp = 0;
+    for (i = 0; i < N; i++) {
+      if (!isFinite(am[i])) continue;
+      var c = B[i].c, c1 = i ? B[i - 1].c : c, ks = k * am[i], t;
+      if (!isFinite(onc)) t = c - ks; // MetaStock'ta ilk PREV = 0 → C − kayıp
+      else if (c > onc && c1 > onc) t = Math.max(onc, c - ks);
+      else if (c < onc && c1 < onc) t = Math.min(onc, c + ks);
+      else t = c > onc ? c - ks : c + ks;
+      iz[i] = t; onc = t; yon[i] = c > t ? 1 : c < t ? -1 : yp; yp = yon[i];
+    }
+    return { iz: iz, yon: yon, atr: am };
+  }
+  /** AL / SAT üçgenleri (yön dönen mumda) ve kapanmış mumda dönüş bildirimi */
+  function atrIzIsaret(C, S, I, D) {
+    if (!D) return;
+    var n = bars.length;
+    if (S.isaret) { var yer = C.__etiketYer || (C.__etiketYer = []); for (var i = Math.max(1, C.i0); i <= Math.min(n - 1, C.i1); i++) { var y0 = D.yon[i - 1], y1 = D.yon[i]; if (y0 && y1 && y0 !== y1) barEtiket(C, i, y1, y1 > 0 ? 'AL' : 'SAT', null, yer); } }
+    // son KAPANMIŞ mumda dönüş olduysa bir kez bildir (canlı mum kapanmadan yön kesin değildir)
+    var k = n - 1; while (k > 0 && !bars[k].done) k--;
+    if (S.uyari && k > 0 && D.yon[k] && D.yon[k - 1] && D.yon[k] !== D.yon[k - 1] && I.sonDonus !== bars[k].t) {
+      var ilk = I.sonDonus === undefined; I.sonDonus = bars[k].t;
+      if (!ilk) alarm('atriz', 'ATR İz ' + (D.yon[k] > 0 ? 'AL' : 'SAT') + ' · ' + tfAd(tf), 'kapanış ' + fmtPx(bars[k].c) + ' · iz ' + fmtPx(D.iz[k]), D.yon[k] > 0 ? T.bull : T.bear);
+    }
+  }
+
   /* ---------- grafikteki örnekler ---------- */
   var gstRun = {};
   // eski "Piyasa Yapısı" yerini Followoney'e, Ağaçorman yerini Followoney Al-Sat'a bıraktı: grafikte ya da favoride varsa çevrilir
   if (Array.isArray(ui.gst)) ui.gst.forEach(function (I) { if (I && I.tur === 'yapi') { I.tur = 'fy'; I.ayar = {}; } if (I && I.tur === 'agac') { I.tur = 'alsat'; I.ayar = {}; } });
   if (Array.isArray(ui.favGst)) { ui.favGst = ui.favGst.map(function (k) { return k === 'yapi' ? 'fy' : k === 'agac' ? 'alsat' : k; }).filter(function (k, i, l) { return l.indexOf(k) === i; }); }
+  if (!ui.silGst || typeof ui.silGst !== 'object') ui.silGst = {};
+  if (Array.isArray(ui.gst)) jgAcilis(); // kütüphane / JSON indikatörleri (engine/kutuphane.js)
+  // v45: Emir Duvarları → Kademe Profili (duvarlar kademe profilinin balina satırlarıdır)
+  if (Array.isArray(ui.gst)) ui.gst.forEach(function (I) { if (I && I.tur === 'duvar') { I.tur = 'kademe'; I.ayar = {}; } });
+  if (Array.isArray(ui.favGst)) ui.favGst = ui.favGst.map(function (k) { return k === 'duvar' ? 'kademe' : k; });
   ui.gst = Array.isArray(ui.gst) ? ui.gst.filter(function (I) { return I && GST[I.tur]; }) : [];
-  if (!Array.isArray(ui.favGst)) ui.favGst = ['fy', 'bolge', 'likidite', 'duvar', 'hacim', 'ema', 'vwap'];
+  if (ui.kdEkle) { delete ui.kdEkle; if (!ui.gst.some(function (I) { return I.tur === 'kademe'; })) ui.gst.push({ id: 'g' + Date.now().toString(36), tur: 'kademe', ayar: {}, gizli: false }); } // v45: kademe profili grafiğe bir kez eklenir
+  if (!Array.isArray(ui.favGst)) ui.favGst = ['fy', 'bolge', 'likidite', 'kademe', 'hacim', 'ema', 'vwap'];
   // kullanıcının istediği yeni indikatör bir kez favorilerin başına konur (sonra çıkarırsa geri gelmez)
   if (!ui.yeniGst || typeof ui.yeniGst !== 'object') ui.yeniGst = {};
-  if (!ui.silGst || typeof ui.silGst !== 'object') ui.silGst = {};
   ['tcizgi', 'oto', 'iz', 'alsat', 'fy'].forEach(function (k) { if (ui.yeniGst[k]) return; ui.yeniGst[k] = 1; ui.favGst = [k].concat(ui.favGst.filter(function (z) { return z !== k; })); });
   function gstAyar(I) { var o = {}; GST[I.tur].ayar.forEach(function (a) { if (a.k) o[a.k] = I.ayar && I.ayar[a.k] !== undefined ? I.ayar[a.k] : a.v; }); return o; }
   function gstVar(tur) { return ui.gst.some(function (I) { return I.tur === tur; }); }
@@ -133,12 +184,13 @@
   function gstUyari(tur) { return ui.gst.some(function (I) { return I.tur === tur && !I.gizli && gstAyar(I).uyari !== false; }); }
   function gstBaslik(I) { var g = GST[I.tur]; return g.baslik ? g.baslik(gstAyar(I)) : g.kisa; }
   function gstEkle(tur) {
+    if (!GST[tur]) jgKaydet(tur);
     var g = GST[tur]; if (!g) return null;
     if (!g.coklu && gstVar(tur)) return null;
     if (g.alt && altListe().length >= 4) { anlat('altDolu' + simdi(), 'En fazla 4 alt bölme açılabilir', T.amber, 1, 0); return null; }
     var I = { id: 'g' + simdi() + Math.floor(Math.random() * 1e4), tur: tur, ayar: {}, gizli: false }, kac0 = ui.gst.filter(function (x) { return x.tur === tur; }).length;
     if (g.sonraki) for (var k in g.sonraki) I.ayar[k] = g.sonraki[k][kac0 % g.sonraki[k].length];
-    ui.gst.push(I); gstDegisti(); ipucuIlk(tur);
+    ui.gst.push(I); gstDogum[I.id] = perf(); gstDegisti(); ipucuIlk(tur);
     return I;
   }
   function gstSil(id) { ui.gst = ui.gst.filter(function (I) { return I.id !== id; }); delete gstRun[id]; gstDegisti(); }
@@ -183,11 +235,15 @@
     for (var k = geri.length - 1; k >= 0; k--) g.lineTo(geri[k][0], geri[k][1]);
     if (!ilk) { g.closePath(); g.fill(); }
   }
+  // v46 giriş efekti: indikatör eklenince 0,7 sn'de soldan sağa akarak çizilir (yalnız eklendiği an; sonra hiç iş yapmaz)
+  var gstDogum = {};
   function gstCiz(C, I) {
-    var G = GST[I.tur], S = gstAyar(I), D = gstVeri(I, S);
+    var G = GST[I.tur], S = gstAyar(I), D = gstVeri(I, S), d = gstDogum[I.id], f = d ? (perf() - d) / 700 : 1;
+    if (f < 1) { var e = 1 - Math.pow(1 - Math.max(0, f), 3); C.g.save(); C.g.beginPath(); C.g.rect(0, 0, C.xr * e, C.yAlt); C.g.clip(); C.g.globalAlpha = 0.35 + 0.65 * e; animPlanla(); } else if (d) delete gstDogum[I.id];
     if (G.bant && D) bantDoldur(C, D[G.bant[0]], D[G.bant[1]], renkCoz('renk', S), C.y);
     if (G.seri && D) G.seri.forEach(function (s) { seriCiz(C, D[s.k], renkCoz(s.renk, S), typeof s.kal === 'string' ? S[s.kal] : s.kal, s.sil, C.y); });
     if (G.ciz) G.ciz(C, S, I, D);
+    if (f < 1) C.g.restore();
   }
   /** alt bölme (RSI, MACD, CVD…): opak zemin, kendi ölçeği, kendi ekseni */
   function altCiz(C, I, P) {
@@ -195,7 +251,9 @@
     g.fillStyle = T.zemin; g.fillRect(0, P.y0, C.hostW, P.y1 - P.y0);
     g.fillStyle = T.cizgi; g.fillRect(0, P.y0, C.hostW, 1); g.fillStyle = T.cizgi2; g.fillRect(C.paneW, P.y0, 1, P.y1 - P.y0);
     var top = P.y0 + 6, alt = P.y1 - 6;
-    if (G.sabit) { lo = G.sabit[0]; hi = G.sabit[1]; }
+    var ja = G.altAralik ? G.altAralik(D, C.i0, C.i1) : null;
+    if (ja) { lo = ja[0]; hi = ja[1]; }
+    else if (G.sabit) { lo = G.sabit[0]; hi = G.sabit[1]; }
     else if (D) {
       var ds = (G.seri || []).map(function (s) { return D[s.k]; }); if (G.histo) ds.push(D[G.histo]);
       ds.forEach(function (d) { for (var i = Math.max(0, C.i0); i <= Math.min(d.length - 1, C.i1); i++) if (isFinite(d[i])) { if (d[i] < lo) lo = d[i]; if (d[i] > hi) hi = d[i]; } });
@@ -210,12 +268,15 @@
     (G.cizgi || []).forEach(function (z) { if (z < lo || z > hi) return; g.strokeStyle = notr(0.35); g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, P.y(z)); g.lineTo(C.paneW, P.y(z)); g.stroke(); g.setLineDash([]); });
     if (G.histo && D) { var h = D[G.histo], w = Math.max(1, C.spacing * 0.7), y0 = P.y(0); for (var i = Math.max(1, C.i0); i <= Math.min(h.length - 1, C.i1); i++) { if (!isFinite(h[i])) continue; var yy = P.y(h[i]), art = h[i] >= h[i - 1]; g.fillStyle = rgba(h[i] >= 0 ? T.bull : T.bear, art === (h[i] >= 0) ? 0.85 : 0.4); g.fillRect(C.x(bars[i].t) - w / 2, Math.min(y0, yy), w, Math.max(1, Math.abs(yy - y0))); } }
     if (D) (G.seri || []).forEach(function (s) { seriCiz(C, D[s.k], renkCoz(s.renk, S), typeof s.kal === 'string' ? S[s.kal] : s.kal, s.sil, P.y); });
+    if (G.altCiz) G.altCiz(C, P, S, D);
     g.restore();
     // eksen
     g.font = '500 10.5px ' + T.font; g.textBaseline = 'middle'; g.textAlign = 'left';
     var et = G.cizgi && G.sabit ? G.cizgi : [lo + (hi - lo) * 0.15, lo + (hi - lo) * 0.5, lo + (hi - lo) * 0.85];
     et.forEach(function (z) { g.fillStyle = T.ikincil; g.fillText(P.bicim(z), C.paneW + 6, P.y(z)); });
-    if (D && G.seri) { // son değer etiketi
+    var sdj = G.sonDeger ? G.sonDeger(D) : null;
+    if (sdj && isFinite(sdj.v)) { var yj = clamp(P.y(sdj.v), P.y0 + 9, P.y1 - 9); g.fillStyle = sdj.renk; g.fillRect(C.paneW + 1, yj - 8, C.hostW - C.paneW - 1, 16); g.fillStyle = T.ters; g.font = '700 10.5px ' + T.font; g.fillText(P.bicim(sdj.v), C.paneW + 6, yj + 0.5); }
+    else if (D && G.seri && G.seri.length) { // son değer etiketi
       var sn = G.seri[G.seri.length - 1], dz = D[sn.k], v = dz[dz.length - 1]; if (G.histo) { sn = G.seri[0]; v = D[sn.k][D[sn.k].length - 1]; }
       if (isFinite(v)) { var ye = clamp(P.y(v), P.y0 + 9, P.y1 - 9), rk = renkCoz(sn.renk, S); g.fillStyle = rk; g.fillRect(C.paneW + 1, ye - 8, C.hostW - C.paneW - 1, 16); g.fillStyle = T.ters; g.font = '700 10.5px ' + T.font; g.fillText(P.bicim(v), C.paneW + 6, ye + 0.5); }
     }
@@ -283,12 +344,12 @@
     ad.addEventListener('pointerdown', function (ev) { if (ev.button !== 0) return; var x0 = ev.clientX, y0 = ev.clientY, zam = setTimeout(function () { birak(); lejSurukle(r, I, ev); }, 320), kay = function (e2) { if (Math.abs(e2.clientX - x0) + Math.abs(e2.clientY - y0) > 6) birak(); }, birak = function () { clearTimeout(zam); W.removeEventListener('pointermove', kay, true); W.removeEventListener('pointerup', birak, true); }; W.addEventListener('pointermove', kay, true); W.addEventListener('pointerup', birak, true); });
     var dug = function (ik, baslik, fn, sinif) { var b = el('button', sinif || '', svg(ik)); b.title = baslik; b.onclick = function (ev) { ev.stopPropagation(); fn(b); }; bt.appendChild(b); };
     dug(IKON.carpi, 'Grafikten sil', function () { gstSil(I.id); });
-    if (GST[I.tur].ayar.length) dug(IK.ayar, 'Ayarlar', function () { gstAyarAc(I); });
+    if (GST[I.tur].ayar.length) dug(IK.ayar, 'Ayarlar', function (b) { gstAyarAc(I, b); });
     dug(I.gizli ? IKON.gozKapali : IKON.goz, I.gizli ? 'Göster' : 'Gizle', function () { gstGizle(I.id); });
     if (gstTablolu(I.tur) && !I.gizli) { var tg = !panelVar(gstAyar(I), I); dug(IKON.tablo, tg ? 'Tabloyu göster' : 'Tabloyu gizle', function () { panelDegis(I, tg ? 'acik' : 'gizli'); }, tg ? 'kal soluk' : ''); }
     if (IPUCU[I.tur]) dug(IKON.lamba, 'İpucu: nedir, nasıl kullanılır', function () { ipucuAc(I.tur); });
     ad.title = GST[I.tur].ad + (GST[I.tur].ayar.length ? ' — çift tık: ayarlar' : '');
-    ad.addEventListener('dblclick', function () { if (GST[I.tur].ayar.length) gstAyarAc(I); });
+    ad.addEventListener('dblclick', function () { if (GST[I.tur].ayar.length) gstAyarAc(I, ad); });
     r.appendChild(tut); r.appendChild(ad); r.appendChild(dg); r.appendChild(bt);
     lejSat[I.id] = dg;
     return r;
@@ -369,61 +430,40 @@
   }
 
   /* ---------- indikatör penceresi ---------- */
-  function gstPencere(basKat) {
-    modalAc('lie-gp', function (e, kapat) {
-      var kat = basKat || (ui.favGst.length ? 'fav' : 'hepsi'), q = '';
-      e.innerHTML = '<div class="mb"><b>İndikatörler</b><button class="kp">' + svg(IKON.carpi) + '</button></div><div class="ma">' + svg(IKON.ara) + '<input placeholder="İndikatör ara: CHoCH, EMA, hacim…" spellcheck="false"></div><div class="mg"><div class="mk"></div><div class="ml"></div></div><div class="ms"><span>' + svg(IKON.lamba) + 'Yeni indikatör eklenince ipucunu göster</span><button class="anah' + (ui.ipucu.kapali ? '' : ' acik') + '" role="switch"><i></i></button></div>';
-      var inp = e.querySelector('input'), mk0 = e.querySelector('.mk'), ml = e.querySelector('.ml');
-      e.querySelector('.kp').onclick = kapat;
-      var ipA = e.querySelector('.ms .anah'); if (ipA) ipA.onclick = function () { ui.ipucu.kapali = !ui.ipucu.kapali; uiKaydet(); ipA.classList.toggle('acik', !ui.ipucu.kapali); };
-      var yaz = function () {
-        mk0.innerHTML = '';
-        [['fav', '★ Favoriler', ui.favGst.length], ['ekli', 'Grafikte', ui.gst.length], null].concat([['hepsi', 'Hepsi', gstKatalog().length]], GST_GRUP.map(function (g) { return [g[0], g[1], gstKatalog().filter(function (k) { return GST[k].grup === g[0]; }).length]; }), Object.keys(ui.silGst).length ? [null, ['silinen', 'Silinenler', Object.keys(ui.silGst).length]] : []).forEach(function (k) {
-          if (!k) { mk0.appendChild(el('div', 'cz')); return; }
-          var b = el('button', k[0] === kat && !q ? 'secili' : '', '<span>' + kac(k[1]) + '</span><i>' + k[2] + '</i>'); b.onclick = function () { kat = k[0]; q = ''; inp.value = ''; yaz(); }; mk0.appendChild(b);
-        });
-        ml.innerHTML = '';
-        if (kat === 'ekli' && !q) {
-          if (!ui.gst.length) ml.appendChild(el('div', 'bos', 'Grafikte indikatör yok. Soldan bir grup seç, satıra tıkla.'));
-          else { var hk = el('button', 'hk', svg(IKON.sil) + '<span>Hepsini grafikten sil</span>'); hk.onclick = function () { ui.gst = []; gstDegisti(); yaz(); }; ml.appendChild(hk); }
-          ui.gst.forEach(function (I) {
-            var r = el('div', 'gs ekli'); r.innerHTML = '<span class="tk">✓</span><span class="gm"><b>' + kac(gstBaslik(I)) + '</b><i>' + kac(GST[I.tur].ad) + '</i></span><span class="gb"></span>';
-            var gb = r.querySelector('.gb'), dug = function (ik, bs, fn) { var b = el('button', '', svg(ik)); b.title = bs; b.onclick = function (ev) { ev.stopPropagation(); fn(); yaz(); }; gb.appendChild(b); };
-            if (IPUCU[I.tur]) dug(IKON.lamba, 'İpucu', function () { kapat(); ipucuAc(I.tur); });
-            dug(I.gizli ? IKON.gozKapali : IKON.goz, I.gizli ? 'Göster' : 'Gizle', function () { gstGizle(I.id); });
-            if (GST[I.tur].ayar.length) dug(IK.ayar, 'Ayarlar', function () { kapat(); gstAyarAc(I); });
-            dug(IKON.sil, 'Grafikten sil', function () { gstSil(I.id); });
-            ml.appendChild(r);
-          });
-          return;
-        }
-        var sade = function (s) { return String(s).toLocaleLowerCase('tr'); };
-        if (kat === 'silinen' && !q) {
-          Object.keys(ui.silGst).filter(function (k) { return GST[k]; }).forEach(function (k) {
-            var r = el('div', 'gs'); r.innerHTML = '<span class="gm"><b>' + kac(GST[k].ad) + '</b><i>' + kac(GST[k].not) + '</i></span>'; var gb = el('button', 'geri', 'Geri getir'); gb.onclick = function (ev) { ev.stopPropagation(); gstGeriGetir(k); if (!Object.keys(ui.silGst).length) kat = 'hepsi'; yaz(); }; r.appendChild(gb); ml.appendChild(r);
-          });
-          return;
-        }
-        var l = gstKatalog().filter(function (k) { var g = GST[k]; return q ? sade(g.ad + ' ' + g.kisa + ' ' + g.not).indexOf(sade(q)) >= 0 : kat === 'hepsi' ? true : kat === 'fav' ? ui.favGst.indexOf(k) >= 0 : g.grup === kat; });
-        if (kat === 'fav' && !q) l.sort(function (a, b) { return ui.favGst.indexOf(a) - ui.favGst.indexOf(b); });
-        if (!l.length) ml.appendChild(el('div', 'bos', q ? 'Bulunamadı: ' + kac(q) : 'Favori yok. Bir indikatörün yanındaki yıldıza bas.'));
-        l.forEach(function (k) {
-          var g = GST[k], n = ui.gst.filter(function (I) { return I.tur === k; }).length, fv = ui.favGst.indexOf(k) >= 0;
-          var r = el('div', 'gs' + (n ? ' ekli' : '')); r.setAttribute('role', 'button');
-          r.innerHTML = '<button class="yl' + (fv ? ' var' : '') + '" title="' + (fv ? 'Favorilerden çıkar' : 'Favorilere ekle') + '">' + svg(fv ? IKON.yildizDolu : IKON.yildiz) + '</button><span class="gm"><b>' + kac(g.ad) + '</b><i>' + kac(g.not) + '</i></span>' + (IPUCU[k] ? '<button class="lm" title="İpucu: nedir, nasıl kullanılır">' + svg(IKON.lamba) + '</button>' : '') + '<button class="lm cp" title="Listeden sil">' + svg(IKON.sil) + '</button><span class="gd">' + (n ? (g.coklu ? n + ' ekli · +1' : '✓ grafikte') : 'ekle') + '</span>';
-          r.querySelector('.yl').onclick = function (ev) { ev.stopPropagation(); gstFav(k); yaz(); };
-          if (IPUCU[k]) r.querySelector('.lm').onclick = function (ev) { ev.stopPropagation(); kapat(); ipucuAc(k); };
-          r.querySelector('.cp').onclick = function (ev) { ev.stopPropagation(); gstListedenSil(k); yaz(); };
-          r.onclick = function () { if (n && !g.coklu) gstTurSil(k); else gstEkle(k); yaz(); };
-          ml.appendChild(r);
-        });
-      };
-      inp.addEventListener('input', function () { q = inp.value.trim(); yaz(); });
-      inp.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Escape') kapat(); if (ev.key === 'Enter') { var r = ml.querySelector('.gs'); if (r) r.click(); } });
-      yaz(); setTimeout(function () { inp.focus(); }, 30);
+  // gstPencere: engine/pencere.js (TradingView düzeni)
+  /** bir ayar satırı (pencere ve yüzen ayar panelinde ortak) */
+  function gaSatir(a, S, koy, kapat, f) {
+    if (a.kosul && !a.kosul(S)) return;
+    if (a.tip === 'bas') { f.appendChild(el('div', 'gbas', kac(a.ad))); return; }
+    var r = el('label', 'gr'); r.appendChild(el('span', '', kac(a.ad) + (a.ip ? '<i>' + kac(a.ip) + '</i>' : '')));
+    if (a.tip === 'evet') { var c = el('button', 'anah' + (S[a.k] ? ' acik' : ''), '<i></i>'); c.setAttribute('role', 'switch'); c.setAttribute('aria-checked', S[a.k] ? 'true' : 'false'); c.onclick = function (ev) { ev.preventDefault(); koy(a.k, !S[a.k]); }; r.appendChild(c); }
+    else if (a.tip === 'sayi') { var n = el('input', 'sy'); n.value = S[a.k]; n.setAttribute('inputmode', 'decimal'); n.addEventListener('keydown', function (ev) { if (ev.key !== 'Escape') ev.stopPropagation(); if (ev.key === 'Enter') kapat(); if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); var y = clamp(+(gstAyar(I)[a.k] + (ev.key === 'ArrowUp' ? a.adim : -a.adim)).toFixed(4), a.min, a.max); n.value = y; koy(a.k, y, true); } }); n.addEventListener('input', function () { var v = parseFloat(String(n.value).replace(',', '.')); var ok = isFinite(v) && v >= a.min && v <= a.max; n.classList.toggle('hata', !ok); if (ok) koy(a.k, a.adim >= 1 ? Math.round(v) : v, true); }); r.appendChild(n); }
+    else if (a.tip === 'secim') { var d = el('button', 'sc', kac((a.liste.find(function (x) { return x[0] === S[a.k]; }) || a.liste[0])[1]) + '<em>▾</em>'); d.onclick = function (ev) { ev.preventDefault(); secMenu(d, a.ad, a.liste, S[a.k], function (v) { koy(a.k, v); }); }; r.appendChild(d); }
+    else if (a.tip === 'renk') { var k = el('span', 'renkler'); ['mavi', 'bull', 'bear', 'mint', 'amber', 'turuncu', 'violet'].concat(['#8A94A8']).forEach(function (rk) { var x = el('button', S[a.k] === rk ? 'secili' : '', '<i style="background:' + renkCoz(rk) + '"></i>'); x.onclick = function (ev) { ev.preventDefault(); koy(a.k, rk); }; k.appendChild(x); }); r.appendChild(k); }
+    f.appendChild(r);
+  }
+  /** v48: ayarlar tıklanan yerden doğan cam panelde; sekmeler: Girdiler · Stil. Dışarı tıklayınca / Esc ile söner. Çapa yoksa pencere. */
+  function gstAyarAc(I, capa) {
+    if (!capa || typeof document === 'undefined') return gstAyarPencere(I);
+    var sekme = 'girdi', G = GST[I.tur];
+    var stilMi = function (a) { return a.tip === 'renk' || /^(kal|saydam|stil|yazi|renk)/.test(a.k || ''); };
+    popAc(capa, function (e, yenile) {
+      e.classList.add('ga-yuz');
+      var S = gstAyar(I), koy = function (k, v, cizme) { I.ayar = I.ayar || {}; I.ayar[k] = v; gstDegisti(); if (!cizme) yenile(); }, kapat = function () { popKapat(); };
+      var L = G.ayar.filter(function (a) { return a.tip !== 'bas' && (!a.kosul || a.kosul(S)); }), gir = L.filter(function (a) { return !stilMi(a); }), sti = L.filter(stilMi);
+      if (sekme === 'girdi' && !gir.length) sekme = 'stil'; if (sekme === 'stil' && !sti.length) sekme = 'girdi';
+      var bas = el('div', 'gyb', '<b>' + kac(gstBaslik(I)) + '</b>'), kp = el('button', 'kp', svg(IKON.carpi)); kp.onclick = kapat; bas.appendChild(kp); e.appendChild(bas);
+      if (gir.length && sti.length) {
+        var sk = el('div', 'gys'); [['girdi', 'Girdiler', gir.length], ['stil', 'Stil', sti.length]].forEach(function (x) { var b = el('button', sekme === x[0] ? 'ac' : '', kac(x[1]) + '<i>' + x[2] + '</i>'); b.onclick = function () { sekme = x[0]; yenile(); }; sk.appendChild(b); });
+        sk.appendChild(el('u', sekme === 'stil' ? 'sag' : '')); e.appendChild(sk);
+      }
+      var f = el('div', 'gf gyf'); (sekme === 'stil' ? sti : gir).forEach(function (a) { gaSatir(a, S, koy, kapat, f); }); e.appendChild(f);
+      var alt = el('div', 'gya'), sf = el('button', '', 'Varsayılana dön'), gz = el('button', '', I.gizli ? 'Göster' : 'Gizle');
+      sf.onclick = function () { I.ayar = {}; gstDegisti(); yenile(); }; gz.onclick = function () { I.gizli = !I.gizli; gstDegisti(); yenile(); };
+      alt.appendChild(gz); alt.appendChild(sf); e.appendChild(alt);
     });
   }
-  function gstAyarAc(I) {
+  function gstAyarPencere(I) {
     modalAc('lie-ga', function (e, kapat) {
       var G = GST[I.tur], yaz = function () {
         var S = gstAyar(I), kay0 = e.querySelector && e.querySelector('.gf') ? e.querySelector('.gf').scrollTop : 0; e.innerHTML = '';
@@ -431,16 +471,7 @@
         e.appendChild(el('div', 'gn', kac(G.not)));
         var f = el('div', 'gf');
         var koy = function (k, v, cizme) { I.ayar = I.ayar || {}; I.ayar[k] = v; gstDegisti(); if (!cizme) yaz(); };
-        G.ayar.forEach(function (a) {
-          if (a.kosul && !a.kosul(S)) return;
-          if (a.tip === 'bas') { f.appendChild(el('div', 'gbas', kac(a.ad))); return; }
-          var r = el('label', 'gr'); r.appendChild(el('span', '', kac(a.ad) + (a.ip ? '<i>' + kac(a.ip) + '</i>' : '')));
-          if (a.tip === 'evet') { var c = el('button', 'anah' + (S[a.k] ? ' acik' : ''), '<i></i>'); c.setAttribute('role', 'switch'); c.setAttribute('aria-checked', S[a.k] ? 'true' : 'false'); c.onclick = function (ev) { ev.preventDefault(); koy(a.k, !S[a.k]); }; r.appendChild(c); }
-          else if (a.tip === 'sayi') { var n = el('input', 'sy'); n.value = S[a.k]; n.setAttribute('inputmode', 'decimal'); n.addEventListener('keydown', function (ev) { if (ev.key !== 'Escape') ev.stopPropagation(); if (ev.key === 'Enter') kapat(); if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); var y = clamp(+(gstAyar(I)[a.k] + (ev.key === 'ArrowUp' ? a.adim : -a.adim)).toFixed(4), a.min, a.max); n.value = y; koy(a.k, y, true); } }); n.addEventListener('input', function () { var v = parseFloat(String(n.value).replace(',', '.')); var ok = isFinite(v) && v >= a.min && v <= a.max; n.classList.toggle('hata', !ok); if (ok) koy(a.k, a.adim >= 1 ? Math.round(v) : v, true); }); r.appendChild(n); }
-          else if (a.tip === 'secim') { var d = el('button', 'sc', kac((a.liste.find(function (x) { return x[0] === S[a.k]; }) || a.liste[0])[1]) + '<em>▾</em>'); d.onclick = function (ev) { ev.preventDefault(); secMenu(d, a.ad, a.liste, S[a.k], function (v) { koy(a.k, v); }); }; r.appendChild(d); }
-          else if (a.tip === 'renk') { var k = el('span', 'renkler'); ['mavi', 'bull', 'bear', 'mint', 'amber', 'turuncu', 'violet'].concat(['#8A94A8']).forEach(function (rk) { var x = el('button', S[a.k] === rk ? 'secili' : '', '<i style="background:' + renkCoz(rk) + '"></i>'); x.onclick = function (ev) { ev.preventDefault(); koy(a.k, rk); }; k.appendChild(x); }); r.appendChild(k); }
-          f.appendChild(r);
-        });
+        G.ayar.forEach(function (a) { gaSatir(a, S, koy, kapat, f); });
         e.appendChild(f); f.scrollTop = kay0;
         var alt = el('div', 'mz'), sf = el('button', '', 'Varsayılana dön'), tm = el('button', 'ana', 'Tamam');
         sf.onclick = function () { I.ayar = {}; gstDegisti(); yaz(); }; tm.onclick = kapat; alt.appendChild(sf); alt.appendChild(tm); e.appendChild(alt);

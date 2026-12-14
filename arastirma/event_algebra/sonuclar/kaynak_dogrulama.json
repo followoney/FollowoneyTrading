@@ -1,0 +1,555 @@
+{
+ "10.1112/plms/s3-4.1.502": {
+  "ok": true,
+  "title": "Iterated Integrals and Exponential Homomorphisms<sup>†</sup>",
+  "container": "Proceedings of the London Mathematical Society",
+  "year": 1954,
+  "authors": "Chen",
+  "vol": "s3-4",
+  "page": "502-512"
+ },
+ "10.2307/1969671": {
+  "ok": true,
+  "title": "Integration of Paths, Geometric Invariants and a Generalized Baker- Hausdorff Formula",
+  "container": "The Annals of Mathematics",
+  "year": 1957,
+  "authors": "Chen",
+  "vol": "65",
+  "page": "163"
+ },
+ "10.1090/S0002-9947-1958-0106258-0": {
+  "ok": true,
+  "title": "Integration of paths—a faithful representation of paths by non-commutative formal power series",
+  "container": "Transactions of the American Mathematical Society",
+  "year": 1958,
+  "authors": "Chen",
+  "vol": "89",
+  "page": "395-407"
+ },
+ "10.4171/RMI/240": {
+  "ok": true,
+  "title": "Differential equations driven by rough signals",
+  "container": "Revista Matemática Iberoamericana",
+  "year": 1998,
+  "authors": "Lyons",
+  "vol": "14",
+  "page": "215-310"
+ },
+ "10.4007/annals.2010.171.109": {
+  "ok": true,
+  "title": "Uniqueness for the signature of a path of bounded variation and the reduced path group",
+  "container": "Annals of Mathematics",
+  "year": 2010,
+  "authors": "Hambly, Lyons",
+  "vol": "171",
+  "page": "109-167"
+ },
+ "10.1016/j.aim.2016.02.011": {
+  "ok": true,
+  "title": "The signature of a rough path: Uniqueness",
+  "container": "Advances in Mathematics",
+  "year": 2016,
+  "authors": "Boedihardjo, Geng, Lyons, Yang",
+  "vol": "293",
+  "page": "720-737"
+ },
+ "10.1007/978-3-540-71285-5": {
+  "ok": true,
+  "title": "Differential Equations Driven by Rough Paths",
+  "container": "Lecture Notes in Mathematics",
+  "year": 2007,
+  "authors": "Lyons, Caruana, Lévy",
+  "vol": null,
+  "page": null
+ },
+ "10.1017/CBO9780511845079": {
+  "ok": true,
+  "title": "Multidimensional Stochastic Processes as Rough Paths",
+  "container": "",
+  "year": 2010,
+  "authors": "Friz, Victoir",
+  "vol": null,
+  "page": null
+ },
+ "10.1007/978-3-030-41556-3": {
+  "ok": true,
+  "title": "A Course on Rough Paths",
+  "container": "Universitext",
+  "year": 2020,
+  "authors": "Friz, Hairer",
+  "vol": null,
+  "page": null
+ },
+ "10.1145/3371237": {
+  "ok": true,
+  "title": "Algorithm 1004",
+  "container": "ACM Transactions on Mathematical Software",
+  "year": 2020,
+  "authors": "Reizenstein, Graham",
+  "vol": "46",
+  "page": "1-21"
+ },
+ "10.1016/j.csda.2020.107148": {
+  "ok": true,
+  "title": "Embedding and learning with signatures",
+  "container": "Computational Statistics &amp; Data Analysis",
+  "year": 2021,
+  "authors": "Fermanian",
+  "vol": "157",
+  "page": "107148"
+ },
+ "10.4171/JEMS/796": {
+  "ok": true,
+  "title": "Inverting the signature of a path",
+  "container": "Journal of the European Mathematical Society",
+  "year": 2018,
+  "authors": "Lyons, Xu",
+  "vol": "20",
+  "page": "1655-1687"
+ },
+ "10.2307/1970243": {
+  "ok": true,
+  "title": "Lie Elements and an Algebra Associated With Shuffles",
+  "container": "The Annals of Mathematics",
+  "year": 1958,
+  "authors": "Ree",
+  "vol": "68",
+  "page": "210"
+ },
+ "10.2307/1970044": {
+  "ok": true,
+  "title": "Free Differential Calculus, IV. The Quotient Groups of the Lower Central Series",
+  "container": "The Annals of Mathematics",
+  "year": 1958,
+  "authors": "Chen, Fox, Lyndon",
+  "vol": "68",
+  "page": "81"
+ },
+ "10.1137/20M1366794": {
+  "ok": true,
+  "title": "The Signature Kernel Is the Solution of a Goursat PDE",
+  "container": "SIAM Journal on Mathematics of Data Science",
+  "year": 2021,
+  "authors": "Salvi, Cass, Foster, Lyons",
+  "vol": "3",
+  "page": "873-899"
+ },
+ "10.1137/19M1259778": {
+  "ok": true,
+  "title": "Optimal Execution with Rough Path Signatures",
+  "container": "SIAM Journal on Financial Mathematics",
+  "year": 2020,
+  "authors": "Kalsi, Lyons, Arribas",
+  "vol": "11",
+  "page": "470-493"
+ },
+ "10.14778/2824032.2824078": {
+  "ok": true,
+  "title": "Gorilla",
+  "container": "Proceedings of the VLDB Endowment",
+  "year": 2015,
+  "authors": "Pelkonen, Franklin, Teller, Cavallaro",
+  "vol": "8",
+  "page": "1816-1827"
+ },
+ "10.1007/3-540-48184-2_32": {
+  "ok": true,
+  "title": "A Digital Signature Based on a Conventional Encryption Function",
+  "container": "Lecture Notes in Computer Science",
+  "year": 1988,
+  "authors": "Merkle",
+  "vol": null,
+  "page": "369-378"
+ },
+ "10.1145/358790.358797": {
+  "ok": true,
+  "title": "Password authentication with insecure communication",
+  "container": "Communications of the ACM",
+  "year": 1981,
+  "authors": "Lamport",
+  "vol": "24",
+  "page": "770-772"
+ },
+ "10.1007/BF00196791": {
+  "ok": true,
+  "title": "How to time-stamp a digital document",
+  "container": "Journal of Cryptology",
+  "year": 1991,
+  "authors": "Haber, Stornetta",
+  "vol": "3",
+  "page": "99-111"
+ },
+ "10.1007/978-1-4613-9323-8_24": {
+  "ok": true,
+  "title": "Improving the Efficiency and Reliability of Digital Time-Stamping",
+  "container": "Sequences II",
+  "year": 1993,
+  "authors": "Bayer, Haber, Stornetta",
+  "vol": null,
+  "page": "329-334"
+ },
+ "10.17487/RFC6962": {
+  "ok": true,
+  "title": "Certificate Transparency",
+  "container": "",
+  "year": 2013,
+  "authors": "Laurie, Langley, Kasper",
+  "vol": null,
+  "page": null
+ },
+ "10.1109/SP40000.2020.00049": {
+  "ok": true,
+  "title": "FlyClient: Super-Light Clients for Cryptocurrencies",
+  "container": "2020 IEEE Symposium on Security and Privacy (SP)",
+  "year": 2020,
+  "authors": "Bunz, Kiffer, Luu, Zamani",
+  "vol": null,
+  "page": "928-946"
+ },
+ "10.1007/978-3-540-78524-8_1": {
+  "ok": true,
+  "title": "Incrementally Verifiable Computation or Proofs of Knowledge Imply Time/Space Efficiency",
+  "container": "Lecture Notes in Computer Science",
+  "year": null,
+  "authors": "Valiant",
+  "vol": null,
+  "page": "1-18"
+ },
+ "10.1007/978-3-031-15985-5_13": {
+  "ok": true,
+  "title": "Nova: Recursive Zero-Knowledge Arguments from Folding Schemes",
+  "container": "Lecture Notes in Computer Science",
+  "year": 2022,
+  "authors": "Kothapalli, Setty, Tzialla",
+  "vol": null,
+  "page": "359-388"
+ },
+ "10.1145/2488608.2488623": {
+  "ok": true,
+  "title": "Recursive composition and bootstrapping for SNARKS and proof-carrying data",
+  "container": "Proceedings of the forty-fifth annual ACM symposium on Theory of Computing",
+  "year": 2013,
+  "authors": "Bitansky, Canetti, Chiesa, Tromer",
+  "vol": null,
+  "page": "111-120"
+ },
+ "10.1007/978-3-642-17373-8_11": {
+  "ok": true,
+  "title": "Constant-Size Commitments to Polynomials and Their Applications",
+  "container": "Lecture Notes in Computer Science",
+  "year": 2010,
+  "authors": "Kate, Zaverucha, Goldberg",
+  "vol": null,
+  "page": "177-194"
+ },
+ "10.1007/978-3-642-36362-7_5": {
+  "ok": true,
+  "title": "Vector Commitments and Their Applications",
+  "container": "Lecture Notes in Computer Science",
+  "year": 2013,
+  "authors": "Catalano, Fiore",
+  "vol": null,
+  "page": "55-72"
+ },
+ "10.1007/3-540-48285-7_24": {
+  "ok": true,
+  "title": "One-Way Accumulators: A Decentralized Alternative to Digital Signatures",
+  "container": "Lecture Notes in Computer Science",
+  "year": 1994,
+  "authors": "Benaloh, de Mare",
+  "vol": null,
+  "page": "274-285"
+ },
+ "10.1561/0400000002": {
+  "ok": true,
+  "title": "Data Streams: Algorithms and Applications",
+  "container": "Foundations and Trends® in Theoretical Computer Science",
+  "year": 2005,
+  "authors": "Muthukrishnan",
+  "vol": "1",
+  "page": "117-236"
+ },
+ "10.1145/2500128": {
+  "ok": true,
+  "title": "Mergeable summaries",
+  "container": "ACM Transactions on Database Systems",
+  "year": 2013,
+  "authors": "Agarwal, Cormode, Huang, Phillips",
+  "vol": "38",
+  "page": "1-28"
+ },
+ "10.1137/S0097539701398363": {
+  "ok": true,
+  "title": "Maintaining Stream Statistics over Sliding Windows",
+  "container": "SIAM Journal on Computing",
+  "year": 2002,
+  "authors": "Datar, Gionis, Indyk, Motwani",
+  "vol": "31",
+  "page": "1794-1813"
+ },
+ "10.1016/j.jalgor.2003.12.001": {
+  "ok": true,
+  "title": "An improved data stream summary: the count-min sketch and its applications",
+  "container": "Journal of Algorithms",
+  "year": 2005,
+  "authors": "Cormode, Muthukrishnan",
+  "vol": "55",
+  "page": "58-75"
+ },
+ "10.1145/375663.375670": {
+  "ok": true,
+  "title": "Space-efficient online computation of quantile summaries",
+  "container": "Proceedings of the 2001 ACM SIGMOD international conference on Management of data",
+  "year": 2001,
+  "authors": "Greenwald, Khanna",
+  "vol": null,
+  "page": "58-66"
+ },
+ "10.1080/00401706.1962.10490022": {
+  "ok": true,
+  "title": "Note on a Method for Calculating Corrected Sums of Squares and Products",
+  "container": "Technometrics",
+  "year": 1962,
+  "authors": "Welford",
+  "vol": "4",
+  "page": "419-420"
+ },
+ "10.1080/00031305.1983.10483115": {
+  "ok": true,
+  "title": "Algorithms for Computing the Sample Variance: Analysis and Recommendations",
+  "container": "The American Statistician",
+  "year": 1983,
+  "authors": "Chan, Golub, Leveque",
+  "vol": "37",
+  "page": "242-247"
+ },
+ "10.1002/j.1538-7305.1948.tb01338.x": {
+  "ok": true,
+  "title": "A Mathematical Theory of Communication",
+  "container": "Bell System Technical Journal",
+  "year": 1948,
+  "authors": "Shannon",
+  "vol": "27",
+  "page": "379-423"
+ },
+ "10.1016/0005-1098(78)90005-5": {
+  "ok": true,
+  "title": "Modeling by shortest data description",
+  "container": "Automatica",
+  "year": 1978,
+  "authors": "Rissanen",
+  "vol": "14",
+  "page": "465-471"
+ },
+ "10.1002/047174882X": {
+  "ok": true,
+  "title": "Elements of Information Theory",
+  "container": "",
+  "year": 2005,
+  "authors": "Cover, Thomas",
+  "vol": null,
+  "page": null
+ },
+ "10.1098/rsta.1922.0009": {
+  "ok": true,
+  "title": "On the mathematical foundations of theoretical statistics",
+  "container": "Philosophical Transactions of the Royal Society of London. Series A, Containing Papers of a Mathematical or Physical Character",
+  "year": 1922,
+  "authors": "Fisher",
+  "vol": "222",
+  "page": "309-368"
+ },
+ "10.1090/S0002-9947-1936-1501854-3": {
+  "ok": true,
+  "title": "On distributions admitting a sufficient statistic",
+  "container": "Transactions of the American Mathematical Society",
+  "year": 1936,
+  "authors": "Koopman",
+  "vol": "39",
+  "page": "399-409"
+ },
+ "10.1198/016214505000000169": {
+  "ok": true,
+  "title": "A Tale of Two Time Scales",
+  "container": "Journal of the American Statistical Association",
+  "year": 2005,
+  "authors": "Zhang, Mykland, Aït-Sahalia",
+  "vol": "100",
+  "page": "1394-1411"
+ },
+ "10.1111/1467-9868.00336": {
+  "ok": true,
+  "title": "Econometric Analysis of Realized Volatility and its Use in Estimating Stochastic Volatility Models",
+  "container": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+  "year": 2002,
+  "authors": "Barndorff-Nielsen, Shephard",
+  "vol": "64",
+  "page": "253-280"
+ },
+ "10.1111/j.1540-6261.1991.tb02683.x": {
+  "ok": true,
+  "title": "Inferring Trade Direction from Intraday Data",
+  "container": "The Journal of Finance",
+  "year": 1991,
+  "authors": "LEE, READY",
+  "vol": "46",
+  "page": "733-746"
+ },
+ "10.1093/rfs/hhs053": {
+  "ok": true,
+  "title": "Flow Toxicity and Liquidity in a High-frequency World",
+  "container": "Review of Financial Studies",
+  "year": 2012,
+  "authors": "Easley, López de Prado, O'Hara",
+  "vol": "25",
+  "page": "1457-1493"
+ },
+ "10.1287/opre.15.6.1057": {
+  "ok": true,
+  "title": "On the Distribution of Stock Price Differences",
+  "container": "Operations Research",
+  "year": 1967,
+  "authors": "Mandelbrot, Taylor",
+  "vol": "15",
+  "page": "1057-1062"
+ },
+ "10.2307/1913889": {
+  "ok": true,
+  "title": "A Subordinated Stochastic Process Model with Finite Variance for Speculative Prices",
+  "container": "Econometrica",
+  "year": 1973,
+  "authors": "Clark",
+  "vol": "41",
+  "page": "135"
+ },
+ "10.1111/0022-1082.00286": {
+  "ok": true,
+  "title": "Order Flow, Transaction Clock, and Normality of Asset Returns",
+  "container": "The Journal of Finance",
+  "year": 2000,
+  "authors": "Ané, Geman",
+  "vol": "55",
+  "page": "2259-2284"
+ },
+ "10.1086/296071": {
+  "ok": true,
+  "title": "The Extreme Value Method for Estimating the Variance of the Rate of Return",
+  "container": "The Journal of Business",
+  "year": 1980,
+  "authors": "Parkinson",
+  "vol": "53",
+  "page": "61"
+ },
+ "10.1086/296072": {
+  "ok": true,
+  "title": "On the Estimation of Security Price Volatilities from Historical Data",
+  "container": "The Journal of Business",
+  "year": 1980,
+  "authors": "Garman, Klass",
+  "vol": "53",
+  "page": "67"
+ },
+ "10.1080/17442508108833165": {
+  "ok": true,
+  "title": "Modeling and approximation of stochastic differential equations driven by semimartingales<sup>†</sup>",
+  "container": "Stochastics",
+  "year": 1981,
+  "authors": "Marcus",
+  "vol": "4",
+  "page": "223-245"
+ },
+ "10.1214/16-AOP1123": {
+  "ok": true,
+  "title": "General rough integration, Lévy rough paths and a Lévy–Kintchine-type formula",
+  "container": "The Annals of Probability",
+  "year": 2017,
+  "authors": "Friz, Shekhar",
+  "vol": "45",
+  "page": "2707-2765"
+ },
+ "10.1214/18-AOP1264": {
+  "ok": true,
+  "title": "Canonical RDEs and general semimartingales as rough paths",
+  "container": "The Annals of Probability",
+  "year": 2019,
+  "authors": "Chevyrev, Friz",
+  "vol": "47",
+  "page": "420-463"
+ },
+ "10.1080/14697688.2017.1393551": {
+  "ok": true,
+  "title": "Volatility is rough",
+  "container": "Quantitative Finance",
+  "year": 2018,
+  "authors": "Gatheral, Jaisson, Rosenbaum",
+  "vol": "18",
+  "page": "933-949"
+ },
+ "10.1002/cpa.3160070404": {
+  "ok": true,
+  "title": "On the exponential solution of differential equations for a linear operator",
+  "container": "Communications on Pure and Applied Mathematics",
+  "year": 1954,
+  "authors": "Magnus",
+  "vol": "7",
+  "page": "649-673"
+ },
+ "10.1090/S0002-9947-1954-0064049-X": {
+  "ok": true,
+  "title": "On Burnside’s problem",
+  "container": "Transactions of the American Mathematical Society",
+  "year": 1954,
+  "authors": "Lyndon",
+  "vol": "77",
+  "page": "202-215"
+ },
+ "10.1002/spe.4380240306": {
+  "ok": true,
+  "title": "A new data structure for cumulative frequency tables",
+  "container": "Software: Practice and Experience",
+  "year": 1994,
+  "authors": "Fenwick",
+  "vol": "24",
+  "page": "327-336"
+ },
+ "10.1007/3-540-48658-5_5": {
+  "ok": true,
+  "title": "Hashing with SL 2",
+  "container": "Lecture Notes in Computer Science",
+  "year": null,
+  "authors": "Tillich, Zémor",
+  "vol": null,
+  "page": "40-49"
+ },
+ "10.1007/s00145-010-9063-x": {
+  "ok": false,
+  "err": "HTTP Error 404: Not Found"
+ },
+ "10.14778/2752939.2752940": {
+  "ok": true,
+  "title": "General incremental sliding-window aggregation",
+  "container": "Proceedings of the VLDB Endowment",
+  "year": 2015,
+  "authors": "Tangwongsan, Hirzel, Schneider, Wu",
+  "vol": "8",
+  "page": "702-713"
+ },
+ "10.1016/j.spa.2016.02.011": {
+  "ok": true,
+  "title": "Discretely sampled signals and the rough Hoff process",
+  "container": "Stochastic Processes and their Applications",
+  "year": 2016,
+  "authors": "Flint, Hambly, Lyons",
+  "vol": "126",
+  "page": "2593-2614"
+ },
+ "10.1007/978-3-319-08332-2": {
+  "ok": true,
+  "title": "A Course on Rough Paths",
+  "container": "Universitext",
+  "year": 2014,
+  "authors": "Friz, Hairer",
+  "vol": null,
+  "page": null
+ }
+}

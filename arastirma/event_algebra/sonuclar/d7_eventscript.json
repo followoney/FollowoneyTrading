@@ -1,0 +1,65 @@
+{
+ "engine": "BTC_EVENT_GRAPH",
+ "checks": [
+  "tüm STATE'ler monoid → artımlı/parçalı/aralık-sorgulu yürütme güvenli"
+ ],
+ "queries": {
+  "vwap_all": 59223.600452344224,
+  "twap_all": 59350.375203576375,
+  "flow_area": -239232.6863278504,
+  "high_all": 59647.05,
+  "low_all": 58440.28,
+  "vol_last1000": 2.2773,
+  "sig_last40": "<ea.eventscript.SigState object at 0x0000025BF970A550>",
+  "vwap_last40": 58856.74901162106,
+  "bars_last60": "<ea.eventscript.OHLCState object at 0x0000025BFF8C40D0>",
+  "high_last60m": 59594.98
+ },
+ "verify": {
+  "packet(150)": true
+ },
+ "timing": {
+  "states_secs": 10.71941489999881,
+  "accumulator_secs": 6.684033600002294,
+  "total_secs": 20.481007499998668
+ },
+ "chain_head": "2cad87e23ae4f667c53fec0de1681752a245b5ddfb3312c6b42c709d9dea82bc",
+ "mmr_root": "32af9cf96be2bbeeaa079c15102c66d08c9bf4a4217e3ad478aa5ab003ff2fcd",
+ "render": {
+  "out": "D:\\Followoney\\arastirma\\event_algebra\\sekiller\\eventscript_render.png",
+  "legs": 39
+ },
+ "direct_check": {
+  "vwap_all": {
+   "script": 59223.600452344224,
+   "direct": 59223.60045234424,
+   "abs_err": 1.4551915228366852e-11
+  },
+  "twap_all": {
+   "script": 59350.375203576375,
+   "direct": 59350.37520357619,
+   "abs_err": 1.8189894035458565e-10
+  },
+  "high_all": {
+   "script": 59647.05,
+   "direct": 59647.05,
+   "abs_err": 0.0
+  },
+  "low_all": {
+   "script": 58440.28,
+   "direct": 58440.28,
+   "abs_err": 0.0
+  },
+  "vol_last1000": {
+   "script": 2.2773,
+   "direct": 2.2773000000000003,
+   "abs_err": 4.440892098500626e-16
+  },
+  "vwap_last40": {
+   "script": 58856.74901162106,
+   "direct": 58856.74901162104,
+   "abs_err": 2.1827872842550278e-11
+  }
+ },
+ "reject_demo": "reddedildi: STATE med: 'median' kayıtlı bir monoid tipi değil; incremental=true yalnız monoid durumlara izin verir (['last', 'ohlc', 'signature'])"
+}

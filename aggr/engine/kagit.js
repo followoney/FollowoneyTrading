@@ -125,9 +125,9 @@
   /** fiyat eksenindeki renkli etiketler: grafik bölmesinin kırpması kalktıktan sonra çizilir */
   function kagitEksen(C) {
     var g = C.g, son = -Infinity; g.font = '500 10px ' + T.mono; g.textAlign = 'left'; g.textBaseline = 'middle';
-    kgEksenL.sort(function (a, b) { return a.y - b.y; }).forEach(function (e) { // yakın fiyatlar üst üste binmesin: alt alta dizilir
+    kgEksenL.concat(C.eksenEk || []).sort(function (a, b) { return a.y - b.y; }).forEach(function (e) { // yakın fiyatlar üst üste binmesin: alt alta dizilir
       if (e.y < 8 || e.y > C.yAlt - 8) return; var y = Math.max(e.y, son + 17); son = y;
-      kutu(g, C.paneW + 1, y - 8, C.hostW - C.paneW - 2, 16, 3); g.fillStyle = e.renk; g.fill(); g.fillStyle = '#FFFFFF'; g.fillText(e.fs, C.paneW + 6, y + 0.5);
+      kutu(g, C.paneW + 1, y - 8, C.hostW - C.paneW - 2, 16, 8); g.fillStyle = e.renk; g.fill(); g.fillStyle = e.yazi || '#FFFFFF'; g.fillText(e.fs, C.paneW + 6, y + 0.5);
     });
   }
   function kagitCiz(C) {
@@ -238,9 +238,11 @@
 
   /* ---------- alttan açılan panel ---------- */
   function kgYerlesim() {
-    var K = ui.kagit, h = K.acik ? Math.round(clamp(K.h, 160, (W.innerHeight || 800) * 0.75)) : 38;
-    document.documentElement.style.setProperty('--lalt', (h + BOSLUK) + 'px');
-    if (kgEl) { kgEl.style.height = h + 'px'; kgEl.className = 'lie-hesap' + (K.acik ? ' acik' : '') + (K.buyuk ? ' buyuk' : ''); }
+    // v49: kapalıyken alt çubuk hiç yer kaplamaz (grafik ve sağ panel ekranın altına kadar iner); sağ alttaki "Kâğıt" hapı paneli yukarı açar
+    var K = ui.kagit, h = K.acik ? Math.round(clamp(K.h, 160, (W.innerHeight || 800) * 0.75)) : 0;
+    document.documentElement.style.setProperty('--lalt', (K.acik ? h + BOSLUK : 0) + 'px');
+    if (kgEl) { kgEl.style.height = h + 'px'; kgEl.className = 'lie-hesap' + (K.acik ? ' acik' : ' kapali') + (K.buyuk ? ' buyuk' : ''); }
+    if (kb && kb.kgHap) kb.kgHap.classList.toggle('ac', !!K.acik);
     boyutla();
   }
   function kagitKur() {
@@ -257,6 +259,12 @@
     var tut = q('.hs-tut'); tut.addEventListener('pointerdown', function (ev) { ev.preventDefault(); var y0 = ev.clientY, h0 = ui.kagit.h; ui.kagit.acik = true; var har = function (e2) { ui.kagit.h = h0 + (y0 - e2.clientY); kgYerlesim(); }, bir = function () { W.removeEventListener('pointermove', har, true); W.removeEventListener('pointerup', bir, true); uiKaydet(); }; W.addEventListener('pointermove', har, true); W.addEventListener('pointerup', bir, true); });
     kgEl.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
     kgYerlesim(); kgPanelYenile(true);
+  }
+  /** sağ alttaki Kâğıt hapı: hesap adı yerine özet; açık pozisyon varsa gerçekleşmemiş K/Z renkli */
+  function kgHapYaz(H, O) {
+    var b = kb && kb.kgHap; if (!b) return;
+    var n = Object.keys(H.poz).length, g = O.gerceklesmemis, h = '<i class="' + (n ? (g >= 0 ? 'b' : 'r') : '') + '"></i><span>Kâğıt</span><b>' + kgUsd(O.sermaye) + '</b>' + (n ? '<em class="' + (g >= 0 ? 'b' : 'r') + '">' + kgPara(g) + '</em>' : '') + svg(ui.kagit.acik ? IKON.asagi : IKON.yukari);
+    if (b.__h !== h) { b.__h = h; b.innerHTML = h; b.title = 'Kâğıt işlem · Hesap Yöneticisi (' + H.ad + '): pozisyonlar, emirler, geçmiş'; }
   }
   function kagitKaldir() { if (kgEl) kgEl.remove(); kgEl = null; document.documentElement.style.setProperty('--lalt', '0px'); }
   function kgHesapMenu(anchor) {
@@ -278,6 +286,7 @@
     var hh = svg('<rect x="2" y="4" width="12" height="9" rx="2"/><path d="M2 7h12"/>') + '<span>' + kac(H.ad) + '</span><em>' + kgUsd(O.sermaye) + ' USDT</em>' + svg(IKON.asagi); if (q('.hs-hsp').__h !== hh) { q('.hs-hsp').__h = hh; q('.hs-hsp').innerHTML = hh; }
     var oz = [['Gerçekleşmemiş K/Z', kgPara(O.gerceklesmemis), O.gerceklesmemis], ['Gerçekleşen K/Z', kgPara(O.gerceklesen), O.gerceklesen], ['Sermaye', kgUsd(O.sermaye)], ['Teminat', kgUsd(O.teminat)], ['Serbest', kgUsd(O.serbest)]].map(function (x) { return '<span><i>' + x[0] + '</i><b class="' + (x[2] > 0 ? 'b' : x[2] < 0 ? 'r' : '') + '">' + x[1] + '</b></span>'; }).join('') + (rp.on ? '<span class="rpz">OYNATMA</span>' : '');
     if (q('.hs-oz').__h !== oz) { q('.hs-oz').__h = oz; q('.hs-oz').innerHTML = oz; }
+    kgHapYaz(H, O);
     if (!K.acik) return;
     var SEK = [['poz', 'Pozisyonlar', Object.keys(H.poz).length], ['emir', 'Emirler', H.emir.length], ['islem', 'İşlem geçmişi'], ['egri', 'Bakiye'], ['gunluk', 'Günlük'], ['analiz', 'Analiz']];
     var sh = SEK.map(function (x) { return '<button data-s="' + x[0] + '" class="' + (K.sekme === x[0] ? 'secili' : '') + '">' + x[1] + (x[2] ? ' <em>' + x[2] + '</em>' : '') + '</button>'; }).join('');

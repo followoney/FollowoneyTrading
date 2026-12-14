@@ -90,11 +90,11 @@ test('şablona gömülü (küçültülmüş, parçalı) motor çözülür ve ça
   delete globalThis.LIE;
 });
 
-test('tema katmanı: 2 görünüm × 4 renk takımı; yazı ve alış/satış renkleri zeminde okunur (kontrast ≥ 4,5)', () => {
+test('tema katmanı: 2 görünüm × 5 renk takımı (siyah-beyaz dahil); yazı ve alış/satış renkleri zeminde okunur (kontrast ≥ 4,5)', () => {
   const L = motoruYukle();
   const lum = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
   const kon = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  for (const tema of ['koyu', 'acik']) for (const palet of ['yumusak', 'neon', 'klasik', 'renkkoru']) {
+  for (const tema of ['koyu', 'acik']) for (const palet of ['yumusak', 'neon', 'klasik', 'renkkoru', 'siyahbeyaz']) {
     const t = L.tema(tema, palet);
     for (const k of ['bull', 'bear', 'text', 'ikincil', 'soluk', 'amber', 'mavi', 'turuncu', 'violet', 'mint']) for (const z of ['zemin', 'panel']) assert.ok(kon(t[k], t[z]) >= (k === 'soluk' ? 4.2 : 4.5), tema + '/' + palet + ' ' + k + ' @ ' + z + ' = ' + kon(t[k], t[z]).toFixed(2));
   }

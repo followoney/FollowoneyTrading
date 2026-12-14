@@ -1,0 +1,16 @@
+{
+ "window_utc_hours": [
+  12.75,
+  14.75
+ ],
+ "trades": 644404,
+ "candles_5m": 24,
+ "fine_legs": 184,
+ "coarse_legs": 10,
+ "rho_mean": 0.056830594963625546,
+ "rho_frac_positive": 0.41847826086956524,
+ "zoom_candle_trades": 75056,
+ "zoom_legs": 275,
+ "zoom_reversals": 273,
+ "leg_volume_imbalance_vs_return_corr": 0.542712660758681
+}

@@ -45,8 +45,45 @@ test('VWAP gün başında sıfırlanır; CVD alış − satış toplamıdır; Su
   assert.ok(yuk > 20 && dus > 20, 'iki yön de görüldü');
 });
 
+// MetaStock formülünün satır satır, motordan bağımsız yazılmış hâli (Ref, If, Mov S, Wilders / Mov E, PREV)
+function atrIzMetaStock(B, period, atrfact, ema) {
+  const N = B.length, ref = (a, i) => (i > 0 ? a[i - 1] : NaN), H = B.map((b) => b.h), L = B.map((b) => b.l), C = B.map((b) => b.c);
+  const movS = (a, n) => a.map((_, i) => (i < n - 1 || a.slice(i - n + 1, i + 1).some((v) => Number.isNaN(v)) ? NaN : a.slice(i - n + 1, i + 1).reduce((x, y) => x + y, 0) / n));
+  const yumus = (a, n, al) => { let e = NaN, s = 0, say = 0; return a.map((v) => { if (Number.isNaN(v)) return NaN; if (say < n) { s += v; say++; if (say === n) e = s / n; return say === n ? e : NaN; } e = v * al + e * (1 - al); return e; }); };
+  const HL = B.map((b) => b.h - b.l), M = movS(HL, period);
+  const HiLo = HL.map((v, i) => (v < 1.5 * M[i] ? v : 1.5 * M[i]));
+  const Href = B.map((_, i) => (L[i] <= ref(H, i) ? H[i] - ref(C, i) : (H[i] - ref(C, i)) - (L[i] - ref(H, i)) / 2));
+  const Lref = B.map((_, i) => (H[i] >= ref(L, i) ? ref(C, i) - L[i] : (ref(C, i) - L[i]) - (ref(L, i) - H[i]) / 2));
+  const diff2 = B.map((_, i) => (Number.isNaN(HiLo[i]) || Number.isNaN(Href[i]) || Number.isNaN(Lref[i]) ? NaN : Math.max(Math.max(HiLo[i], Href[i]), Lref[i])));
+  const atrmod = yumus(diff2, period, ema ? 2 / (period + 1) : 1 / period), out = [];
+  let PREV = 0;
+  for (let i = 0; i < N; i++) {
+    if (Number.isNaN(atrmod[i])) { out.push(NaN); continue; }
+    const loss = atrfact * atrmod[i], c = C[i], c1 = i ? C[i - 1] : c;
+    const t = c > PREV && c1 > PREV ? Math.max(PREV, c - loss) : c < PREV && c1 < PREV ? Math.min(PREV, c + loss) : c > PREV ? c - loss : c + loss;
+    out.push(t); PREV = t;
+  }
+  return out;
+}
+
+test('ATR İz Stop: MetaStock formülüyle birebir (1. sürüm Wilder 5×3,5 · 2. sürüm EMA 10×3,5); boşluklu mumlarda da', () => {
+  // boşluk (gap) üreten seri: Href / Lref'in boşluk dalları da sınansın
+  const G = M.map((b, i) => (i % 37 === 0 && i ? { ...b, o: b.o + 400, h: b.h + 420, l: b.l + 380, c: b.c + 400 } : b));
+  for (const S of [M, G]) {
+    const L = motor(S); L.durdur();
+    yakin(Array.from(L.gosterge.hesap('atriz', { n: 5, k: 3.5, yum: 'wilder' }).iz), atrIzMetaStock(S, 5, 3.5, false), 'ATR İz Wilder');
+    yakin(Array.from(L.gosterge.hesap('atriz', { n: 10, k: 3.5, yum: 'ema' }).iz), atrIzMetaStock(S, 10, 3.5, true), 'ATR İz EMA');
+    const D = L.gosterge.hesap('atriz', {});
+    let al = 0, sat = 0;
+    S.forEach((x, i) => { if (Number.isFinite(D.y[i])) { al++; assert.ok(x.c > D.y[i], 'yükselişte kapanış izin üstünde'); } if (Number.isFinite(D.d[i])) { sat++; assert.ok(x.c < D.d[i], 'düşüşte kapanış izin altında'); } });
+    assert.ok(al > 20 && sat > 20, 'iki yön de görüldü');
+    // iz yönünde asla geri çekilmez: yön değişmedikçe yükselişte inmez, düşüşte çıkmaz
+    for (let i = 1; i < S.length; i++) if (D.yon[i] === D.yon[i - 1] && Number.isFinite(D.iz[i - 1])) assert.ok(D.yon[i] > 0 ? D.iz[i] >= D.iz[i - 1] : D.iz[i] <= D.iz[i - 1], 'iz geri gitmez ' + i);
+  }
+});
+
 test('geleceğe bakmaz: ilk 250 mumun değerleri, sonradan 150 mum daha gelince değişmez', () => {
-  const al = (l) => { const L = motor(l), o = {}; for (const k of ['ema', 'sma', 'bb', 'vwap', 'st', 'rsi', 'macd', 'cvd', 'hacim']) o[k] = L.gosterge.hesap(k, {}); L.durdur(); return o; };
+  const al = (l) => { const L = motor(l), o = {}; for (const k of ['ema', 'sma', 'bb', 'vwap', 'st', 'atriz', 'rsi', 'macd', 'cvd', 'hacim']) o[k] = L.gosterge.hesap(k, {}); L.durdur(); return o; };
   const kisa = al(M.slice(0, 250)), uzun = al(M);
   for (const k in kisa) for (const s in kisa[k]) yakin(Array.from(kisa[k][s]), Array.from(uzun[k][s]).slice(0, 250), k + '.' + s);
 });
@@ -79,4 +116,20 @@ test('sembol başına fiyat ondalığı: LIT 4 hane (OKX tickSz), BTC 1 hane', a
   await new Promise((r) => setTimeout(r, 60));
   const d = L.sembol().dec; L.durdur();
   assert.equal(d, 4);
+});
+
+test('fiyat doğrulama: sapma terimleri toplamı grafik − CoinGecko farkına eşit (teleskop özdeşlik); saat yokken simdi() bozulmaz', () => {
+  globalThis.WebSocket = class { constructor() { this.readyState = 1; } send() {} close() {} };
+  globalThis.fetch = async () => { throw new Error('ağ yok'); };
+  const L = motoruYukle();
+  assert.ok(Math.abs(L.zaman() - Date.now()) < 50, 'saat ölçülmeden düzeltme yok');
+  const D = L.dogrulama();
+  D.ref.vadeli = { p: 46000 }; D.ref.spot = { p: 46031 }; D.ref.endeks = { p: 46027 }; D.ref.usdt = { p: 0.99896 }; D.ref.cg = { p: 45981.6, ts: 0 };
+  L.mum({ t: 1e9, ts: 1e9, tf: 300, o: 46000, h: 46010, l: 45990, c: 46004.5, kapali: false, opt: {} });
+  const A = L.dogrulama().ayristirma;
+  const top = A.terim.reduce((s, x) => s + x[1], 0);
+  assert.ok(Number.isFinite(top) && Math.abs(top - A.toplam) < 1e-6, 'terimler ' + top + ' ≠ toplam ' + A.toplam);
+  assert.ok(A.terim[3][1] > 0, 'USDT kuru < 1 iken USDT fiyatı USD fiyatından yüksek görünür');
+  assert.ok(/FİYAT DOĞRULAMA/.test(L.dogrulamaHtml()) && /SAPMA AYRIŞTIRMASI/.test(L.dogrulamaHtml()));
+  L.durdur();
 });

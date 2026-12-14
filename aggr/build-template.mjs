@@ -39,7 +39,7 @@ export function kucult(src) {
 }
 // ÖNEMLİ: aggr'ın betik çözümleyicisindeki option() düzenli ifadesi ( [\s\n]*(\w[\d\w]+)[\s\n]*=[\s\n]*option\( )
 // kesintisiz uzun bir harf/rakam dizisinde ikinci dereceden (ve daha kötü) yavaşlar: 80 bin karakter ≈ 143 sn ölçüldü.
-// Bu yüzden onaltılık metin 96 karakterlik parçalara bölünür, araya boşluk konur; motor açılırken boşluklar atılır.
+// Bu yüzden onaltılık metin HEX_PARCA karakterlik parçalara bölünür, araya boşluk konur; motor açılırken boşluklar atılır.
 export const HEX_PARCA = 12;
 function motorBetigi() {
   const motor = kucult(motorKaynagi());
@@ -47,7 +47,7 @@ function motorBetigi() {
   if (!surum) throw new Error('motor içinde SURUM yok');
   // aggr betik çözümleyicisi "//", "bar", "time" vb. yeniden yazar; onaltılık metin bunlardan etkilenmez
   const hex = Buffer.from(motor, 'utf8').toString('hex').replace(new RegExp('(.{' + HEX_PARCA + '})', 'g'), '$1 ').trim();
-  return oku('motor.txt').replace('__MOTOR_HEX__', hex).replace('__SURUM__', String(surum));
+  return oku('motor.txt').replace('__MOTOR_HEX__', () => hex).replaceAll('__SURUM__', String(surum));
 }
 
 function ind(id, name, description, script, options) {
@@ -91,7 +91,7 @@ export function buildTemplate(now = Date.now()) {
       },
       chart: {
         _id: 'chart', indicatorsErrors: {}, indicators, indicatorOrder: order, priceScales,
-        layouting: false, showIndicators: true, timeframe: '300', refreshRate: 1000,
+        layouting: false, showIndicators: true, timeframe: '300', refreshRate: 100,
         showAlerts: true, showAlertsLabel: true, showLegend: false, fillGapsWithEmpty: false,
         showHorizontalGridlines: true, horizontalGridlinesColor: 'rgba(41,231,255,0.035)',
         showVerticalGridlines: true, verticalGridlinesColor: 'rgba(41,231,255,0.025)',

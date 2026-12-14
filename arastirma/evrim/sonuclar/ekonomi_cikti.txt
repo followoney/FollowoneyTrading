@@ -1,0 +1,9 @@
+çerçeve 10676 cerceveler_2026-12-01T12-58-34.jsonl.gz
+tohum 1 evrim  bit +0.1580 (n 21280) · isabet 0.0% (218 bahis) · kâğıt kâr ilk yarı $0 son yarı $-3965 · doğum 0 ölüm 0 biçilen 0 göçmen 0 uyku 0 uyanma 0 onarım 0 kemotaksis 0 · N 32 (uyuyan 0) nesil 0 servet medyan $635
+tohum 1 takas  bit +0.1580 (n 21280) · isabet 0.0% (218 bahis) · kâğıt kâr ilk yarı $0 son yarı $-3965 · doğum 0 ölüm 0 biçilen 0 göçmen 0 uyku 0 uyanma 0 onarım 0 kemotaksis 0 · N 32 (uyuyan 0) nesil 0 servet medyan $641
+tohum 2 evrim  bit +0.1566 (n 21280) · isabet 0.0% (215 bahis) · kâğıt kâr ilk yarı $0 son yarı $-3882 · doğum 0 ölüm 0 biçilen 0 göçmen 0 uyku 0 uyanma 0 onarım 0 kemotaksis 0 · N 32 (uyuyan 0) nesil 0 servet medyan $625
+tohum 2 takas  bit +0.1566 (n 21280) · isabet 0.0% (215 bahis) · kâğıt kâr ilk yarı $0 son yarı $-3882 · doğum 0 ölüm 0 biçilen 0 göçmen 0 uyku 0 uyanma 0 onarım 0 kemotaksis 0 · N 32 (uyuyan 0) nesil 0 servet medyan $639
+tohum 3 evrim  bit +0.1509 (n 21280) · isabet 0.0% (214 bahis) · kâğıt kâr ilk yarı $0 son yarı $-3860 · doğum 0 ölüm 0 biçilen 0 göçmen 0 uyku 0 uyanma 0 onarım 0 kemotaksis 0 · N 32 (uyuyan 0) nesil 0 servet medyan $640
+tohum 3 takas  bit +0.1509 (n 21280) · isabet 0.0% (214 bahis) · kâğıt kâr ilk yarı $0 son yarı $-3860 · doğum 0 ölüm 0 biçilen 0 göçmen 0 uyku 0 uyanma 0 onarım 0 kemotaksis 0 · N 32 (uyuyan 0) nesil 0 servet medyan $642
+eşleşmiş evrim − takas [bit_son_yari]: ort 0.0000, t NaN, 0/3 pozitif
+eşleşmiş evrim − takas [kar_son_yari]: ort 0.0000, t NaN, 0/3 pozitif
