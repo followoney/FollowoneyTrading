@@ -1,5 +1,5 @@
 /*
- * Followoney aggr motoru (eski adı LIE V4) — sürüm 49 (TradingView düzeni: sol araçlar, sağ simgeler, indikatör sistemi)
+ * Followoney aggr motoru (eski adı LIE V4) — sürüm 51 (TradingView düzeni: sol araçlar, sağ simgeler, indikatör sistemi)
  * aggr.trade şablonunun içinde çalışır (gösterge betiğine onaltılık metin olarak gömülür). Grafik: her borsanın her piyasası.
  *  - KABUK (engine/kabuk.js): üst çubuk (sembol, favori zaman dilimleri, indikatörler), sol çizim araçları, sağ simgeler + açılır panel.
  *  - İNDİKATÖRLER (engine/gosterge.js): grafiğe yapışık hiçbir şey yok; BOS/CHoCH dahil her katman eklenir, ayarlanır, kaldırılır.
@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   var W = typeof window !== 'undefined' ? window : globalThis;
-  var SURUM = 49;
+  var SURUM = 51;
   if (W.LIE && W.LIE.surum === SURUM) return;
   if (W.LIE && typeof W.LIE.durdur === 'function') { try { W.LIE.durdur(); } catch (e) { /* */ } }
   if (W.BIRDEF && typeof W.BIRDEF.durdur === 'function') { try { W.BIRDEF.at = function () { return null; }; W.BIRDEF.durdur(); } catch (e) { /* */ } }
@@ -67,6 +67,7 @@
 /*__FORMUL_CEKIRDEK__*/
 
 /*__AKIS_CEKIRDEK__*/
+/*__KADEME_CEKIRDEK__*/
 
   /* =========================== OTE STRATEJİSİ =========================== */
   // Kırılım kaynağı Followoney iç yapısıdır. 15 coin serisi (2017–2026, 4 saat, maliyet dahil): 1.179 işlem, +0,08R/işlem, t≈1,9 (zayıf kanıt).
@@ -781,13 +782,13 @@
     haberler.sort(function (a, b) { return b.t - a.t; });
     if (haberler.length > 40) haberler.length = 40;
     // her haber Türkçeye çevrilir; önemli ve taze olan ÇEVİRİ BİTİNCE (en geç 6 sn) bildirilir ve defterin altında gösterilir
-    var duyur = !ilkYukleme && h.onemli && simdi() - h.t < 15 * 60000;
+    var duyur = !ilkYukleme && h.onemli && simdi() - h.t < 15 * 60000, taze = !ilkYukleme && simdi() - h.t < 30 * 60000;
     cevirSirali(h, duyur ? function () {
       if (h.duyuruldu) return;
       h.duyuruldu = true;
       haberKuyruk.push(h);
       anlat('haber' + anahtar.slice(0, 40), 'HABER · ' + h.kaynak + ' · ' + (h.tr || h.baslik).slice(0, 120), T.violet, ui.acik.length || dTam ? 0.5 : 1);
-    } : null);
+    } : taze ? function () { akisEkle({ metin: (h.tr || h.baslik).slice(0, 140), etiket: h.kaynak || 'Haber', renk: T.violet, tur: 'haber', sem: null }); } : null); // önemsizler yalnız alttaki kayan yazıda
   }
   function haberGetir(ad, url, ayr, ms) {
     if (haberZaman[ad] && simdi() - haberZaman[ad] < ms) return;
@@ -920,6 +921,7 @@
     anlatSon[anahtar] = t;
     if (!ui.alarmAkis && /^(cek|ekl|denge|duvar|emilim|oi[+-]|b\d|l\d)/.test(anahtar)) onem = 0; // defter/akış olayları: istenmedikçe yalnız listede
     anlatim.push({ t: t, metin: metin, renk: renk || T.text, onem: onem || 0 });
+    if ((onem || 0) >= 0.5 && !/^(kdpin|ekran|dok)/.test(anahtar)) akisEkle({ metin: metin, renk: renk || T.text, tur: /^haber/.test(anahtar) ? 'haber' : 'gosterge', sem: /^haber/.test(anahtar) ? null : SEM.base, onem: onem }); // v51: alttaki kayan yazı
     if (anlatim.length > 40) anlatim.shift();
     if ((onem || 0) < 1 || !ui.tost) return; // piyasa olayları yalnız Bildirimler listesinde; grafik üstü baloncuk yalnız istenirse (zil menüsü)
     bildirimKuyruk.push({ metin: metin, renk: renk || T.text, onem: onem || 0, t: t });
@@ -1036,6 +1038,7 @@
   }
 
   /* =========================== GRAFİK VE PANO BAĞLANTISI =========================== */
+  var kdTuval = null, kdCtx = null;
   var ch = null, canvas = null, ctx = null, unsub = null, cizimKatman = null, hostDinle = null, hostEl = null;
   var dKok = null, dTuval = null, dCtx = null, dAlt = null, dPano = null, dGovde = null, dtAgirBitis = 0;
   function grafikBul() {
@@ -1074,6 +1077,8 @@
       canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:3;';
       host.appendChild(canvas);
       ctx = canvas.getContext('2d');
+      // v51: kademe kendi tuvalinde — kendi yumuşatma karesi yalnız bu tuvali yeniden çizer, bütün katmanları değil (kasma kaynağıydı)
+      kdTuval = document.createElement('canvas'); kdTuval.className = 'lie-katman lie-kd'; kdTuval.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:3;'; host.appendChild(kdTuval); kdCtx = kdTuval.getContext('2d');
       cizimKatman = document.createElement('div');
       cizimKatman.className = 'lie-cizim';
       host.appendChild(cizimKatman);
@@ -1107,7 +1112,7 @@
     alarmKaldir(); pozKaldir();
     popKapat();
     if (dRO) { try { dRO.disconnect(); } catch (e) { /* */ } dRO = null; }
-    [canvas, bildirimKutu, cizimKatman, dKok, dIp, lej, czEl].forEach(function (e) { if (e) e.remove(); });
+    [canvas, kdTuval, bildirimKutu, cizimKatman, dKok, dIp, lej, czEl].forEach(function (e) { if (e) e.remove(); }); kdTuval = kdCtx = null; kd.sonC = null;
     for (var q in altEl) altEl[q].remove();
     canvas = bildirimKutu = cizimKatman = dKok = dIp = dAlt = dKap = dBas = lej = czEl = null; altEl = {}; dB = {}; dTam = false;
     kabukKaldir();
@@ -1320,7 +1325,7 @@
     cizIstegi = true;
     var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (f) { return setTimeout(f, 16); };
     var bekle = hemen ? 0 : Math.max(0, 250 - (perf() - sonCiz));
-    var calis = function () { raf(function () { cizIstegi = false; sonCiz = perf(); try { ciz(); } catch (e) { hataYaz('çizim', e); } }); };
+    var calis = function () { raf(function () { cizIstegi = false; sonCiz = perf(); var t0 = perf(); try { ciz(); } catch (e) { hataYaz('çizim', e); } var d = perf() - t0, k = katSure['∑ çizim'] || (katSure['∑ çizim'] = { o: d, en: d, n: 0 }); k.o += (d - k.o) * 0.1; k.en = Math.max(k.en * 0.995, d); k.n++; }); };
     if (bekle > 0) setTimeout(calis, bekle); else calis();
   }
   function animPlanla() {
@@ -1405,10 +1410,11 @@
     var paneW = ts.width(), paneH = host.clientHeight - ts.height();
     if (!(paneW > 0) || !(paneH > 0)) return;
     var hostW = Math.max(paneW, host.clientWidth), dpr = W.devicePixelRatio || 1;
-    if (canvas.width !== Math.round(hostW * dpr) || canvas.height !== Math.round(paneH * dpr)) {
-      canvas.width = Math.round(hostW * dpr); canvas.height = Math.round(paneH * dpr);
-      canvas.style.width = hostW + 'px'; canvas.style.height = paneH + 'px';
-    }
+    [canvas, kdTuval].forEach(function (cv) {
+      if (!cv || (cv.width === Math.round(hostW * dpr) && cv.height === Math.round(paneH * dpr))) return;
+      cv.width = Math.round(hostW * dpr); cv.height = Math.round(paneH * dpr); cv.style.width = hostW + 'px'; cv.style.height = paneH + 'px';
+    });
+    kd.dpr = dpr; kd.tW = hostW; kd.tH = paneH;
     // alt bölmeler
     var alt = altListe(), pay = alt.reduce(function (a, I) { return a + (I.pay || 0.19); }, 0), olcekle = pay > 0.6 ? 0.6 / pay : 1, altPay = pay * olcekle, yAlt = Math.round(paneH * (1 - altPay));
     var sm = { top: FIYAT_UST * (1 - altPay), bottom: altPay + FIYAT_ALT * (1 - altPay) };
@@ -1464,7 +1470,13 @@
     C.panelIs = []; C.etiketIs = []; C.ipu = []; C.ortam = [];
     imlecAyar(); eksenAyar();
     katman(g, 'kâğıt yer', function () { kagitYer(C); }); // emir haplarının satırları önce ayrılır, diğer sağ etiketler kaçar
-    ui.gst.forEach(function (I) { if (!I.gizli && !GST[I.tur].alt) katman(g, GST[I.tur].kisa, function () { gstCiz(C, I); }); });
+    var kdVar = false;
+    ui.gst.forEach(function (I) {
+      if (I.gizli || GST[I.tur].alt) return;
+      if (I.tur === 'kademe' && kdCtx) { kdVar = true; kd.sonC = C; kd.sonI = I; kdKatmanCiz(); return; }
+      katman(g, GST[I.tur].kisa, function () { gstCiz(C, I); });
+    });
+    if (!kdVar && kd.sonC && kdCtx) { kd.sonC = null; kdCtx.setTransform(1, 0, 0, 1, 0, 0); kdCtx.clearRect(0, 0, kdTuval.width, kdTuval.height); }
     katman(g, 'çizimler', function () { cizimCiz(C); czKonum(); });
     katman(g, 'oda işlemleri', function () { sohbetCiz(C); });
     katman(g, 'oynatma', function () { rpCiz(C); });
@@ -1513,7 +1525,7 @@
     var an = T.mod + T.vurgu, ci = ch && ch.chartInstance; if (!ci || typeof ci.applyOptions !== 'function' || (imlecAn === an && imlecCh === ci)) return;
     try { var rk = T.acik ? 'rgba(18,26,41,0.72)' : 'rgba(225,236,255,0.78)', z = T.acik ? '#131A28' : '#2B3A57'; ci.applyOptions({ crosshair: { vertLine: { color: rk, width: 1, style: 2, visible: true, labelVisible: true, labelBackgroundColor: z }, horzLine: { color: rk, width: 1, style: 2, visible: true, labelVisible: true, labelBackgroundColor: z } } }); imlecAn = an; imlecCh = ci; } catch (e) { hataYaz('imleç', e); imlecAn = an; imlecCh = ci; }
   }
-  /** v49 eksen yazıları: normalde küçük (10 px), fare zaman / fiyat eksenine gelince 12 px'e yumuşakça büyür, çıkınca geri döner */
+  /** eksen yazıları sabit 10 px (v50: fareyle büyüme kaldırıldı — eksen yeniden ölçülünce grafik kayıyordu) */
   var eksen = { boy: 0, hedef: 10, z: 0, ci: null };
   function eksenAyar(hedef) {
     if (hedef) eksen.hedef = hedef;
@@ -1541,7 +1553,9 @@
     }
     g.setLineDash([]);
   }
-  function katman(g, ad, f) { g.save(); try { f(); } catch (e) { hataYaz(ad, e); } g.restore(); }
+  /** katman: her çizim katmanının süresi üstel ortalamayla tutulur (LIE.perf() ile okunur; kasma avı) */
+  var katSure = {};
+  function katman(g, ad, f) { var t0 = perf(); g.save(); try { f(); } catch (e) { hataYaz(ad, e); } g.restore(); var d = perf() - t0, k = katSure[ad] || (katSure[ad] = { o: d, en: d, n: 0 }); k.o += (d - k.o) * 0.1; k.en = Math.max(k.en * 0.995, d); k.n++; }
   function sonlu() { for (var k = 0; k < arguments.length; k++) if (!isFinite(arguments[k])) return false; return true; }
   function yer(C, yy) {
     for (var k = 0; k < 9; k++) {
@@ -1924,7 +1938,7 @@
       return 1;
     },
     trend: function (t) { var v = yapi.trendAt.get(t); return v !== undefined ? v : yapi.trend; },
-    durdur: durdur, tap: function (tr) { return tapIsle(tr); }, akis: { AkTop: AkTop, AkUstel: AkUstel, AkOrt: AkOrt, AkPencere: AkPencere, AkAyak: AkAyak, AkKademe: AkKademe, emilim: akEmilim, yuzdelik: akYuzdelik }, kademe: function () { return { adim: kd.adim, taban: kd.taban, m: kd.m, kademe: kd.iz.k.size, kaynak: kd.kaynak || 0, hazir: kd.hazir, bolge: kd.bolge, sec: kd.sec, kart: !!kd.kart, pin: kdPinler().slice() }; }, kademeTikla: function (x, y) { var r = kdTikla({ x: x, y: y }); istek(true); return r; }, akisIsciKaynak: function () { return ekIsciKaynak(); }, kurulum: { hesap: function (c) { return pozHesapla(c); }, durum: function (c, B) { return pozDurum(c, B); }, tp: function (c) { return pozTpler(c); } }, ekranlar: function () { return (ui.ekranlar || []).map(function (e) { return e.ad; }); }, ekranKaydet: function (ad) { ekranKaydet(ad); }, ekranYukle: function (ad) { ekranYukle(ad); },
+    durdur: durdur, tap: function (tr) { return tapIsle(tr); }, kayan: function (o) { if (o) akisEkle(o); return { bekleyen: akis.kuyruk.length, aktif: akis.aktif ? akis.aktif.o.metin : null, gecmis: akis.gecmis.length }; }, kdc: { KdZ: KdZ, oran: kdOran, atr: kdAtr, temas: kdTemas, profil: kdHacimProfili, izle: kdIzle, varlik: kdVarlik, guc: kdGuc, medyan: kdMedyan }, akis: { AkTop: AkTop, AkUstel: AkUstel, AkOrt: AkOrt, AkPencere: AkPencere, AkAyak: AkAyak, AkKademe: AkKademe, emilim: akEmilim, yuzdelik: akYuzdelik }, kademe: function () { return { adim: kd.adim, taban: kd.taban, m: kd.m, kademe: kd.iz.k.size, kaynak: kd.kaynak || 0, hazir: kd.hazir, bolge: kd.bolge, sec: kd.sec, kart: !!kd.kart, pin: kdPinler().slice() }; }, kademeTikla: function (x, y) { var r = kdTikla({ x: x, y: y }); istek(true); return r; }, akisIsciKaynak: function () { return ekIsciKaynak(); }, perf: function () { var o = {}; Object.keys(katSure).forEach(function (k) { o[k] = { ort: +katSure[k].o.toFixed(2), en: +katSure[k].en.toFixed(2), n: katSure[k].n }; }); return o; }, kurulum: { hesap: function (c) { return pozHesapla(c); }, durum: function (c, B) { return pozDurum(c, B); }, tp: function (c) { return pozTpler(c); } }, ekranlar: function () { return (ui.ekranlar || []).map(function (e) { return e.ad; }); }, ekranKaydet: function (ad) { ekranKaydet(ad); }, ekranYukle: function (ad) { ekranYukle(ad); },
     depo: { al: function (pz, sn, a, b, o) { return mdAl(pz, sn, a, b, o); }, ozet: mdOzet, onYukle: mdOnYukle, sifirla: function () { md.bel.clear(); md.ucus = {}; md.onGor = {}; for (var k in md.say) md.say[k] = 0; }, kapsam: function (pz, sn) { var E = md.bel.get(pz + '|' + sn), o = []; if (E) Array.from(E.blok.values()).sort(function (a, b) { return a.no - b.no; }).forEach(function (B) { B.kap.forEach(function (k) { mdAralikEkle(o, k[0], k[1]); }); }); return o; }, tamamla: function (r, j, pz, sn, a, b) { return gecmisTamamla(r, j, pz, sn, a, b); }, rpGecmis: function (pz, sn, a, b) { return rpGecmis(pz, sn, a, b); } },
     borsa: { oku: pazarOku, kaynak: mumKaynagi, mumlar: mumlar, kuyruk: mumKuyruk, hepsi: function (b) { return tumPazarlar(b); }, urunler: function (l) { if (l) { urunler = l; urunIndeks = {}; l.forEach(function (o) { (urunIndeks[o.base] || (urunIndeks[o.base] = [])).push(o); }); } return urunler; }, canli: function () { return tapT; }, say: function () { return tapSay; }, liste: function () { return tumListe; } },
     uyan: uyan,

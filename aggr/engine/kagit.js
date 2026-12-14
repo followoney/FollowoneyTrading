@@ -240,7 +240,8 @@
   function kgYerlesim() {
     // v49: kapalıyken alt çubuk hiç yer kaplamaz (grafik ve sağ panel ekranın altına kadar iner); sağ alttaki "Kâğıt" hapı paneli yukarı açar
     var K = ui.kagit, h = K.acik ? Math.round(clamp(K.h, 160, (W.innerHeight || 800) * 0.75)) : 0;
-    document.documentElement.style.setProperty('--lalt', (K.acik ? h + BOSLUK : 0) + 'px');
+    // v50: alt şerit (araçlar · Kâğıt · Menü) zaman ekseninin ALTINDA kendi satırında durur; grafik ve sağ panel onun üstünde biter
+    var kg = K.acik ? h + BOSLUK : 0; document.documentElement.style.setProperty('--lkg', kg + 'px'); document.documentElement.style.setProperty('--lalt', (kg + SERIT_H + BOSLUK) + 'px');
     if (kgEl) { kgEl.style.height = h + 'px'; kgEl.className = 'lie-hesap' + (K.acik ? ' acik' : ' kapali') + (K.buyuk ? ' buyuk' : ''); }
     if (kb && kb.kgHap) kb.kgHap.classList.toggle('ac', !!K.acik);
     boyutla();
@@ -266,7 +267,8 @@
     var n = Object.keys(H.poz).length, g = O.gerceklesmemis, h = '<i class="' + (n ? (g >= 0 ? 'b' : 'r') : '') + '"></i><span>Kâğıt</span><b>' + kgUsd(O.sermaye) + '</b>' + (n ? '<em class="' + (g >= 0 ? 'b' : 'r') + '">' + kgPara(g) + '</em>' : '') + svg(ui.kagit.acik ? IKON.asagi : IKON.yukari);
     if (b.__h !== h) { b.__h = h; b.innerHTML = h; b.title = 'Kâğıt işlem · Hesap Yöneticisi (' + H.ad + '): pozisyonlar, emirler, geçmiş'; }
   }
-  function kagitKaldir() { if (kgEl) kgEl.remove(); kgEl = null; document.documentElement.style.setProperty('--lalt', '0px'); }
+  var SERIT_H = 40; // alt şerit yüksekliği
+  function kagitKaldir() { if (kgEl) kgEl.remove(); kgEl = null; document.documentElement.style.setProperty('--lkg', '0px'); document.documentElement.style.setProperty('--lalt', (SERIT_H + BOSLUK) + 'px'); }
   function kgHesapMenu(anchor) {
     popAc(anchor, function (e, yenile) {
       pBas(e, 'KÂĞIT HESAPLAR');

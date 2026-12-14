@@ -67,7 +67,18 @@
     return n;
   }
   /** tutamaklar: [ad, x, y] */
+  /** kutunun görünen yatay sınırları: sola uzatılmışsa grafiğin başı, sağa uzatılmışsa SON MUM (fiyatın olduğu yer) — grafik kaysa da son muma yapışık kalır */
+  function kutuX(c, n, C) {
+    var x1 = Math.min(n.xa, n.xb), x2 = Math.max(n.xa, n.xb);
+    if (c.sol) x1 = Math.min(x1, 0);
+    if (c.sag && bars.length) { var xs = C.x(bars[bars.length - 1].t); x2 = Math.max(x2, sonlu(xs) ? xs + C.spacing * 0.5 : C.xr); }
+    return [x1, x2];
+  }
   function tutamaklar(c, n) {
+    if (c.tip === 'kutu' && c.b && sonC) { // köşeler + dört kenarın ortası (sola / sağa / yukarı / aşağı çekip uzatma)
+      var kx = kutuX(c, n, sonC), xa = Math.min(n.xa, n.xb), xb = Math.max(n.xa, n.xb), ym = (n.ya + n.yb) / 2, xm = (xa + xb) / 2;
+      return [['a', n.xa, n.ya], ['b', n.xb, n.yb], ['kl', xa, ym], ['kr', c.sag ? Math.min(kx[1], sonC.xr - 6) : xb, ym], ['ku', xm, Math.min(n.ya, n.yb)], ['kd', xm, Math.max(n.ya, n.yb)]];
+    }
     if (c.tip === 'uzun' || c.tip === 'kisa') { var tl = [['a', n.xa, n.ya], ['b', n.xb, n.yb], ['s', n.xa, n.ys]], xm = (n.xa + n.xb) / 2, d0 = c.b.p - c.a.p; (c.tp || []).forEach(function (t, j) { if (t && isFinite(t[0]) && sonC) tl.push(['t' + j, xm, sonC.y(c.a.p + t[0] * d0)]); }); return tl; }
     var l = [['a', n.xa, n.ya]];
     if (c.b) l.push(['b', n.xb, n.yb]);
@@ -89,7 +100,7 @@
       else if (c.tip === 'dikey') d = Math.abs(x - n.xa);
       else if (c.tip === 'isin') d = x >= n.xa - 4 ? Math.abs(y - n.ya) : 99;
       else if (c.tip === 'metin') d = x >= n.xa - 4 && x <= n.xa + 8 + String(c.m || '').length * 7 && Math.abs(y - n.ya) < 10 ? 2 : 99;
-      else if (c.tip === 'kutu') { var x1 = Math.min(n.xa, n.xb), x2 = Math.max(n.xa, n.xb), y1 = Math.min(n.ya, n.yb), y2 = Math.max(n.ya, n.yb); d = x >= x1 - 4 && x <= x2 + 4 && y >= y1 - 4 && y <= y2 + 4 ? Math.min(Math.abs(x - x1), Math.abs(x - x2), Math.abs(y - y1), Math.abs(y - y2), 4) : 99; }
+      else if (c.tip === 'kutu') { var kxx = kutuX(c, n, C), x1 = kxx[0], x2 = kxx[1], y1 = Math.min(n.ya, n.yb), y2 = Math.max(n.ya, n.yb); d = x >= x1 - 4 && x <= x2 + 4 && y >= y1 - 4 && y <= y2 + 4 ? Math.min(Math.abs(x - x1), Math.abs(x - x2), Math.abs(y - y1), Math.abs(y - y2), 4) : 99; }
       else if (c.tip === 'uzun' || c.tip === 'kisa') { var u1 = Math.min(n.yb, n.ys), u2 = Math.max(n.yb, n.ys); d = x >= Math.min(n.xa, n.xb) && x <= Math.max(n.xa, n.xb) && y >= u1 && y <= u2 ? 4 : 99; }
       else if (c.tip === 'fib') { var lo2 = Math.min(n.ya, n.yb), hi2 = Math.max(n.ya, n.yb); d = x >= Math.min(n.xa, n.xb) - 4 && y >= lo2 - 4 && y <= hi2 + 4 ? 4 : 99; }
       else if (c.tip === 'kanal' && c.c) d = Math.min(dogruUzaklik(x, y, n.xa, n.ya, n.xb, n.yb, 0, 1), dogruUzaklik(x, y, n.xc, n.yc, n.xc + n.xb - n.xa, n.yc + n.yb - n.ya, 0, 1));
@@ -161,7 +172,12 @@
         if (!yedek) { yedek = true; cizimYedek(); }
         if (surukle.tut) {
           var n2 = nokta(k2.x, k2.y, e2.ctrlKey); if (!n2) return;
-          if (surukle.tut === 's') c.st = n2.p; else if (/^t\d/.test(surukle.tut)) { var tj = +surukle.tut.slice(1), dd = c.b.p - c.a.p; if (c.tp && c.tp[tj] && dd) c.tp[tj][0] = clamp((n2.p - c.a.p) / dd, 0.03, 0.97); } else c[surukle.tut] = n2;
+          if (/^k[lrud]$/.test(surukle.tut)) { // kutu kenarı: yalnız o kenar kayar
+            var sa = c.a.t <= c.b.t, ua = c.a.p >= c.b.p, kt = surukle.tut;
+            if (kt === 'kl') { if (sa) c.a.t = n2.t; else c.b.t = n2.t; } else if (kt === 'kr') { if (c.sag) { c.sag = false; } if (sa) c.b.t = n2.t; else c.a.t = n2.t; }
+            else if (kt === 'ku') { if (ua) c.a.p = n2.p; else c.b.p = n2.p; } else { if (ua) c.b.p = n2.p; else c.a.p = n2.p; }
+            c.a = { t: c.a.t, p: c.a.p }; c.b = { t: c.b.t, p: c.b.p };
+          } else if (surukle.tut === 's') c.st = n2.p; else if (/^t\d/.test(surukle.tut)) { var tj = +surukle.tut.slice(1), dd = c.b.p - c.a.p; if (c.tp && c.tp[tj] && dd) c.tp[tj][0] = clamp((n2.p - c.a.p) / dd, 0.03, 0.97); } else c[surukle.tut] = n2;
           if ((c.tip === 'uzun' || c.tip === 'kisa') && surukle.tut === 'a') { c.a = { t: n2.t, p: n2.p }; }
         } else {
           var dx = k2.x - surukle.x, dp = C.api.coordinateToPrice(k2.y) - C.api.coordinateToPrice(surukle.y);
@@ -183,18 +199,14 @@
     };
     var cift = function (e) { var k = konum(e), v = vurus(k.x, k.y); if (!v) return; e.stopPropagation(); if (v.c.tip === 'metin') { metinSor(host, k, null, v.c); return; } seciliCizim = null; cizimSec(v.c.id, v.c.tip === 'uzun' || v.c.tip === 'kisa' ? 'kart' : 'ayar'); };
     // kademe profili: fare kademe sütunundayken ışın çizilir; çıkınca kaybolur (engine/kademe.js)
-    var kdHareket = function (e) { var k = konum(e), B = kd.bolge, ic = !!(B && ui.arac === 'imlec' && k.x >= B.x1 - 4 && k.x <= B.x2 + 2 && k.y >= B.yTop && k.y <= B.yAlt), pn = ui.arac === 'imlec' && !surukle ? kdPinYakin(k) : null; if (pn !== kd.fareP) { kd.fareP = pn; istek(true); } if (ic || pn) host.style.cursor = 'pointer'; if (ic || kd.fare) { kd.fare = ic ? k : null; istek(true); } };
-    var kdCik = function () { if (kd.fare) { kd.fare = null; istek(true); } };
-    // eksen yazıları: fare zaman eksenine (altta) ya da fiyat eksenine (sağda) gelince büyür
-    var eksHareket = function (e) { var C = sonC; if (!C) return; var r = host.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, ust = x > C.paneW || y > r.height - 30; eksenAyar(ust ? 12 : 10); };
-    var eksCik = function () { eksenAyar(10); };
+    var kdHareket = function (e) { var k = konum(e), B = kd.bolge, ic = !!(B && ui.arac === 'imlec' && k.x >= B.x1 - 4 && k.x <= B.x2 + 2 && k.y >= B.yTop && k.y <= B.yAlt), pn = ui.arac === 'imlec' && !surukle ? kdPinYakin(k) : null; if (pn !== kd.fareP) { kd.fareP = pn; kdYenile(); } if (ic || pn) host.style.cursor = 'pointer'; if (ic || kd.fare) { kd.fare = ic ? k : null; kdYenile(); } };
+    var kdCik = function () { if (kd.fare) { kd.fare = null; kdYenile(); } };
     host.addEventListener('pointerdown', asagi, true);
     host.addEventListener('pointermove', ustunde);
     host.addEventListener('pointermove', kdHareket);
     host.addEventListener('pointerleave', kdCik);
-    host.addEventListener('pointermove', eksHareket); host.addEventListener('pointerleave', eksCik);
     host.addEventListener('dblclick', cift, true);
-    hostDinle = function () { host.removeEventListener('pointerdown', asagi, true); host.removeEventListener('pointermove', ustunde); host.removeEventListener('pointermove', kdHareket); host.removeEventListener('pointerleave', kdCik); host.removeEventListener('pointermove', eksHareket); host.removeEventListener('pointerleave', eksCik); host.removeEventListener('dblclick', cift, true); };
+    hostDinle = function () { host.removeEventListener('pointerdown', asagi, true); host.removeEventListener('pointermove', ustunde); host.removeEventListener('pointermove', kdHareket); host.removeEventListener('pointerleave', kdCik); host.removeEventListener('dblclick', cift, true); };
   }
   function metinSor(host, k, n, c, adKipi) {
     var e = el('input', 'lie-mgir'); e.value = c ? (c.m || '') : ''; e.placeholder = adKipi ? 'Ad (ör. destek, OB 4s), Enter' : 'Yaz, Enter';
@@ -219,12 +231,14 @@
     var C = sonC; if (!C) return null; var n = cizimNoktalari(c, C), xs = [n.xa], ys = [n.ya];
     if (c.b) { xs.push(n.xb); ys.push(n.yb); } if (c.c) { xs.push(n.xc); ys.push(n.yc); } if (c.st !== undefined) ys.push(n.ys);
     if (c.tip === 'yatay' || c.tip === 'isin' || c.tip === 'fib') xs.push(C.xr - 60); if (c.tip === 'dikey') { ys = [C.yTop + 30]; }
+    if (c.tip === 'kutu' && c.b) { var kx = kutuX(c, n, C); xs = [Math.min(kx[1], C.xr - 10)]; }
     var x2 = Math.max.apply(null, xs.filter(isFinite)), y1 = Math.min.apply(null, ys.filter(isFinite));
     return sonlu(x2, y1) ? { x: clamp(x2, 60, C.xr - 10), y: clamp(y1, C.yTop + 8, C.yAlt - 40), C: C } : null;
   }
   function czKonum() {
     if (!czEl || !seciliCizim) return; var c = cizimBul(seciliCizim), K = c ? czKutu(c) : null; if (!K) return;
-    var w = czEl.offsetWidth || 120, h = czEl.offsetHeight || 32, x = clamp(K.x - w + 8, 8, K.C.xr - w - 8), y = K.y - h - 10;
+    var sagS = kd.bolge && ui.gst.some(function (I) { return I.tur === 'kademe' && !I.gizli; }) ? Math.min(K.C.xr, kd.bolge.x1) : K.C.xr; // kademe bandının altında kalmasın
+    var w = czEl.offsetWidth || 120, h = czEl.offsetHeight || 32, x = clamp(K.x - w + 8, 8, sagS - w - 8), y = K.y - h - 10;
     if (y < K.C.yTop + 6) y = K.y + 14;
     czEl.style.left = Math.round(x) + 'px'; czEl.style.top = Math.round(Math.min(y, K.C.yAlt - h - 6)) + 'px';
   }
@@ -483,7 +497,7 @@
           czAd(g, c, (n.xa + n.xb) / 2, Math.min((n.ya + n.yb) / 2, (n.ya + n.yb) / 2 + ky), renk);
         }
       } else if (c.tip === 'kutu' && sonlu(n.xb, n.yb)) {
-        var bx1 = c.sol ? 0 : Math.min(n.xa, n.xb), bx2 = c.sag ? C.xr : Math.max(n.xa, n.xb), by1 = Math.min(n.ya, n.yb), by2 = Math.max(n.ya, n.yb);
+        var bkx = kutuX(c, n, C), bx1 = bkx[0], bx2 = bkx[1], by1 = Math.min(n.ya, n.yb), by2 = Math.max(n.ya, n.yb);
         g.fillStyle = rgba(renk.charAt(0) === '#' ? renk : T.mavi, c.dolgu >= 0 ? c.dolgu : 0.1); g.fillRect(bx1, by1, bx2 - bx1, by2 - by1);
         if ((c.kal || 1) > 0) g.strokeRect(bx1 + 0.5, by1 + 0.5, bx2 - bx1, by2 - by1);
         if (c.orta) { g.setLineDash([4, 4]); g.globalAlpha = (c.saydam > 0 ? c.saydam : 1) * 0.7; cz(bx1, (by1 + by2) / 2, bx2, (by1 + by2) / 2); g.globalAlpha = c.saydam > 0 ? c.saydam : 1; g.setLineDash(CZ_STIL[c.stil || 0]); }

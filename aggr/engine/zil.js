@@ -51,6 +51,7 @@
   function uyariVer(u) {
     var a = u.anahtar; if (uyari.some(function (x) { return x.anahtar === a; })) return false;
     u.t = simdi(); uyari.push(u); if (uyari.length > 12) uyari.shift();
+    akisEkle({ metin: u.baslik + (u.metin ? ' · ' + String(u.metin).replace(/<[^>]+>/g, '') : ''), renk: u.renk, tur: /^(rd|pr)/.test(a) ? 'tarama' : 'uyari', sem: null, tikla: u.tikla, onem: u.onem || 1 });
     zilCal(u.onem || 1);
     uyariCiz(true);
     try { if (gizliMi() && typeof Notification !== 'undefined' && Notification.permission === 'granted') { var n = new Notification(u.baslik, { body: u.metin || '', tag: a, requireInteraction: (u.onem || 1) >= 2 }); n.onclick = function () { try { W.focus(); } catch (e) { /* */ } if (u.tikla) u.tikla(); n.close(); }; } } catch (e) { /* */ }
