@@ -167,9 +167,24 @@
     gecmisDenendi = an;
     if (d) Promise.resolve(ch.refreshMarkets()).then(function () { ch.hasReachedEnd = false; ch.fetch(); }).catch(function (e) { hataYaz('geçmiş', e); });
   }
+  // Hızlı art arda seçimde aggr her geçişte mumları baştan kurar (~250 ms). Bu sürede gelen seçimler biriktirilmez:
+  // yalnız en son seçilen dilim, önceki geçiş bitince uygulanır.
+  var zdSonT = 0, zdBekleyen = 0, zdZam = null;
   function zamanDilimi(sn) {
+    if (!(sn > 0)) return;
+    etkilesimBildir();
+    var bek = 350 - (perf() - zdSonT);
+    if (bek > 0) {
+      zdBekleyen = sn;
+      if (!zdZam) zdZam = setTimeout(function () { zdZam = null; var s = zdBekleyen; zdBekleyen = 0; if (s) zdUygula(s); }, bek);
+      return;
+    }
+    zdUygula(sn);
+  }
+  function zdUygula(sn) {
     var st = depo();
-    if (!st || !(sn > 0)) return;
+    if (!st) return;
+    zdSonT = perf(); etkilesimBildir();
     try {
       gecmisBildir(SEM.pazar, sn); gecmisDenendi = SEM.pazar + ':' + sn;
       var hiz = sn <= 15 ? 250 : 1000;

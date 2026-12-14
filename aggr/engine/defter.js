@@ -370,7 +370,11 @@
     if (dCizBekle || !dKok || typeof document === 'undefined') return;
     dCizBekle = true;
     var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (f) { return setTimeout(f, 16); };
-    var cal = function () { raf(function () { dCizBekle = false; dSonCiz = perf(); try { defterCiz(); } catch (e) { hataYaz('defter', e); } if (perf() < dAnimBitis) dIstek(true); }); };
+    var cal = function () { raf(function () {
+      dCizBekle = false;
+      if (etkilesimde()) { dIstek(false); return; } // grafik kaydırılırken / zaman dilimi değişirken panel bekler
+      dSonCiz = perf(); try { defterCiz(); } catch (e) { hataYaz('defter', e); } dSureYaz('∑', {}, dSonCiz); if (perf() < dAnimBitis) dIstek(true);
+    }); };
     var bekle = hemen ? 0 : Math.max(0, 180 - (perf() - dSonCiz));
     if (bekle > 0) setTimeout(cal, bekle); else cal();
   }
@@ -391,12 +395,20 @@
     defterBaslik(mid);
     BOLUMLER.forEach(function (t) {
       var B = dB[t.id]; if (!B || !acikMi(t.id)) return;
-      if (t.kendi) { if (simdi() - (B.htmlT || 0) > 700) { B.htmlT = simdi(); try { t.kendi(B); } catch (e) { hataYaz(t.id, e); } } return; } // kendi DOM'unu yöneten bölüm (yazı kutuları kaybolmasın)
-      if (t.html) { if (simdi() - (B.htmlT || 0) > 900 || !B.sonHtml) { B.htmlT = simdi(); var h = t.id === 'piyasa' ? piyasaHtml(mid) : t.id === 'haber' ? haberHtml() : t.id === 'masa' ? masaHtml() : bildirimHtml(); if (h !== B.sonHtml) { B.ic.innerHTML = h; B.sonHtml = h; } } return; }
+      if (t.kendi) { if (simdi() - (B.htmlT || 0) > 700 && !etkilesimde()) { B.htmlT = simdi(); var t1 = perf(); try { t.kendi(B); } catch (e) { hataYaz(t.id, e); } dSureYaz(t.id, {}, t1); } return; } // kendi DOM'unu yöneten bölüm (yazı kutuları kaybolmasın)
+      if (t.html) { if ((simdi() - (B.htmlT || 0) > 900 && !etkilesimde()) || !B.sonHtml) { B.htmlT = simdi(); var t2 = perf(); var h = t.id === 'piyasa' ? piyasaHtml(mid) : t.id === 'haber' ? haberHtml() : t.id === 'masa' ? masaHtml() : bildirimHtml(); if (h !== B.sonHtml) { B.ic.innerHTML = h; B.sonHtml = h; } dSureYaz(t.id, {}, t2); } return; }
+      var su = perf(); if (B.sonrakiT && su < B.sonrakiT && !(su < dAnimBitis)) return; // pahalı bölüm kendi maliyetiyle orantılı seyrek çizilir
       var K = tuvalHazir(B); if (!K) return;
       if (!(mid > 0) || (t.mer && !anaBorsalar().some(borsaCanli))) { K.g.fillStyle = T.soluk; K.g.font = '600 12px ' + T.font; K.g.textAlign = 'center'; K.g.fillText('Borsalara bağlanıyor…', K.w / 2, K.h / 2 - 8); K.g.font = '500 10px ' + T.font; K.g.fillText(navigator && navigator.onLine === false ? 'İnternet bağlantısı yok' : 'genelde 2–5 saniye', K.w / 2, K.h / 2 + 10); K.g.textAlign = 'left'; return; }
       ({ isi: cizIsi, islem: cizIslem })[t.id](B, K.g, K.w, K.h, mid);
+      dSureYaz(t.id, B, su);
     });
+  }
+  /** Bölüm çizim süresi: LIE.perf()'e yazılır; 4 ms'yi aşan bölüm bir sonraki çizimini süresinin 8 katı kadar (en çok 1 sn) erteler. */
+  function dSureYaz(id, B, t0) {
+    var d = perf() - t0, ad = 'defter ' + id, k = katSure[ad] || (katSure[ad] = { o: d, en: d, n: 0 });
+    k.o += (d - k.o) * 0.1; k.en = Math.max(k.en * 0.995, d); k.n++;
+    B.sonrakiT = d > 4 ? perf() + Math.min(1000, d * 8) : 0;
   }
   function yaz2(g, s, x, y, renk, hiza) { g.fillStyle = renk; g.textAlign = hiza || 'left'; g.fillText(s, x, y); }
   function dengeAl(mid) {

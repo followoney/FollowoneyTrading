@@ -31,6 +31,7 @@
     ],
     surum: function () { var e = derin[SEM.pazar + ':' + tf]; return e ? e.ver + (e.hata ? 'h' : '') : 'y'; },
     hesap: function (S, I) { return izDurum(S, I || {}); },
+    poz: function (D) { return D.z ? { B: D.e.l, p: D.z.tak, not: 'Takip açıkken pozisyonda, yatayda (takip yok) dışarıda.' } : null; },
     ciz: function (C, S, I, D) { izCiz(C, S, D); },
     deger: function (D) {
       if (!D || !D.hazir) return [[D && D.hata ? 'geçmiş alınamadı' : 'geçmiş yükleniyor…', T.ikincil]];

@@ -84,12 +84,11 @@
     var adim = kd.adim, r0 = Math.floor(C.pLo / adim) - 1, r1 = Math.ceil(C.pHi / adim) + 1, n = r1 - r0 + 1;
     var S2 = { r0: r0, n: n, adim: adim, al: new Float64Array(n), sat: new Float64Array(n), kAl: new Float64Array(n), kSat: new Float64Array(n), poc: -1 };
     if (kd.ayak) {
-      var en = 0;
-      for (var q = 0; q < n; q++) {
-        var p0 = (r0 + q) * adim, v = kd.ayak.aralik(p0, p0 + adim, t), k = kd.kisa.aralik(p0, p0 + adim, t);
-        S2.al[q] = v.al; S2.sat[q] = v.sat; S2.kAl[q] = k.al; S2.kSat[q] = k.sat;
-        if (v.al + v.sat > en) { en = v.al + v.sat; S2.poc = q; }
-      }
+      // v55: tek geçişte kovalama — her ince işlem kovası bir kez okunup satırına eklenir (O(kova)). Eskiden her satır için ayrı
+      // aralık taraması yapılıyordu; uzaklaştırınca ya da geçmişe kaydırınca satır × kova kadar iş çıkıp kareyi 100 ms+ donduruyordu.
+      var en = 0, topla = function (A, hA, hS) { var ad = A.adim; A.k.forEach(function (r, i) { var q = Math.floor(i * ad / adim + 1e-9) - r0; if (q < 0 || q >= n) return; A.son(r, t); hA[q] += r.al; hS[q] += r.sat; }); };
+      topla(kd.ayak, S2.al, S2.sat); topla(kd.kisa, S2.kAl, S2.kSat);
+      for (var q = 0; q < n; q++) if (S2.al[q] + S2.sat[q] > en) { en = S2.al[q] + S2.sat[q]; S2.poc = q; }
       if (Math.random() < 0.02) { kd.ayak.buda(t, en * 1e-4); kd.kisa.buda(t, en * 1e-4); }
     }
     kd.satir = S2;
@@ -137,7 +136,7 @@
     }
     vs.sort(function (a, b2) { return a - b2; });
     var med = vs.length ? vs[vs.length >> 1] : 1, q99 = vs.length ? vs[Math.min(vs.length - 1, Math.floor(vs.length * 0.99))] : 1, Z = new KdZ(lg);
-    kdProfilHazirla(adim); kdKalibre();
+    kdKalibre(); // hacim profili yalnız fare kartı açılınca hesaplanır (kdIpucu) — yakınlaştırırken her karede yeniden kurulmaz
     var satY = function (r) { var a = C.y((r + 1) * adim), b2 = C.y(r * adim); return [Math.min(a, b2), Math.abs(b2 - a)]; };
     var DW = 14, xD1 = sol ? x2 - DW : x1, xDm = xD1 + DW / 2; // işlem deltası şeridi: sütunun grafik tarafında
     var kok = sol ? x1 : x2, yonX = sol ? 1 : -1, dW = G - DW - 6; // kök kenarı, büyüme yönü, çubuk alanı
@@ -337,7 +336,7 @@
       (em >= 3 ? '<div class="ke" style="color:' + c + '">Emilim: çarpan hacim ' + em.toFixed(1) + '× ama kademe erimiyor</div>' : '') +
       (function () {
         var T2 = kd.temas; if (!T2) return '';
-        var O = T2.oran, PR = kd.profil, hv = PR ? PR.ust(P.p) : 0, Zl = [], vr = rec && rec.r ? kdVarlik(rec.r) : 0;
+        kdProfilHazirla(kd.adim); var O = T2.oran, PR = kd.profil, hv = PR ? PR.ust(P.p) : 0, Zl = [], vr = rec && rec.r ? kdVarlik(rec.r) : 0;
         kd.iz.k.forEach(function (x) { if (x.ham > 0 && Zl.length < 2000) Zl.push(Math.log(x.ham)); });
         var gc = rec ? kdGuc(new KdZ(Zl).z(Math.log(Math.max(1, rec.v / Math.max(1, kd.m)))), yas * 1000, vr || 1, O.alt, hv) : 0;
         return satir('Son 200 mum', (T2.tuttu + T2.kirildi + T2.belirsiz) + ' temas · ' + T2.tuttu + ' tuttu · ' + T2.kirildi + ' kırıldı') +

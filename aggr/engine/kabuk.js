@@ -148,7 +148,7 @@
     var l = favZd(), su = ch && ch.timeframe ? ch.timeframe : tf, gos = l.indexOf(su) >= 0 ? l : l.concat([su]), an = gos.join(',') + '|' + su;
     if (kb.zdAn === an) return; kb.zdAn = an;
     kb.zd.innerHTML = '';
-    gos.forEach(function (sn) { var b = el('button', sn === su ? 'secili' : '', zdYaz(sn)); b.title = zdUzun(sn); b.onclick = function () { zamanDilimi(sn); }; kb.zd.appendChild(b); });
+    gos.forEach(function (sn) { var b = el('button', sn === su ? 'secili' : '', zdYaz(sn)); b.title = zdUzun(sn); b.onclick = function () { [].forEach.call(kb.zd.children, function (x) { x.classList.toggle('secili', x === b); }); zamanDilimi(sn); }; kb.zd.appendChild(b); });
   }
   function zdFav(sn) { var l = favZd(), i = l.indexOf(sn); if (i >= 0) { if (l.length > 1) l.splice(i, 1); } else l.push(sn); ui.favZd = l; uiKaydet(); kb.zdAn = ''; zdYenile(); }
   function zdMenuAc(anchor) {

@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   var W = typeof window !== 'undefined' ? window : globalThis;
-  var SURUM = 55;
+  var SURUM = 57;
   if (W.LIE && W.LIE.surum === SURUM) return;
   if (W.LIE && typeof W.LIE.durdur === 'function') { try { W.LIE.durdur(); } catch (e) { /* */ } }
   if (W.BIRDEF && typeof W.BIRDEF.durdur === 'function') { try { W.BIRDEF.at = function () { return null; }; W.BIRDEF.durdur(); } catch (e) { /* */ } }
@@ -854,6 +854,15 @@
   function sesHazirla() {
     try { sesCtx = sesCtx || new (W.AudioContext || W.webkitAudioContext)(); if (sesCtx.state === 'suspended') sesCtx.resume(); } catch (e) { /* */ }
   }
+  /* Grafikle etkileşim (kaydırma, yakınlaştırma, sürükleme, zaman dilimi geçişi) sürerken ikincil paneller bekler; grafik kareleri öncelikli. */
+  function etkilesimBildir() { W.__lieEtk = perf(); }
+  function etkilesimde() { return perf() - (W.__lieEtk || 0) < 220; }
+  if (typeof document !== 'undefined' && !W.__lieEtkDinle) {
+    W.__lieEtkDinle = true;
+    var etkHedef = function (e) { var t = e.target; return !(t && t.closest && t.closest('.lie-defter, .lie-pop, .lie-cza, .lie-ga')); };
+    document.addEventListener('wheel', function (e) { if (etkHedef(e)) W.__lieEtk = perf(); }, { capture: true, passive: true });
+    document.addEventListener('pointermove', function (e) { if (e.buttons && etkHedef(e)) W.__lieEtk = perf(); }, { capture: true, passive: true });
+  }
   if (typeof document !== 'undefined' && !W.__lieSesDinle) {
     W.__lieSesDinle = true;
     document.addEventListener('pointerdown', function () { sesHazirla(); }, { capture: true });
@@ -1178,6 +1187,7 @@
 
 /*__KUTUPHANE__*/
 /*__GOSTERGE__*/
+/*__KARNE__*/
 /*__KADEME__*/
 /*__WIDGET__*/
 /*__PENCERE__*/
@@ -1944,6 +1954,7 @@
       tzOff = o.t - o.ts;
       var last = bars.length ? bars[bars.length - 1] : null;
       if (!last || o.t < last.t) sessizBitis = simdi() + 6000;
+      if (!last || o.t < last.t) etkilesimBildir();
       if (last && o.t < last.t) { yapi = new Yapi({ k: yapiK() }); icYapi = new Yapi({ k: 1, choch: 'son' }); bars = []; last = null; bolgeGor = {}; likDurum = {}; anlatiDurum.kir = null; anlatiDurum.supHazir = false; anlatiDurum.sup = 0; }
       if (!last && yapi.o.k !== yapiK()) yapi = new Yapi({ k: yapiK() });
       if (last && o.t === last.t) { if (!last.done) { last.h = o.h; last.l = o.l; last.c = o.c; last.va = +o.va || 0; last.vt = +o.vt || 0; } }
@@ -1962,6 +1973,7 @@
     depo: { al: function (pz, sn, a, b, o) { return mdAl(pz, sn, a, b, o); }, ozet: mdOzet, onYukle: mdOnYukle, sifirla: function () { md.bel.clear(); md.ucus = {}; md.onGor = {}; for (var k in md.say) md.say[k] = 0; }, kapsam: function (pz, sn) { var E = md.bel.get(pz + '|' + sn), o = []; if (E) Array.from(E.blok.values()).sort(function (a, b) { return a.no - b.no; }).forEach(function (B) { B.kap.forEach(function (k) { mdAralikEkle(o, k[0], k[1]); }); }); return o; }, tamamla: function (r, j, pz, sn, a, b) { return gecmisTamamla(r, j, pz, sn, a, b); }, rpGecmis: function (pz, sn, a, b) { return rpGecmis(pz, sn, a, b); } },
     borsa: { oku: pazarOku, kaynak: mumKaynagi, mumlar: mumlar, kuyruk: mumKuyruk, hepsi: function (b) { return tumPazarlar(b); }, urunler: function (l) { if (l) { urunler = l; urunIndeks = {}; l.forEach(function (o) { (urunIndeks[o.base] || (urunIndeks[o.base] = [])).push(o); }); } return urunler; }, canli: function () { return tapT; }, say: function () { return tapSay; }, liste: function () { return tumListe; } },
     uyan: uyan,
+    sinyalKarne: { hesap: karneHesap, gst: function (id) { var I = ui.gst.find(function (x) { return x.id === id; }); return I ? gstKarne(I) : null; } },
     zdYaz: zdYaz, zdOku: zdOku, zdTaban: zdTaban, mumTopla: mumTopla, zamanDilimi: zamanDilimi,
     gosterge: { liste: function () { return Object.keys(GST); }, ekle: function (t) { var I = gstEkle(t); return I && I.id; }, sil: gstSil, listedenSil: gstListedenSil, geriGetir: gstGeriGetir, katalog: function () { return gstKatalog(); }, tablo: function (id, hal) { var I = ui.gst.find(function (x) { return x.id === id; }); if (I) panelDegis(I, hal); }, hepsiniSil: function () { ui.gst = []; gstDegisti(); }, ekli: function () { return ui.gst.map(function (I) { return I.tur; }); }, ayar: function (id, k, v) { var I = ui.gst.find(function (x) { return x.id === id; }); if (I) { I.ayar[k] = v; gstDegisti(); } }, hesap: function (tur, S) { var I = { id: 'hesap', tur: tur, ayar: S || {} }; return GST[tur].hesap(gstAyar(I), I); } },
     arac: aracSec,
