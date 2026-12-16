@@ -123,3 +123,16 @@ Aşağıdakilerin hepsi **tek sınavdan önce**, ayrılmış coinlere ve doğrul
 6. **Dondurulan adaylar** (`sonuc/aday.json`, model ağırlıkları ve eşikler içinde): Z: ADAY = K1 · ADAY2 = M0-λ1 üst %0,5 ·
    ADAY3 = M0-λ5 üst %1 · MA = MA-λ20 üst %1. V: ADAY = M0-λ1 üst %0,5 · ADAY3 = M0-λ5 üst %1.
    Kod izleri: `deney.mjs` `709483509078433f` · `sinav.mjs` `cb0a335242cabc61` · `sonuc/aday.json` `08684b941fcef76f`.
+
+Aşağıdakiler **tek sınavdan sonra** yazıldı.
+
+7. **Tek sınav** 2026-12-16 21:32 UTC'de bir kez koşuldu (`sonuc/sinav_kayit.json`, koşu no 1; commit `62c4957`). Sonuç ve hipotez
+   kararları `RAPOR.md` bölüm 5.7'de. Asıl hüküm: Z'de aday K1'in kendisi olduğu için "ön kayıtlı ölçütle iyileştirme bulunamadı";
+   V'de H4 ve H6 geçmedi.
+8. **Saat düzeltmesi (madde 1'e ek).** Ön kayıt commit'inin (`a60295f`) damgası 2026-12-16 21:03 UTC'dir; madde 1'deki "≈ 20:50" yanlıştı.
+9. **Sınav sonrası betimleme: hacim alt sınırı.** Sınavdan sonra, sinyallerin günlük hacim alt sınırına göre dökümüne bakıldı
+   (`hacim_tabani.mjs`, `sonuc/hacim_tabani.txt`). Bu ön kayıtlı değildi, seçim için kullanılmadı ve hiçbir adayı değiştirmedi; yalnız
+   "alınabilir mi" sorusunu yanıtlamak için raporlandı (RAPOR.md bölüm 5.4). Gölge defter önerisine hacim süzgeci **eklenmedi**,
+   çünkü eklemek sınav verisine bakarak kural değiştirmek olurdu; defter kayıtlarında hacim ayrıca okunabilir.
+10. **Öneri ve gölge defter** (`belgeler/muhurler/on_kayit_v5_oneri.json`, `tarama/ileri_alpha_radar.mjs`) sınavdan sonra yazıldı.
+    Önerideki AR-M kuralı `sonuc/aday.json`'daki Z3 modelinin aynısıdır (testi var). Mühürlenmemiştir.

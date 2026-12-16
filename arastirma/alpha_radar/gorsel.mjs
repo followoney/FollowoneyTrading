@@ -198,6 +198,21 @@ grupGrafik('05_likidite_dilimleri', 'likidite', 'Sığ havuzda kâğıtta güzel
   });
 }
 
+// ---------- 10 · günlük hacim alt sınırı (sınav sonrası betimleme) ----------
+{
+  const HT = oku('hacim_tabani.json'), W = 1240, ph = 220; let g = ''; const ALT = [0, 1e3, 1e4, 1e5], AAD = ['hepsi', '≥ 1 bin $', '≥ 10 bin $', '≥ 100 bin $'];
+  [['S-A görülmemiş', 'Görülmemiş coinler (2026-01 →)'], ['doğrulama', 'Doğrulama (2026-01 → 05)'], ['S-C ikinci bakış', 'İkinci bakış (2026-06 → 11)']].forEach(([kume, kad], pi) => {
+    const x0 = 80 + pi * 390, y0 = 130, enb = 0.25, enk = -0.35, Y = (v) => y0 + ph - ((Math.max(enk, Math.min(enb, v)) - enk) / (enb - enk)) * ph; g += yaz(x0 - 40, y0 - 24, kad, { b: 13, k: 1 });
+    for (const v of [-0.3, -0.2, -0.1, 0, 0.1, 0.2]) g += cizgi(x0, Y(v), x0 + 330, Y(v), v === 0 ? R.gri : R.acikGri) + (pi ? '' : yaz(x0 - 8, Y(v) + 4, yz(v, 0), { b: 11, r: R.metin2, a: 'end' }));
+    ALT.forEach((alt, j) => {
+      const gx = x0 + 14 + j * 80; g += yaz(gx + 27, y0 + ph + 18, AAD[j], { b: 11, r: R.metin2, a: 'middle' });
+      [['K1', R.k1], ['ADAY3', R.aday]].forEach(([rol, renk], q) => { const o = HT.satir.find((r) => r.alt === alt && r.kume === kume && r.rol === rol), bx = gx + q * 30; if (!o || !o.n) return; const top = Math.min(Y(o.E), Y(0)); g += kutu(bx, top, 24, Math.abs(Y(o.E) - Y(0)), renk, 3) + yaz(bx + 12, o.E >= 0 ? top - 5 : Y(o.E) + 13, yz(o.E, 0), { b: 10, a: 'middle' }) + yaz(bx + 12, y0 + ph + 34, 'n=' + o.n, { b: 9, r: R.metin2, a: 'middle' }); });
+    });
+  });
+  g += lejantYatay(80, 430, [['K1', R.k1], ['Aday 3', R.aday]]);
+  kaydet('10_hacim_alt_siniri', W, 480, 'Kazanç hangi coinlerden geliyor? Günlük hacim alt sınırına göre E işlemi', `Zincir üstü Alpha. Yatay: coinin o saatte bilinen 30 günlük günlük hacim medyanı için alt sınır. Evrenin yarısında bu değer ${HT.yuzdelik[0.5]} $'ın altında; dörtte üçünde ${HT.yuzdelik[0.75]} $'ın altında.`, g, 'Sınav sonrası betimleme (seçimde kullanılmadı). Günde 10 bin $ üstü işlem gören coinlerde üç kümede de kâr yok ya da örnek çok küçük: kâğıttaki kazanç alınamayacak kadar sığ coinlerde.');
+}
+
 // ---------- PNG ----------
 if (process.argv[2] === 'png') {
   const { createRequire } = await import('node:module'), { chromium } = createRequire(import.meta.url)('playwright'), t = await chromium.launch(), s = await t.newPage({ deviceScaleFactor: 2 });

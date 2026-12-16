@@ -5,6 +5,13 @@ dalı yok, üstüne kurulacak bir şey bulunmadı) · önce okunacak: [`DURUM.md
 
 **Bu plan onaylanmadan deney yapılmayacak.** Proje sahibi "devam" deyince sıra şöyle: veri → `ON_KAYIT.md` (işlenir) → deneyler.
 
+> **Sonradan eklenen durum notu (2026-12-16, iş bittiğinde).** Proje sahibi veriyi indirmemi ve kararları bana bıraktığını yazdı; plan
+> aşağıdaki önerilerle uygulandı. Sonuç [`RAPOR.md`](RAPOR.md)'de. Plandan sapmalar: (1) `fapi.binance.com` bu konumdan kapalı çıktı,
+> vadeli veri `data.binance.vision` arşivinden ve arşivden türetilen yaklaşık listeyle alındı; (2) Alpha mumları 2025-04-10'da
+> başlıyor, öğrenme dönemi planlanandan kısa; (3) vadeli `metrics` arşivi indirilmedi, açık pozisyon ve likidasyon haritası izleri
+> sınanmadı; (4) yürüyen pencere ve arındırılmış çapraz doğrulama yerine "ayrılmış coinlerde tek sınav + dönem dilimleri" kullanıldı;
+> (5) arayüz (`aggr/engine`) değiştirilmedi. Aşağıdaki metin planın ilk halidir ve değiştirilmedi.
+
 ## Özet
 
 1. Amaç: bütün Alpha evreninde (vadelisi olan ≈ 121, olmayan ≈ 567, kapalılar dahil) patlamayı A4 / PRO-A / K1'den **daha erken,
