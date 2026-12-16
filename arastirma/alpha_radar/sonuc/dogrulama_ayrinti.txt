@@ -1,0 +1,99 @@
+
+===== Z · DOĞRULAMA (ayrılmamış coinler) · taban ×2 8.18% · bıçak 18.4% =====
+kural                              sinyal coin hafta  ×2(14g)   kat   ×1,5(7g) kap×2  bıçak   E ort  haftaT  E(+1s)  ateş md  düşüş md
+K1: K1 Uyanan Alpha                  516  118   20  % 18.2  2.23×  % 22.1  % 12.2  % 27     3.6%   1.44     2.7%     88   -20%
+  çeyrek: 2026-Ç1 n=409 ×2 13.4% E -3.1% · 2026-Ç2 n=107 ×2 36.4% E 29.2%
+  BTC rejimi: 1 yükseliş n=48 ×2 25.0% E 12.3% · 2 yatay n=408 ×2 18.6% E 3.4% · 3 düşüş n=60 ×2 10.0% E -2.1%
+  likidite: 1 sığ n=172 ×2 17.4% E 4.7% · 2 orta n=172 ×2 19.2% E 7.9% · 3 derin n=172 ×2 18.0% E -1.9%
+  zincir: BSC n=453 ×2 19.0% E 5.1% · diğer n=63 ×2 12.7% E -7.5%
+  coin durumu: açık n=174 ×2 12.6% E 2.1% · kapalı n=342 ×2 21.1% E 4.3%
+  en iyi 5 olay çıkarılınca: ×2 17.4% (2.13×) · E 2.6% · haftaT 1.27
+  yoğunlaşma: 118 coin; en çok sinyal veren coinin payı 3%; ×2 olan sinyaller 57 ayrı coinde
+  eşzamanlılık: sinyallerin 99%'ünün 24 saat içinde başka bir sinyali var; 20 ayrı hafta; en yoğun hafta sinyallerin 8%'i
+  uygulanabilirlik (1 saat gecikmeli giriş + ek gidiş-dönüş maliyet): +0% → E 2.7% t 1.20 · +1% → E 1.7% t 0.99 · +3% → E -0.3% t 0.56 · +6% → E -3.3% t -0.07
+  boş modeller (rastgele seçimin ×2 oranı; p = P(rastgele ≥ gözlenen 18.2%)): aynı saat rastgele coin 8.0% p=0.000 · aynı coin rastgele saat 15.2% p=0.020 · aynı likidite×oynaklık 9.8% p=0.000 · hafta içi karıştırma 8.0% p=0.000
+  sağlamlık (eşik ±%20): tepe90 ×0.8 → n=397 kat 2.56× E 4.3% · tepe90 ×1.2 → n=626 kat 1.89× E 2.8% · lv3g ×0.8 → n=535 kat 2.22× E 3.3% · lv3g ×1.2 → n=477 kat 2.31× E 4.8%
+ADAY: K1 Uyanan Alpha (sabit 1,5×)   516  118   20  % 18.2  2.23×  % 22.1  % 12.2  % 27     3.6%   1.44     2.7%     88   -20%
+  çeyrek: 2026-Ç1 n=409 ×2 13.4% E -3.1% · 2026-Ç2 n=107 ×2 36.4% E 29.2%
+  BTC rejimi: 1 yükseliş n=48 ×2 25.0% E 12.3% · 2 yatay n=408 ×2 18.6% E 3.4% · 3 düşüş n=60 ×2 10.0% E -2.1%
+  likidite: 1 sığ n=172 ×2 17.4% E 4.7% · 2 orta n=172 ×2 19.2% E 7.9% · 3 derin n=172 ×2 18.0% E -1.9%
+  zincir: BSC n=453 ×2 19.0% E 5.1% · diğer n=63 ×2 12.7% E -7.5%
+  coin durumu: açık n=174 ×2 12.6% E 2.1% · kapalı n=342 ×2 21.1% E 4.3%
+  en iyi 5 olay çıkarılınca: ×2 17.4% (2.13×) · E 2.6% · haftaT 1.27
+  yoğunlaşma: 118 coin; en çok sinyal veren coinin payı 3%; ×2 olan sinyaller 57 ayrı coinde
+  eşzamanlılık: sinyallerin 99%'ünün 24 saat içinde başka bir sinyali var; 20 ayrı hafta; en yoğun hafta sinyallerin 8%'i
+  uygulanabilirlik (1 saat gecikmeli giriş + ek gidiş-dönüş maliyet): +0% → E 2.7% t 1.20 · +1% → E 1.7% t 0.99 · +3% → E -0.3% t 0.56 · +6% → E -3.3% t -0.07
+  boş modeller (rastgele seçimin ×2 oranı; p = P(rastgele ≥ gözlenen 18.2%)): aynı saat rastgele coin 8.0% p=0.000 · aynı coin rastgele saat 15.2% p=0.020 · aynı likidite×oynaklık 9.8% p=0.000 · hafta içi karıştırma 8.0% p=0.000
+  sağlamlık (eşik ±%20): tepe90 ×0.8 → n=397 kat 2.56× E 4.3% · tepe90 ×1.2 → n=626 kat 1.89× E 2.8% · lv3g ×0.8 → n=535 kat 2.22× E 3.3% · lv3g ×1.2 → n=477 kat 2.31× E 4.8%
+ADAY2: M0-λ1 üst %0,5                 56   32   18  % 41.1  5.02×  % 51.8  % 35.7  % 38    22.4%   2.34    22.8%     46   -31%
+  çeyrek: 2026-Ç1 n=43 ×2 39.5% E 19.0% · 2026-Ç2 n=13 ×2 46.2% E 33.8%
+  BTC rejimi: 1 yükseliş n=7 ×2 28.6% E -10.1% · 2 yatay n=40 ×2 45.0% E 29.3% · 3 düşüş n=9 ×2 33.3% E 17.3%
+  likidite: 1 sığ n=18 ×2 44.4% E 32.1% · 2 orta n=19 ×2 36.8% E 10.6% · 3 derin n=19 ×2 42.1% E 25.1%
+  zincir: BSC n=54 ×2 42.6% E 23.7% · diğer n=2 ×2 0.0% E -11.1%
+  coin durumu: açık n=11 ×2 54.5% E 29.7% · kapalı n=45 ×2 37.8% E 20.7%
+  en iyi 5 olay çıkarılınca: ×2 35.3% (4.31×) · E 14.9% · haftaT 2.02
+  yoğunlaşma: 32 coin; en çok sinyal veren coinin payı 7%; ×2 olan sinyaller 18 ayrı coinde
+  eşzamanlılık: sinyallerin 70%'ünün 24 saat içinde başka bir sinyali var; 18 ayrı hafta; en yoğun hafta sinyallerin 14%'i
+  uygulanabilirlik (1 saat gecikmeli giriş + ek gidiş-dönüş maliyet): +0% → E 22.8% t 2.54 · +1% → E 21.8% t 2.45 · +3% → E 19.8% t 2.26 · +6% → E 16.8% t 1.98
+  boş modeller (rastgele seçimin ×2 oranı; p = P(rastgele ≥ gözlenen 41.1%)): aynı saat rastgele coin 8.2% p=0.000 · aynı coin rastgele saat 29.2% p=0.023 · aynı likidite×oynaklık 9.7% p=0.000 · hafta içi karıştırma 7.4% p=0.000
+  sağlamlık (eşik ±%20): üst dilim ×0.8 → n=47 kat 4.68× E 20.1% · üst dilim ×1.2 → n=72 kat 5.43× E 27.0%
+ADAY3: M0-λ5 üst %1                  131   57   20  % 35.1  4.29×  % 44.3  % 22.1  % 38    13.4%   2.82    11.3%     35   -27%
+  çeyrek: 2026-Ç1 n=103 ×2 30.1% E 7.2% · 2026-Ç2 n=28 ×2 53.6% E 36.2%
+  BTC rejimi: 1 yükseliş n=8 ×2 0.0% E -10.7% · 2 yatay n=96 ×2 38.5% E 15.0% · 3 düşüş n=27 ×2 33.3% E 15.1%
+  likidite: 1 sığ n=43 ×2 44.2% E 16.9% · 2 orta n=44 ×2 27.3% E 15.6% · 3 derin n=44 ×2 34.1% E 7.7%
+  zincir: BSC n=123 ×2 35.8% E 14.5% · diğer n=8 ×2 25.0% E -4.2%
+  coin durumu: açık n=27 ×2 29.6% E 13.1% · kapalı n=104 ×2 36.5% E 13.5%
+  en iyi 5 olay çıkarılınca: ×2 32.5% (3.98×) · E 10.0% · haftaT 1.93
+  yoğunlaşma: 57 coin; en çok sinyal veren coinin payı 5%; ×2 olan sinyaller 28 ayrı coinde
+  eşzamanlılık: sinyallerin 86%'ünün 24 saat içinde başka bir sinyali var; 20 ayrı hafta; en yoğun hafta sinyallerin 11%'i
+  uygulanabilirlik (1 saat gecikmeli giriş + ek gidiş-dönüş maliyet): +0% → E 11.3% t 2.12 · +1% → E 10.3% t 1.98 · +3% → E 8.3% t 1.71 · +6% → E 5.3% t 1.29
+  boş modeller (rastgele seçimin ×2 oranı; p = P(rastgele ≥ gözlenen 35.1%)): aynı saat rastgele coin 7.3% p=0.000 · aynı coin rastgele saat 24.4% p=0.003 · aynı likidite×oynaklık 10.2% p=0.000 · hafta içi karıştırma 6.8% p=0.000
+  sağlamlık (eşik ±%20): üst dilim ×0.8 → n=99 kat 4.57× E 15.0% · üst dilim ×1.2 → n=151 kat 4.05× E 14.6%
+MA: MA-λ20 (V→Z aktarım) üst %1      317  109   20  %  8.2  1.00×  % 12.3  %  5.4  % 21    -2.5%   0.42    -2.9%     57   -16%
+  çeyrek: 2026-Ç1 n=282 ×2 7.4% E -4.9% · 2026-Ç2 n=35 ×2 14.3% E 17.2%
+  BTC rejimi: 1 yükseliş n=28 ×2 0.0% E -9.5% · 2 yatay n=243 ×2 8.6% E -1.9% · 3 düşüş n=46 ×2 10.9% E -1.3%
+  likidite: 1 sığ n=105 ×2 1.9% E -4.7% · 2 orta n=106 ×2 8.5% E -0.2% · 3 derin n=106 ×2 14.2% E -2.6%
+  zincir: BSC n=247 ×2 9.3% E -1.5% · diğer n=70 ×2 4.3% E -5.8%
+  coin durumu: açık n=166 ×2 3.0% E -4.5% · kapalı n=151 ×2 13.9% E -0.2%
+  en iyi 5 olay çıkarılınca: ×2 6.7% (0.82×) · E -4.1% · haftaT 0.11
+  yoğunlaşma: 109 coin; en çok sinyal veren coinin payı 3%; ×2 olan sinyaller 23 ayrı coinde
+  eşzamanlılık: sinyallerin 96%'ünün 24 saat içinde başka bir sinyali var; 20 ayrı hafta; en yoğun hafta sinyallerin 15%'i
+  uygulanabilirlik (1 saat gecikmeli giriş + ek gidiş-dönüş maliyet): +0% → E -2.9% t 0.27 · +1% → E -3.9% t -0.03 · +3% → E -5.9% t -0.63 · +6% → E -8.9% t -1.53
+  boş modeller (rastgele seçimin ×2 oranı; p = P(rastgele ≥ gözlenen 8.2%)): aynı saat rastgele coin 6.3% p=0.107 · aynı coin rastgele saat 10.9% p=0.973 · aynı likidite×oynaklık 6.5% p=0.133 · hafta içi karıştırma 6.5% p=0.117
+  sağlamlık (eşik ±%20): üst dilim ×0.8 → n=296 kat 1.03× E -2.1% · üst dilim ×1.2 → n=343 kat 1.07× E -1.6%
+
+===== V · DOĞRULAMA (ayrılmamış coinler) · taban ×2 3.96% · bıçak 14.4% =====
+kural                              sinyal coin hafta  ×2(14g)   kat   ×1,5(7g) kap×2  bıçak   E ort  haftaT  E(+1s)  ateş md  düşüş md
+K1: K1 Uyanan Alpha                  142   62   19  %  7.7  1.96×  % 12.0  %  5.6  % 36    -4.2%  -1.08    -4.5%     70   -22%
+  çeyrek: 2026-Ç1 n=108 ×2 6.5% E -10.2% · 2026-Ç2 n=34 ×2 11.8% E 14.9%
+  BTC rejimi: 1 yükseliş n=5 ×2 20.0% E 10.2% · 2 yatay n=108 ×2 7.4% E -3.9% · 3 düşüş n=29 ×2 6.9% E -7.7%
+  likidite: 1 sığ n=47 ×2 6.4% E -2.0% · 2 orta n=47 ×2 14.9% E -1.2% · 3 derin n=48 ×2 2.1% E -9.3%
+  coin durumu: açık n=138 ×2 8.0% E -4.1% · kapalı n=4 ×2 0.0% E -8.3%
+  en iyi 5 olay çıkarılınca: ×2 4.4% (1.11×) · E -8.0% · haftaT -2.37
+  yoğunlaşma: 62 coin; en çok sinyal veren coinin payı 5%; ×2 olan sinyaller 9 ayrı coinde
+  eşzamanlılık: sinyallerin 92%'ünün 24 saat içinde başka bir sinyali var; 19 ayrı hafta; en yoğun hafta sinyallerin 13%'i
+  uygulanabilirlik (1 saat gecikmeli giriş + ek gidiş-dönüş maliyet): +0% → E -4.5% t -0.96 · +1% → E -5.5% t -1.21 · +3% → E -7.5% t -1.70 · +6% → E -10.5% t -2.45
+  boş modeller (rastgele seçimin ×2 oranı; p = P(rastgele ≥ gözlenen 7.7%)): aynı saat rastgele coin 4.1% p=0.027 · aynı coin rastgele saat 6.3% p=0.270 · aynı likidite×oynaklık 4.3% p=0.037 · hafta içi karıştırma 3.7% p=0.003
+  sağlamlık (eşik ±%20): tepe90 ×0.8 → n=103 kat 2.21× E -2.2% · tepe90 ×1.2 → n=199 kat 2.41× E -0.6% · lv3g ×0.8 → n=158 kat 1.76× E -5.1% · lv3g ×1.2 → n=130 kat 2.14× E -3.8%
+ADAY: M0-λ1 üst %0,5                  47   28   14  % 12.8  3.23×  % 17.0  %  8.5  % 36     1.3%   0.40     2.1%     78   -23%
+  çeyrek: 2026-Ç1 n=43 ×2 9.3% E -4.8% · 2026-Ç2 n=4 ×2 50.0% E 66.7%
+  BTC rejimi: 1 yükseliş n=1 ×2 0.0% E -0.3% · 2 yatay n=35 ×2 11.4% E 0.4% · 3 düşüş n=11 ×2 18.2% E 4.5%
+  likidite: 1 sığ n=15 ×2 13.3% E 7.1% · 2 orta n=16 ×2 12.5% E 0.8% · 3 derin n=16 ×2 12.5% E -3.5%
+  coin durumu: açık n=44 ×2 13.6% E 1.6% · kapalı n=3 ×2 0.0% E -3.1%
+  en iyi 5 olay çıkarılınca: ×2 2.4% (0.60×) · E -10.4% · haftaT -1.16
+  yoğunlaşma: 28 coin; en çok sinyal veren coinin payı 6%; ×2 olan sinyaller 6 ayrı coinde
+  eşzamanlılık: sinyallerin 66%'ünün 24 saat içinde başka bir sinyali var; 14 ayrı hafta; en yoğun hafta sinyallerin 17%'i
+  uygulanabilirlik (1 saat gecikmeli giriş + ek gidiş-dönüş maliyet): +0% → E 2.1% t 0.61 · +1% → E 1.1% t 0.51 · +3% → E -0.9% t 0.33 · +6% → E -3.9% t 0.06
+  boş modeller (rastgele seçimin ×2 oranı; p = P(rastgele ≥ gözlenen 12.8%)): aynı saat rastgele coin 3.0% p=0.003 · aynı coin rastgele saat 8.4% p=0.213 · aynı likidite×oynaklık 4.7% p=0.020 · hafta içi karıştırma 3.2% p=0.010
+  sağlamlık (eşik ±%20): üst dilim ×0.8 → n=44 kat 3.45× E 3.2% · üst dilim ×1.2 → n=57 kat 3.10× E 1.1%
+ADAY3: M0-λ5 üst %1                   88   42   16  %  8.0  2.01×  % 14.8  %  6.8  % 28    -1.3%  -1.60     0.4%     77   -18%
+  çeyrek: 2026-Ç1 n=79 ×2 7.6% E -2.8% · 2026-Ç2 n=9 ×2 11.1% E 11.7%
+  BTC rejimi: 1 yükseliş n=5 ×2 0.0% E -3.1% · 2 yatay n=57 ×2 7.0% E -3.2% · 3 düşüş n=26 ×2 11.5% E 3.2%
+  likidite: 1 sığ n=29 ×2 6.9% E -1.8% · 2 orta n=29 ×2 10.3% E 0.1% · 3 derin n=30 ×2 6.7% E -2.2%
+  coin durumu: açık n=85 ×2 8.2% E -1.2% · kapalı n=3 ×2 0.0% E -5.0%
+  en iyi 5 olay çıkarılınca: ×2 2.4% (0.61×) · E -7.4% · haftaT -3.34
+  yoğunlaşma: 42 coin; en çok sinyal veren coinin payı 8%; ×2 olan sinyaller 6 ayrı coinde
+  eşzamanlılık: sinyallerin 80%'ünün 24 saat içinde başka bir sinyali var; 16 ayrı hafta; en yoğun hafta sinyallerin 17%'i
+  uygulanabilirlik (1 saat gecikmeli giriş + ek gidiş-dönüş maliyet): +0% → E 0.4% t -0.61 · +1% → E -0.6% t -0.87 · +3% → E -2.6% t -1.38 · +6% → E -5.6% t -2.14
+  boş modeller (rastgele seçimin ×2 oranı; p = P(rastgele ≥ gözlenen 8.0%)): aynı saat rastgele coin 3.5% p=0.040 · aynı coin rastgele saat 7.9% p=0.573 · aynı likidite×oynaklık 4.4% p=0.080 · hafta içi karıştırma 3.1% p=0.010
+  sağlamlık (eşik ±%20): üst dilim ×0.8 → n=73 kat 2.08× E -5.8% · üst dilim ×1.2 → n=101 kat 2.00× E -3.0%

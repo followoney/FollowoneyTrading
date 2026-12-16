@@ -102,4 +102,24 @@ eklenir; eklenirse "Değişiklikler"e yazılır ve deneme sayısına katılır.
 
 ## Değişiklikler
 
-(yok)
+Aşağıdakilerin hepsi **tek sınavdan önce**, ayrılmış coinlere ve doğrulama sonrasındaki dönemlere hiç bakılmadan yazıldı.
+
+1. **Saat düzeltmesi.** Baştaki "≈ 21:40 UTC" tahminiydi; ön kaydın gerçek zamanı commit damgasıdır (`a60295f`, 2026-12-16 ≈ 20:50 UTC).
+2. **BTC verisi hatası ve yeniden koşu.** İlk D1–D10 koşusunda `BTCUSDT_1h.bin` yalnız son 120 günü içeriyordu (arşiv betiğinin deneme
+   dosyası üstüne artımlı yazılmıştı); bu yüzden `btc72` ve `btcTepe30` izleri 2026-08'den önce sabit 0 idi. BTC 730 gün olarak yeniden
+   indirildi, izler yeniden üretildi ve D1–D10 **baştan** koşuldu. İlk koşunun çıktıları geçersizdir ve üzerine yazıldı. İlk koşuda
+   görülen: Z'de ön kayıtlı seçim kuralı yine K1'i veriyordu; V'de aday M2-λ1 üst %0,5 idi (kat 2,01×), düzeltmeden sonra M0-λ1 üst %0,5 oldu.
+3. **İkincil adaylar.** Z'de ön kayıtlı seçim kuralı (bıçak oranı K1'inkinden en çok 5 puan yüksek) bütün modelleri eledi ve ADAY-Z = K1
+   kaldı; oysa modellerin doğrulamadaki `kat` ve `E` değerleri K1'den belirgin yüksek, bıçak oranları da yüksek. Bu bilgiyi kaybetmemek
+   için iki ikincil aday eklendi; **asıl hüküm kuralı değişmedi** (ADAY-Z = K1 olduğu için asıl hüküm "ön kayıtlı ölçütle iyileştirme
+   bulunamadı"dır). İkincil adaylar ayrıca, "ikincil" etiketiyle raporlanır:
+   - ADAY2 = bıçak kısıtı olmadan, doğrulamada ≥ 40 sinyalle en yüksek `kat` (Z: `M0-λ1 üst %0,5`; V'de asıl adayla aynı olduğu için yok).
+   - ADAY3 = en yalın model, `M0-λ5 üst %1` (Z ve V).
+   İkincil adaylara da H1, H2, H4, H6 uygulanır; H3'ün (bıçak) geçmemesi beklenir. S-A'da parça başına üç kurala bakıldığı için
+   boş model p-değerleri 3 ile çarpılarak (Bonferroni) okunur.
+4. **D11** `sinav.mjs dogrulama` içinde koşuldu (aday başına eşik ±%20: 2–4 yapılandırma). Toplam deneme: 388 + 18 = 406 (bütçe 600).
+5. **V ek izleri denenmedi.** Günlük `metrics` arşivi indirilmedi (≈ 136 bin dosya); açık pozisyon ve likidasyon haritası izleri bu turda
+   yok. `likidasyonHaritasi` primitifi yazıldı ve birim testi var, ama gerçek veride sınanmadı. Squeeze ailesi fonlama izleriyle sınırlı.
+6. **Dondurulan adaylar** (`sonuc/aday.json`, model ağırlıkları ve eşikler içinde): Z: ADAY = K1 · ADAY2 = M0-λ1 üst %0,5 ·
+   ADAY3 = M0-λ5 üst %1 · MA = MA-λ20 üst %1. V: ADAY = M0-λ1 üst %0,5 · ADAY3 = M0-λ5 üst %1.
+   Kod izleri: `deney.mjs` `709483509078433f` · `sinav.mjs` `cb0a335242cabc61` · `sonuc/aday.json` `08684b941fcef76f`.
