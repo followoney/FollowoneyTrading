@@ -1,0 +1,291 @@
+{
+ "durum": "ÖNERİ — MÜHÜRLENMEMİŞ. Kendiliğinden devreye girmez; hiçbir mevcut mührü ya da defteri değiştirmez. Proje sahibi onaylarsa `node tarama/ileri_alpha_radar.mjs --muhurle` ile AYRI bir gölge defter (veri/defterler/alpha_radar) açılır ve bu dosya o andaki haliyle dondurulur.",
+ "tarih": "2026-12-16 (tek sınavdan sonra yazıldı; sınav sonuçları arastirma/alpha_radar/sonuc/sinav.txt, koşu no 1)",
+ "evren": "vadelisi OLMAYAN Binance Alpha coinleri (sembol adı USDT-M vadeli listesinde yok); listelemeden ≥ 14 gün; kapanış ≤ 1,25 × 30 günlük dip; 72 saatlik getiri ≤ +%15 (dipten_oz.mjs \"dipte bekleyen\" tanımı, değiştirilmeden). Kapanan coinler evrende kalır.",
+ "sonuc": "14 günde en yüksek ≥ 2 × kapanış; düşen bıçak = +%50'den önce −%30; E işlemi = +%100 hedef / −%30 zarar kes / 14 gün, maliyet %0,3; aynı coinde kural başına 7 gün soğuma",
+ "kurallar": [
+  {
+   "kod": "AR-K1",
+   "ad": "K1 Uyanan Alpha (on_kayit_v4 / alpha_kayit.json kuralı, değiştirilmeden)",
+   "K": {
+    "tip": "esik",
+    "k": [
+     [
+      "tepe90",
+      "<=",
+      0.25
+     ],
+     [
+      "lv3g",
+      ">=",
+      0.4054651081081644
+     ]
+    ]
+   }
+  },
+  {
+   "kod": "AR-M",
+   "ad": "Taban izlerle lojistik puan (M0-λ5), öğrenme döneminin üst %1 eşiği",
+   "K": {
+    "tip": "model",
+    "esik": -0.7157339453697205,
+    "model": {
+     "AD": [
+      "lv1g",
+      "lv3g",
+      "lv7g",
+      "ln3g",
+      "lsz3g",
+      "dar7g",
+      "sik",
+      "tabanSaat",
+      "yukDip",
+      "tepe90",
+      "dip30",
+      "r24",
+      "r72",
+      "r7g",
+      "r30",
+      "oyn",
+      "lyas",
+      "llik",
+      "oncekiPompa",
+      "sonPompaGun",
+      "alphaIsi",
+      "piyasaDip",
+      "btc72",
+      "btcTepe30",
+      "hacimEgim"
+     ],
+     "olcek": {
+      "lv1g": {
+       "alt": -7.315847873687744,
+       "ust": 4.6478166580200195,
+       "mu": -0.7138838308103508,
+       "sd": 1.7220130517459238
+      },
+      "lv3g": {
+       "alt": -6.221764087677002,
+       "ust": 4.961198806762695,
+       "mu": -0.27643652249999595,
+       "sd": 1.3874635458458362
+      },
+      "lv7g": {
+       "alt": -4.924325466156006,
+       "ust": 5.534391403198242,
+       "mu": 0.03886473356840715,
+       "sd": 1.1857743277484103
+      },
+      "ln3g": {
+       "alt": -4.47548246383667,
+       "ust": 3.4517276287078857,
+       "mu": -0.2341354394318204,
+       "sd": 0.9458065174772204
+      },
+      "lsz3g": {
+       "alt": -2.4661519527435303,
+       "ust": 2.5082287788391113,
+       "mu": -0.043083497734195085,
+       "sd": 0.6852223402943747
+      },
+      "dar7g": {
+       "alt": 0.026195377111434937,
+       "ust": 2.8075475692749023,
+       "mu": 0.3607826385454448,
+       "sd": 0.3504710373874175
+      },
+      "sik": {
+       "alt": 0.029923852533102036,
+       "ust": 1,
+       "mu": 0.37155550727704234,
+       "sd": 0.22281513691964575
+      },
+      "tabanSaat": {
+       "alt": 0,
+       "ust": 717,
+       "mu": 180.84015554942903,
+       "sd": 199.72659560088854
+      },
+      "yukDip": {
+       "alt": 0,
+       "ust": 0.1980806440114975,
+       "mu": 0.023176632760396318,
+       "sd": 0.04040472195821797
+      },
+      "tepe90": {
+       "alt": 0.005923611577600241,
+       "ust": 0.9133930206298828,
+       "mu": 0.35732286432774596,
+       "sd": 0.21520081041444347
+      },
+      "dip30": {
+       "alt": 1,
+       "ust": 1.247629165649414,
+       "mu": 1.0929092141871426,
+       "sd": 0.06893448316235624
+      },
+      "r24": {
+       "alt": -0.28156012296676636,
+       "ust": 0.14503726363182068,
+       "mu": -0.02062317939268429,
+       "sd": 0.06088272558932868
+      },
+      "r72": {
+       "alt": -0.45809224247932434,
+       "ust": 0.1354166716337204,
+       "mu": -0.05422298541359689,
+       "sd": 0.09572843323396861
+      },
+      "r7g": {
+       "alt": -0.6347362995147705,
+       "ust": 0.16899354755878448,
+       "mu": -0.10442956055935798,
+       "sd": 0.1348219584730346
+      },
+      "r30": {
+       "alt": -0.8891466856002808,
+       "ust": 0.17391589283943176,
+       "mu": -0.29490352113836876,
+       "sd": 0.22268141190539598
+      },
+      "oyn": {
+       "alt": 0.10123427957296371,
+       "ust": 2.512066125869751,
+       "mu": 0.822001041954894,
+       "sd": 0.4131999805552202
+      },
+      "lyas": {
+       "alt": 3.4631283283233643,
+       "ust": 5.855549335479736,
+       "mu": 4.784872099306811,
+       "sd": 0.6096504199527721
+      },
+      "llik": {
+       "alt": 2.093309164047241,
+       "ust": 19.321979522705078,
+       "mu": 8.094876357480103,
+       "sd": 2.4555095094062187
+      },
+      "oncekiPompa": {
+       "alt": 0,
+       "ust": 7,
+       "mu": 0.9174985852547267,
+       "sd": 1.3031796376230411
+      },
+      "sonPompaGun": {
+       "alt": 4.25,
+       "ust": 365,
+       "mu": 219.05584994134,
+       "sd": 155.3709973208037
+      },
+      "alphaIsi": {
+       "alt": 1,
+       "ust": 130,
+       "mu": 26.755579174949577,
+       "sd": 25.00546163835909
+      },
+      "piyasaDip": {
+       "alt": 0.019323671236634254,
+       "ust": 0.5088757276535034,
+       "mu": 0.1814066551675378,
+       "sd": 0.11182692008948361
+      },
+      "btc72": {
+       "alt": -0.09533224254846573,
+       "ust": 0.08122655004262924,
+       "mu": -0.0067122137480439695,
+       "sd": 0.035589376918947445
+      },
+      "btcTepe30": {
+       "alt": 0.7223410606384277,
+       "ust": 0.9971526861190796,
+       "mu": 0.8905785098307152,
+       "sd": 0.06623902576342383
+      },
+      "hacimEgim": {
+       "alt": -0.6956124901771545,
+       "ust": 0.435445636510849,
+       "mu": -0.046156611868816005,
+       "sd": 0.14838000027202872
+      }
+     },
+     "w": [
+      -2.8400920987258362,
+      -0.0070985792768099186,
+      -0.08964751158070221,
+      -0.07693342541925348,
+      0.17903619984561867,
+      0.06576966678017873,
+      0.21165576336313446,
+      0.09481159879741206,
+      -0.08770410530178688,
+      0.0002809570379354107,
+      -0.3713563760901224,
+      0.16599487978824912,
+      -0.01715941683986726,
+      -0.10934625676632956,
+      -0.07907227897365028,
+      -0.0634858018207162,
+      0.07190746324506835,
+      -0.20899059160818936,
+      -0.18337374853776464,
+      0.2167635597259703,
+      0.1387145117928846,
+      -0.28119684527680905,
+      -0.048127299081904,
+      0.06481966741773697,
+      -0.03802012809539013,
+      -0.04159686432488564
+     ],
+     "lam": 5
+    }
+   }
+  }
+ ],
+ "hipotezler": {
+  "G1": {
+   "kural": "AR-K1",
+   "n": 100,
+   "olcut": "isabet",
+   "esik": 2.5,
+   "metin": "AR-K1 sinyallerinde 14 günde ×2 oranı ≥ 2,5 × ileri taban (alpha_kayit.json'daki mühürlü eşikle aynı)."
+  },
+  "G2": {
+   "kural": "AR-K1",
+   "n": 100,
+   "olcut": "kar",
+   "metin": "AR-K1 sinyallerinde E işlemi ortalaması > 0 VE haftaya öbekli t ≥ 2."
+  },
+  "G3": {
+   "kural": "AR-M",
+   "n": 60,
+   "olcut": "isabet",
+   "esik": 4,
+   "metin": "AR-M sinyallerinde 14 günde ×2 oranı ≥ 4 × ileri taban (sınavda 6,05; doğrulamada 4,29; ikinci bakışta 3,93)."
+  },
+  "G4": {
+   "kural": "AR-M",
+   "n": 60,
+   "olcut": "kar",
+   "metin": "AR-M sinyallerinde E işlemi ortalaması > 0 VE haftaya öbekli t ≥ 2."
+  },
+  "G5": {
+   "kural": "AR-M",
+   "n": 60,
+   "olcut": "bicak",
+   "esik": 0.4,
+   "metin": "AR-M sinyallerinde düşen bıçak oranı ≤ %40 (sınavda %34, doğrulamada %38)."
+  },
+  "kural": "Her hipotezin kararı, o kuralda zaman sırasıyla ilk n sinyal sonuçlandığında BİR KEZ verilir. Mühürden sonra model, eşik ve kurallar değişmez."
+ },
+ "dayanak": {
+  "ogrenme": "≤ 2025-12-17, ayrılmamış 207 zincir üstü coin; model 44739 satırda (19075 pozitif) eğitildi",
+  "sinav": "ayrılmış 84 coin, 2026-01-01 →: AR-K1 314 sinyal, ×2 %20,1 (3,53 × taban), bıçak %25, E +%8,1, haftaT 2,28 · AR-M 61 sinyal, ×2 %34,4 (6,05 × taban), bıçak %34, E +%21,9, haftaT 2,29",
+  "uyari": "AR-M ön kaydın ASIL adayı değildir: ön kayıt kuralı (bıçak ≤ K1 + 5 puan) onu elemişti; sınavdan önce İKİNCİL aday olarak eklendi (ON_KAYIT.md, değişiklik 3). 1 saat gecikmeli girişte haftaT 1,56'ya düşer; kazanç düşük hacimli (sığ) coinlerde yoğundur; 2026-06→11 ikinci bakışta en iyi 5 olay çıkınca kâr kalmaz. Radar primitifleri (CFAR, SPRT, HMM, uyumlu süzgeç, Hawkes) bu modele girmez: doğrulamada katkı vermediler.",
+  "kod": {
+   "arastirma/alpha_radar/sonuc/aday.json": "08684b941fcef76f",
+   "tarama/dipten_oz.mjs": "e22f46cdd5620ef8",
+   "tarama/alpha_evren.mjs": "01c4ecf4631e1ddc"
+  }
+ }
+}
