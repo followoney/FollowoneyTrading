@@ -6,7 +6,7 @@
 //       Arşivde günlük fonlama dosyası yok: içinde bulunulan ayın fonlaması ay bitince gelir (kuyrukta en çok ≈ 1 ay boşluk).
 // Kontrat listesi arşivde YOK (listelenme günü, durum, Alpha/Meme etiketi exchangeInfo'dan gelir): veri/patlama/liste.json hazır olmalı
 // (veri_patlama.mjs'in yazdığı dosya). Bu betik listeyi değiştirmez. Artımlı: var olan dosyanın son mumundan sonrası eklenir.
-// Kullanım: node tarama/veri_patlama_arsiv.mjs [gun=730] [isci=8] [mum|fon|hepsi]
+// Kullanım: node tarama/veri_patlama_arsiv.mjs [gun=730] [isci=8] [mum|fon|hepsi] [alpha]   (alpha: yalnız Alpha etiketliler + BTCUSDT)
 import { existsSync, readFileSync, writeFileSync, mkdirSync, appendFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,7 +66,7 @@ async function fonIndir(c, su) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const lf = join(KOK, 'liste.json'); if (!existsSync(lf)) { console.log('veri/patlama/liste.json yok: kontrat listesi arşivden üretilemez (veri_patlama.mjs yazar).'); process.exit(1); }
   mkdirSync(FK, { recursive: true });
-  const L = JSON.parse(readFileSync(lf, 'utf8')), su = Date.now(), sira = [...L]; let bitti = 0, mum = 0, fon = 0, hata = 0;
+  const L = JSON.parse(readFileSync(lf, 'utf8')).filter((m) => process.argv[5] !== 'alpha' || m.s === 'BTCUSDT' || (m.etiket || []).includes('Alpha')), su = Date.now(), sira = [...L]; let bitti = 0, mum = 0, fon = 0, hata = 0;
   console.log('kontrat', L.length, '· son', GUN, 'gün ·', ISCI, 'işçi ·', TUR);
   await Promise.all(Array.from({ length: ISCI }, async () => {
     while (sira.length) {
