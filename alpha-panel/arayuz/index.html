@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="panel.css">
 </head>
 <body>
-<a class="atla" href="#tablo">İçeriğe geç</a>
+<a class="atla" href="#ozetIc">İçeriğe geç</a>
 
 <header class="ust">
   <div class="marka">
@@ -18,12 +18,14 @@
     <div><h1>Alpha Tarama Paneli</h1><p>Binance Alpha · yalnız okur, emir göndermez</p></div>
   </div>
   <nav class="gezinme" aria-label="Bölümler">
-    <button type="button" id="gezTarama" data-gorunum="tarama" aria-current="page" title="Canlı tablo ve manuel tarama (kısayol: 1)">
-      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 3.5h12M4 8h8M6.5 12.5h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Tarama</button>
-    <button type="button" id="gezYeni" data-gorunum="yeni" title="Son saatlerde oluşan sinyaller (kısayol: 2)">
+    <button type="button" id="gezOzet" data-gorunum="ozet" aria-current="page" title="Bütün panonun özeti: AL sinyalleri, açık işlemler, karne ve piyasa (kısayol: 1)">
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 2.5h4.5v5H2.5zM9 2.5h4.5v3H9zM9 7.5h4.5v6H9zM2.5 9.5h4.5v4H2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Özet</button>
+    <button type="button" id="gezYeni" data-gorunum="yeni" title="Son saatlerde oluşan AL sinyalleri (kısayol: 2)">
       <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Yeni sinyaller<span class="sayi-rozet" id="yeniRozet" hidden></span></button>
-    <button type="button" id="gezGecmis" data-gorunum="gecmis" title="Geçmiş sinyaller ve kâğıt işlem sonuçları (kısayol: 3)">
+    <button type="button" id="gezGecmis" data-gorunum="gecmis" title="Geçmiş AL sinyalleri ve kâğıt işlem sonuçları (kısayol: 3)">
       <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.6 8a5.4 5.4 0 1 0 1.7-3.9M2.2 2.2v2.6h2.6M8 5v3.2l2.1 1.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Geçmiş sinyaller</button>
+    <button type="button" id="gezTarama" data-gorunum="tarama" title="Bütün coinlerin canlı tablosu ve manuel tarama (kısayol: 4)">
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 3.5h12M4 8h8M6.5 12.5h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Tarama</button>
   </nav>
   <div class="ust-sag">
     <span class="baglanti-durum" id="baglanti" role="status" aria-live="polite"></span>
@@ -36,61 +38,19 @@
 
 <div class="uyari" id="uyari" hidden></div>
 
-<!-- ───────── 1 · TARAMA: canlı tablo ve manuel tarama ───────── -->
-<div class="gorunum" id="gorTarama">
-<section class="ozet" id="ozet" aria-label="Piyasa özeti"></section>
+<!-- sinyalin nasıl okunacağı: her bölümde aynı, tek satır -->
+<div class="rehber" id="rehber" role="note" aria-label="Sinyaller nasıl okunur"></div>
 
-<section class="arac" aria-label="Tarama">
-  <div class="hazir" id="hazir" role="tablist" aria-label="Hazır taramalar"></div>
-  <div class="suzgec">
-    <label class="ara"><span class="gizli">Coin ara</span><input id="ara" type="search" placeholder="Coin, ad ya da sözleşme ara" autocomplete="off" spellcheck="false"></label>
-    <label class="secim"><span>Zincir</span><select id="zincir"><option value="">Tümü</option></select></label>
-    <label class="secim"><span>Tür</span><select id="tur"><option value="kripto">Kripto</option><option value="hisse">Hisse tokenı</option><option value="hepsi">Tümü</option></select></label>
-    <label class="secim"><span>Vadeli</span><select id="vadeli"><option value="hepsi">Tümü</option><option value="yok">Vadelisi yok</option><option value="var">Vadelisi var</option></select></label>
-    <label class="secim"><span>Sinyal</span><select id="sinyal"><option value="hepsi">Tümü</option><option value="k1">K1 sağlanıyor</option><option value="arm">AR-M eşiği üstü</option><option value="evren">Dipte bekleyen</option><option value="son7">Son 7 günde sinyal</option></select></label>
-    <label class="kutu"><input id="kapali" type="checkbox"><span>Kapalıları göster</span></label>
-    <button class="dugme vurgulu" id="dugmeKosul" type="button">+ Koşul ekle</button>
-    <div class="kosullar" id="kosullar" aria-label="Etkin koşullar"></div>
-    <div class="bosluk"></div>
-    <span class="sayac" id="sayac" role="status" aria-live="polite"></span>
-    <button class="dugme" id="dugmeKaydet" type="button" title="Bu süzgeçleri adıyla sakla">Taramayı kaydet</button>
-    <button class="dugme" id="dugmeBildir" type="button" aria-pressed="false" title="Bu taramaya yeni bir coin girince sesle ve bildirimle haber verir">Bildir</button>
-    <button class="dugme" id="dugmeSutun" type="button">Sütunlar</button>
-    <button class="dugme" id="dugmeYan" type="button" aria-pressed="true" title="Sağdaki yeni sinyaller ve canlı akış sütununu gösterir ya da gizler">Akış</button>
-    <button class="dugme" id="dugmeKopyala" type="button" title="Görünen satırları panoya kopyalar (Excel'e yapıştırılabilir)">Kopyala</button>
-  </div>
-  <div class="alt-satir">
-    <p class="aciklama" id="aciklama"></p>
-    <ul class="kaynaklar" aria-label="Sütun başlığındaki noktaların anlamı">
-      <li><i class="kay liste"></i>Binance listesi (canlı)</li>
-      <li><i class="kay anlik"></i>canlı hesap</li>
-      <li><i class="kay mum"></i>son kapanan saat</li>
-      <li><i class="kay kural"></i>kural</li>
-      <li><i class="kay vadeli"></i>vadeli</li>
-    </ul>
-  </div>
-</section>
-
-<main class="govde">
-  <div class="tablo-kap" id="tabloKap" tabindex="-1">
-    <table id="tablo" aria-label="Alpha coinleri">
-      <thead><tr id="baslik"></tr></thead>
-      <tbody id="satirlar"></tbody>
-    </table>
-    <div class="bos" id="bos" hidden></div>
-  </div>
-  <aside class="yan" aria-label="Yeni sinyaller ve canlı akış">
-    <div class="yan-sinyaller" id="yanSinyal"></div>
-    <div class="yan-baslik" id="akisBaslik"><span>Canlı akış<small>hacim, fiyat ve kural olayları</small></span></div>
-    <div class="yan-ic" id="akis" aria-labelledby="akisBaslik"></div>
-  </aside>
-</main>
+<!-- ───────── 1 · ÖZET: bütün panonun tek sayfalık özeti ───────── -->
+<div class="gorunum" id="gorOzet">
+  <section class="ozet" id="ozetSerit" aria-label="Sinyal ve piyasa özeti"></section>
+  <div class="kaydir pano" id="ozetIc" tabindex="-1"></div>
 </div>
 
 <!-- ───────── 2 · YENİ SİNYALLER: son saatlerde oluşanlar, kart olarak ───────── -->
 <div class="gorunum" id="gorYeni" hidden>
   <section class="bolum-ust" aria-label="Yeni sinyaller">
-    <div class="baslik"><h2>Yeni sinyaller</h2><p>Saatlik mum kapandığında kuralı sağlayan coinler; en yenisi üstte. Karta tıkla: coinin ayrıntısı açılır.</p></div>
+    <div class="baslik"><h2>Yeni sinyaller</h2><p>Saatlik mum kapandığında AL sinyali veren coinler; en yenisi üstte. Karta tıkla: coinin ayrıntısı açılır.</p></div>
     <div class="arac-satir" id="yeniArac"></div>
   </section>
   <section class="ozet dort" id="yeniOzet" aria-label="Yeni sinyallerin özeti"></section>
@@ -100,10 +60,49 @@
 <!-- ───────── 3 · GEÇMİŞ SİNYALLER: özet, dağılım grafiği ve tablo ───────── -->
 <div class="gorunum" id="gorGecmis" hidden>
   <section class="bolum-ust" aria-label="Geçmiş sinyaller">
-    <div class="baslik"><h2>Geçmiş sinyaller</h2><p id="gecmisAciklama">Kuralların verdiği sinyaller ve kâğıt işlem sonuçları: +%100 hedef, −%30 stop, 14 gün.</p></div>
+    <div class="baslik"><h2>Geçmiş sinyaller</h2><p id="gecmisAciklama">Verilen AL sinyalleri ve kâğıt işlem sonuçları: +%100 hedef, −%30 stop, 14 gün.</p></div>
     <div class="arac-satir" id="gecmisArac"></div>
   </section>
   <div class="kaydir" id="gecmisIc" tabindex="-1"></div>
+</div>
+
+<!-- ───────── 4 · TARAMA: bütün coinlerin canlı tablosu ve manuel tarama ───────── -->
+<div class="gorunum" id="gorTarama" hidden>
+<section class="arac" aria-label="Tarama">
+  <div class="hazir" id="hazir" role="tablist" aria-label="Hazır taramalar"></div>
+  <div class="suzgec">
+    <label class="ara"><span class="gizli">Coin ara</span><input id="ara" type="search" placeholder="Coin, ad ya da sözleşme ara" autocomplete="off" spellcheck="false"></label>
+    <label class="secim"><span>Zincir</span><select id="zincir"><option value="">Tümü</option></select></label>
+    <label class="secim"><span>Tür</span><select id="tur"><option value="kripto">Kripto</option><option value="hisse">Hisse tokenı</option><option value="hepsi">Tümü</option></select></label>
+    <label class="secim"><span>Vadeli</span><select id="vadeli"><option value="hepsi">Tümü</option><option value="yok">Vadelisi yok</option><option value="var">Vadelisi var</option></select></label>
+    <label class="secim"><span>Sinyal</span><select id="sinyal"><option value="hepsi">Tümü</option><option value="al">AL işlemi açık</option><option value="son7">Son 7 günde AL verdi</option><option value="k1">K1 koşulu sağlanıyor</option><option value="arm">AR-M eşiği üstü</option><option value="evren">Aday (dipte bekleyen)</option></select></label>
+    <label class="kutu"><input id="kapali" type="checkbox"><span>Kapalıları göster</span></label>
+    <button class="dugme vurgulu" id="dugmeKosul" type="button">+ Koşul ekle</button>
+    <div class="kosullar" id="kosullar" aria-label="Etkin koşullar"></div>
+    <div class="bosluk"></div>
+    <span class="sayac" id="sayac" role="status" aria-live="polite"></span>
+    <button class="dugme" id="dugmeKaydet" type="button" title="Bu süzgeçleri adıyla sakla">Taramayı kaydet</button>
+    <button class="dugme" id="dugmeBildir" type="button" aria-pressed="false" title="Bu taramaya yeni bir coin girince sesle ve bildirimle haber verir">Bildir</button>
+    <button class="dugme" id="dugmeSutun" type="button" title="Tabloda görünen sütunları seç">Sütunlar</button>
+    <button class="dugme" id="dugmeYan" type="button" aria-pressed="false" title="Sağda canlı akış sütununu gösterir ya da gizler">Canlı akış</button>
+    <button class="dugme" id="dugmeKopyala" type="button" title="Görünen satırları panoya kopyalar (Excel'e yapıştırılabilir)">Kopyala</button>
+  </div>
+  <p class="aciklama" id="aciklama"></p>
+</section>
+
+<main class="govde">
+  <div class="tablo-kap" id="tabloKap" tabindex="-1">
+    <table id="tablo" aria-label="Alpha coinleri">
+      <thead><tr id="grupBaslik" class="grup-satir"></tr><tr id="baslik"></tr></thead>
+      <tbody id="satirlar"></tbody>
+    </table>
+    <div class="bos" id="bos" hidden></div>
+  </div>
+  <aside class="yan" aria-label="Canlı akış">
+    <div class="yan-baslik" id="akisBaslik"><span>Canlı akış<small>AL sinyalleri, hacim ve fiyat olayları</small></span></div>
+    <div class="yan-ic" id="akis" aria-labelledby="akisBaslik"></div>
+  </aside>
+</main>
 </div>
 
 <footer class="alt-cubuk" aria-label="Veri durumu">
@@ -115,6 +114,7 @@
 
 <dialog id="pencere" aria-labelledby="pencereBaslik"></dialog>
 <div class="bildirimler" id="bildirimler" role="status" aria-live="polite"></div>
+<div class="ipucu" id="ipucu" role="tooltip" hidden></div>
 
 <script type="module" src="panel.js"></script>
 </body>

@@ -311,6 +311,13 @@ export function satirYap(L, o) {
   const s1 = sonSinyal('AR-K1'), sm = sonSinyal('AR-M');
   if (s1) { R.k1T = s1.t; R.k1C = s1.c; }
   if (sm) { R.armT = sm.t; R.armC = sm.c; }
+  // sT / sKod / sC / sIs / sE: coinin satırda gösterilen sinyali ve kâğıt işleminin durumu. Açık işlem varsa en yenisi; yoksa en son
+  // sinyal (hangi kuraldan olursa olsun; aynı mumda ikisi de varsa ilki). Kâğıt işlem hâlâ açıksa ya da sinyal son 7 gündeyse satırda
+  // görünür: tablodaki "AL" rozeti ve işlemin durumu bundan okunur. sAcik: coinin açık kâğıt işlem sayısı.
+  let ss = null, sAcik = 0;
+  for (const s of H.sinyal) { const a = s.is === 'acik'; if (a) sAcik++; if (!ss || (a && ss.is !== 'acik') || (a === (ss.is === 'acik') && s.t > ss.t)) ss = s; }
+  if (sAcik) R.sAcik = sAcik;
+  if (ss && (ss.is === 'acik' || g.t - ss.t < SOGUMA)) { R.sT = ss.t; R.sKod = ss.kod; R.sC = ss.c; R.sIs = ss.is; R.sE = ss.E; }
   return R;
 }
 
