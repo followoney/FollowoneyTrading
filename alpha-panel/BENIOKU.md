@@ -159,6 +159,9 @@ Bu yüzden panel iki şart uygular. İkisi birlikte açılıp kapanır; üstteki
   (Sütunlar'dan açılır) OKX, Bybit ve Binance vadelideki 24 saatlik hacmin toplamıdır.
 - Süzgeç **kuralları değiştirmez**: kuralın ürettiği sinyallerden hangilerinin gösterileceğini seçer. Soğuma süresi kuraldaki gibi işler,
   yani gizlenen bir sinyal de 7 günlük soğumayı başlatır.
+- Hacim şartı **sinyalin verildiği andaki** olağan hacme bakar. Sinyalden sonra olağan hacmi 10 bin doların altına düşen coinin o
+  sinyali görünür kalır; coin ayrıntısındaki not bunu yazar ve coine yeni sinyal verilmez. Olağan hacmi henüz ölçülemeyen (30 günden
+  yeni) coin "hacimsiz" diye işaretlenmez; kural ona zaten sinyal vermez.
 - Borsa listesi **bugünkü** durumdur. Geçmiş sinyaller de bugünkü listeyle süzülür: sonradan borsaya giren bir coinin eski sinyalleri
   görünür, borsadan çıkan bir coininkiler görünmez. Karne bu yüzden geçmişi olduğundan biraz iyi gösterebilir.
 - Bir borsaya bu konumdan ulaşılamazsa alt çubukta "OKX verisi yok" gibi bir uyarı çıkar ve evren öteki borsalarla kurulur.
@@ -206,6 +209,11 @@ tamamı günlük hacmi 10 bin doların altındaki coinlerden geldi; vadelisi ola
 **Süzgeç açıkken bunu bilerek okuyun:** "borsada listeli ve hacimli" şartı, alınıp satılabilen coinleri seçer; ama araştırmada kâğıt
 üstündeki kazancın geldiği sinyaller tam da süzgecin dışarıda bıraktığı hacimsiz coinlerdeydi. Kalan sinyaller için kâr kanıtı yoktur.
 Özet'teki sinyal karnesi süzgeçten geçen sinyallerin gerçek sonucunu gösterir; karar verirken oraya bakın.
+
+Ölçüm (2026-12-18, son 45 gün, canlı Binance, OKX ve Bybit listeleriyle): süzgeç açıkken 94 sinyal kaldı; sonuçlanan 66 işlemin
+7'si hedefe, 33'ü stopa gitti, 26'sının süresi doldu, ortalama **−%2,30**. Süzgeç kapalıyken sonuçlanan 228 işlemin ortalaması
+**+%2,06** idi; süzgecin elediği 162 işlemin ortalaması +%3,83. Elenen kazançlar çoğunlukla ekrandaki fiyattan alınıp satılamayacak
+kadar ince coinlerdedir. Sayılar her gün değişir; güncelini Özet'teki karne gösterir.
 
 ## Sınırlar
 

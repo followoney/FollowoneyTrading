@@ -762,7 +762,8 @@ test('süzgeç: yalnız borsada listeli coinler taranır; hacimsiz coine AL siny
     const cB = p.coin.get(Bid); cB.H.evren = true; cB.H.kural['AR-K1'] = { gecti: true, p: null }; p.satirGuncelle(cB);
     let rB = p.satir.get(Bid); assert.ok(rB.medHacim < INCE_USD); assert.equal(rB.ince, 1); assert.equal(rB.evren, 0); assert.equal(rB.k1, 0); assert.equal(rB.evrenEksik, 'likit');
     assert.equal(p.durumJson().ozet.k1, 0, 'özet sayıları da süzgeçle aynı');
-    const medEski = cB.H.g.medHacim; cB.H.g.medHacim = 3 * INCE_USD; p.satirGuncelle(cB); rB = p.satir.get(Bid); assert.equal(rB.ince, undefined); assert.equal(rB.evren, 1); assert.equal(rB.k1, 1); cB.H.g.medHacim = medEski;
+    const medEski = cB.H.g.medHacim; cB.H.g.medHacim = 3 * INCE_USD; p.satirGuncelle(cB); rB = p.satir.get(Bid); assert.equal(rB.ince, undefined); assert.equal(rB.evren, 1); assert.equal(rB.k1, 1);
+    cB.H.g.medHacim = NaN; p.satirGuncelle(cB); rB = p.satir.get(Bid); assert.equal(rB.medHacim, null); assert.equal(rB.ince, undefined, 'olağan hacmi henüz ölçülemeyen (yeni) coin hacimsiz diye işaretlenmez'); cB.H.g.medHacim = medEski;
     p.suzgecAyarla({ ince: false }); rB = p.satir.get(Bid); assert.equal(rB.ince, 1, 'hacimsiz bilgisi süzgeç kapalıyken de satırda'); assert.equal(rB.evren, 1); assert.equal(rB.k1, 1, 'süzgeç kapalıyken kuralın dediği görünür');
     assert.equal(p.coinJson(A).sinyal.length, nA); assert.equal(p.satir.get(A).sAcik, 2);
     // kapatınca her şey geri gelir

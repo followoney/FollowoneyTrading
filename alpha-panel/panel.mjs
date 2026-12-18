@@ -251,8 +251,9 @@ export class Panel {
     c.borsa = B;
     const r = satirYap(L, { parite: c.parite, vadeli: v.var, H: this._suzH(c), acik: c.acik, F: this.halka.farklar(L.id), simdi: su, mumAn: c.mumAn, sonSaat: this.sonSaat });
     r.borsa = B.kodlar; if (B.hacim !== null) r.bHacim = +B.hacim.toPrecision(8);
-    // hacimsiz coin süzgeç açıkken aday da sayılmaz: AL sinyali verilmeyecek coini "koşulu tutuyor" diye göstermek yanıltır
-    if (r.mum && !(r.medHacim >= INCE_USD)) { r.ince = 1; if (suz.ince) { if (r.evren) { r.evren = 0; r.evrenEksik = 'likit'; } r.k1 = 0; r.armGecti = 0; } }
+    // hacimsiz coin süzgeç açıkken aday da sayılmaz: AL sinyali verilmeyecek coini "koşulu tutuyor" diye göstermek yanıltır.
+    // Olağan hacmi henüz ölçülemeyen (30 günden yeni) coin "hacimsiz" sayılmaz: kural ona zaten sinyal vermez.
+    if (r.mum && Number.isFinite(r.medHacim) && r.medHacim < INCE_USD) { r.ince = 1; if (suz.ince) { if (r.evren) { r.evren = 0; r.evrenEksik = 'likit'; } r.k1 = 0; r.armGecti = 0; } }
     if (c.parite && !c.pariteAcik) r.pariteKapali = 1;
     r.gecmisTam = c.tam ? 1 : 0; r.mumYok = c.yok || !c.parite ? 1 : 0; r.yeni = c.yeni ? 1 : 0;
     if (r.mumT) r.mumGec = Math.max(0, Math.round((this.sonSaat - r.mumT) / SAAT));

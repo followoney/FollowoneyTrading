@@ -367,7 +367,7 @@ function durumKutusu() {
   bosalt(kap).append(h('h3', {}, 'Sinyal durumu', h('small', { text: 'bu tarayıcı yalnız AL sinyali üretir' })));
   const dz = (et, dg, alt, sinif) => h('div', { class: 'dz ' + (sinif || '') }, h('span', { class: 'et', text: et }), h('span', { class: 'dg', text: dg }), h('span', { class: 'alt', text: alt || '' }));
   const SZ = j.suzgec || {}, suzNot = () => [
-    SZ.ince && r.ince ? h('p', { class: 'not sari', text: `HACİMSİZ: olağan günlük hacim ${usdYaz(SZ.likit)} (eşik ${usdYaz(SZ.inceUsd)}). Süzgeç açıkken bu coine AL sinyali verilmez ve coin aday sayılmaz.` }) : null,
+    SZ.ince && r.ince ? h('p', { class: 'not sari', text: `HACİMSİZ: olağan günlük hacim şu an ${usdYaz(SZ.likit)} (eşik ${usdYaz(SZ.inceUsd)}). Süzgeç açıkken bu coine yeni AL sinyali verilmez ve coin aday sayılmaz.` + (son && son.likit >= SZ.inceUsd ? ` Son AL sinyali verildiği anda olağan hacim ${usdYaz(son.likit)} idi, yani eşiğin üstündeydi; o sinyal bu yüzden görünür.` : '') }) : null,
     SZ.gizlenen > 0 ? h('p', { class: 'not', text: `Süzgeç bu coinin son ${gun} gündeki ${SZ.gizlenen} sinyalini gizliyor (sinyal anında hacimsizdi ya da coin büyük bir borsada listeli değil). Görmek için üstteki "Evren" düğmesiyle süzgeci kapat.` }) : null];
   if (j.mumYok || r.mumEski) { kap.append(h('div', { class: 'sk yok' }, h('b', { text: 'Bu coinde sinyal hesaplanmaz' }), h('p', { text: r.mumEski ? 'Alpha emir defteri kapalı; güncel mum yok.' : 'Alpha emir defteri mumu yok (hisse tokenı ya da yalnız zincir üstü).' }))); return; }
   if (son && acikMi(son)) {
