@@ -67,6 +67,13 @@ body:not([data-gorunum="tarama"]) .yalniz-tarama { display: none; }
 .cip.kotu { background: var(--eks-yikama); border-color: transparent; color: var(--eks-metin); } .cip.kotu .nokta { background: var(--eks); } .cip.kotu b { color: inherit; }
 .cip .ilerleme { width: 54px; height: 4px; border-radius: 2px; background: var(--yuzey-3); overflow: hidden; } .cip .ilerleme i { display: block; height: 100%; background: var(--vurgu); border-radius: 2px; }
 .ust-sag { display: flex; align-items: center; gap: 8px; flex: none; }
+/* "Evren" düğmesi: panelin neyi taradığı her bölümde görünür; süzgeç açıkken vurgulu, kapalıyken uyarı renginde */
+.evren-dugme { display: inline-flex; align-items: baseline; gap: 7px; height: 30px; padding: 0 11px; border-radius: 15px; border: 1px solid var(--vurgu); background: var(--vurgu-yikama, transparent); color: var(--metin); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; align-items: center; }
+.evren-dugme .ed-et { font-size: 11px; color: var(--metin-2); } .evren-dugme b { font-weight: 650; } .evren-dugme .ed-say { font-size: 11.5px; color: var(--metin-2); font-variant-numeric: tabular-nums; }
+.evren-dugme[aria-pressed="false"] { border-color: transparent; background: var(--uyari-yikama); color: var(--uyari-metin); } .evren-dugme[aria-pressed="false"] .ed-et, .evren-dugme[aria-pressed="false"] .ed-say { color: inherit; }
+.evren-dugme:hover { filter: brightness(1.12); } .evren-dugme:disabled { opacity: .6; cursor: progress; } .evren-dugme[hidden] { display: none; }
+@media (max-width: 1280px) { .evren-dugme .ed-et { display: none; } }
+@media (max-width: 640px) { .evren-dugme .ed-say { display: none; } }
 .saat { font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; line-height: 1.25; color: var(--metin-2); } .saat b { display: block; color: var(--metin); font-size: 13.5px; font-weight: 600; }
 
 .dugme { height: 28px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--cizgi-2); background: var(--yuzey); cursor: pointer; white-space: nowrap; font-size: 12.5px; }
@@ -142,6 +149,7 @@ td.coin .ic { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .sm { font-weight: 650; font-size: 13px; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 96px; }
 .adi { color: var(--metin-3); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 .rz { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 600; letter-spacing: .02em; background: var(--yuzey-3); color: var(--metin-2); flex: none; }
+.rz.b { background: transparent; box-shadow: inset 0 0 0 1px var(--cizgi); color: var(--metin); }
 .rz.v { background: transparent; box-shadow: inset 0 0 0 1px var(--turuncu); color: var(--metin); } .rz.p { background: var(--uyari-yikama); color: var(--uyari-metin); } .rz.y { background: var(--vurgu-yikama); color: var(--vurgu-metin); } .rz.f { background: transparent; box-shadow: inset 0 0 0 1px var(--uyari); color: var(--uyari-metin); } .rz.i { background: var(--uyari-yikama); color: var(--uyari-metin); }
 td.yan-y { animation: yan-y .9s ease-out; } td.yan-d { animation: yan-d .9s ease-out; }
 @keyframes yan-y { from { background: var(--art-yikama); } } @keyframes yan-d { from { background: var(--eks-yikama); } }

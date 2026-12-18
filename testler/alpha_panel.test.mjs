@@ -15,6 +15,7 @@ import { MumDizi, mumGecerli, mumCoz, listeCoz, pariteCoz, pariteSec, coinAdi, b
 import { Kuyruk, Binance, ALPHA, VADELI, vadeliListeCoz, vadeliYerelCoz, vadeliOzetCoz } from '../alpha-panel/kaynak.mjs';
 import { Depo, binCoz, binYap } from '../alpha-panel/depo.mjs';
 import { Panel, YENI_SAAT } from '../alpha-panel/panel.mjs';
+import { Borsalar, okxCoz, bybitCoz, borsaDizin, borsaEsle, BORSALAR, FIYAT_PAYI } from '../alpha-panel/borsa.mjs';
 import { istekIsle, kurallariOku } from '../alpha-panel/sunucu.mjs';
 import { KOLONLAR, KOLON, GRUPLAR, fiyatYaz, yuzdeYaz, usdYaz, katYaz, sayiYaz, zYaz, oranYaz, gunYaz, saatYaz, fonYaz, kisaYaz, hucreYaz, sayisal, gunSaatMetni, onceMetni, zincirKisa, BOS } from '../alpha-panel/arayuz/kolonlar.js';
 import { HAZIR, hazirTarama, uygula, sirala, girdiCoz, kosulTutar, kosulMetni, degismis, panoMetni, KOSUL_ALANLARI, HIZLI_BOS } from '../alpha-panel/arayuz/tarama.js';
@@ -678,12 +679,98 @@ test('HTTP: yalnız yerel Host ve GET; kimlik ve yol doğrulanır; null alanlar 
     assert.equal(JSON.parse((await iste('/api/coin?id=ALPHA_1')).govde).evren, true); assert.equal(JSON.parse((await iste('/api/canli?id=ALPHA_1')).govde).parite, 'USDT'); assert.equal(Object.keys(JSON.parse((await iste('/api/kivilcim')).govde).K).length, 5);
     const sg = await iste('/api/sinyaller'), sgj = JSON.parse(sg.govde); assert.equal(sg.durum, 200); assert.match(sg.tur, /application\/json/); assert.equal(sgj.gun, SINYAL_GUN); assert.ok(sgj.sinyaller.length >= 1 && Array.isArray(sgj.sinyaller[0].yol) && sgj.sinyaller[0].yol[sgj.sinyaller[0].giris] === 1); assert.doesNotMatch(sg.govde, /:null|NaN/);
     assert.equal((await iste('/api/sinyaller', { method: 'POST' })).durum, 405); assert.equal((await iste('/api/sinyaller/x')).durum, 404);
+    // evren düğmesi: tek POST ucu; yalnız panelin kendi sayfasının gönderebildiği başlıkla ve yalnız iki değerle çalışır
+    assert.equal((await iste('/api/evren?mod=listeli', { method: 'POST' })).durum, 403, 'özel başlık yoksa reddedilir'); assert.equal((await iste('/api/evren?mod=listeli')).durum, 404, 'GET ile değişmez'); assert.deepEqual(p.suzgec, { borsa: false, ince: false });
+    assert.equal((await iste('/api/evren?mod=herkes', { method: 'POST', headers: { 'X-Alpha-Panel': '1' } })).durum, 400); assert.equal((await iste('/api/evren?mod=listeli', { method: 'POST', headers: { 'X-Alpha-Panel': '1', Host: 'kotu.example:' + port } })).durum, 403);
+    const ev = await iste('/api/evren?mod=listeli', { method: 'POST', headers: { 'X-Alpha-Panel': '1' } }); assert.equal(ev.durum, 200); assert.deepEqual(JSON.parse(ev.govde).suzgec, { borsa: true, ince: true }); assert.deepEqual(p.suzgec, { borsa: true, ince: true });
+    assert.equal(JSON.parse((await iste('/api/durum?v=0')).govde).satirlar.length, 0, 'bu yapay evrende borsada listeli coin yok: süzgeç açıkken satır gitmez');
+    assert.deepEqual(JSON.parse((await iste('/api/evren?mod=tum', { method: 'POST', headers: { 'X-Alpha-Panel': '1' } })).govde).suzgec, { borsa: false, ince: false }); assert.equal(JSON.parse((await iste('/api/durum?v=0')).govde).satirlar.length, 8);
     const s = await iste('/'); assert.equal(s.durum, 200); assert.match(s.tur, /text\/html/); assert.match(s.govde, /Alpha Tarama Paneli/); assert.equal(s.baslik['x-content-type-options'], 'nosniff');
     for (const [f, tur] of [['panel.js', /javascript/], ['kolonlar.js', /javascript/], ['tarama.js', /javascript/], ['grafik.js', /javascript/], ['tema.js', /javascript/], ['dom.js', /javascript/], ['sinyal.js', /javascript/], ['sinyalGor.js', /javascript/], ['ozet.js', /javascript/], ['ozetGor.js', /javascript/], ['panel.css', /text\/css/]]) { const r = await iste('/' + f); assert.equal(r.durum, 200, f); assert.match(r.tur, tur); assert.ok(r.govde.length > 100); }
     // sayfanın ve modüllerin istediği her dosya gerçekten var
     for (const m of s.govde.matchAll(/(?:src|href)="([^"#:]+)"/g)) assert.equal((await iste('/' + m[1])).durum, 200, m[1]);
     for (const f of readdirSync(join(PANEL, 'arayuz')).filter((x) => x.endsWith('.js'))) for (const m of readFileSync(join(PANEL, 'arayuz', f), 'utf8').matchAll(/from '\.\/([^']+)'/g)) assert.equal((await iste('/' + m[1])).durum, 200, f + ' → ' + m[1]);
   } finally { p.dur(); await new Promise((c) => sunucu.close(c)); rmSync(kok, { recursive: true, force: true }); }
+});
+
+test('borsa listeleri: OKX ve Bybit yanıtları çözülür; eşleşme ad VE fiyatla; kapalı kaynakta başka adres denenmez, eski liste korunur', async () => {
+  const okxS = { code: '0', msg: '', data: [{ instType: 'SPOT', instId: 'BTC-USDT', last: '45551.5', volCcy24h: '501503983.03', vol24h: '11154.7' }, { instId: 'VELO-USDT', last: '0.001704', volCcy24h: '250000' },
+    { instId: 'BOME-USDC', last: '0.002', volCcy24h: '9' }, { instId: 'VVV-TRY', last: '900', volCcy24h: '9' }, { instId: 'SIFIR-USDT', last: '0', volCcy24h: '1' }, null] };
+  const okxV = { code: '0', data: [{ instId: 'BTC-USDT-SWAP', last: '45528.9', volCcy24h: '182506.2067', vol24h: '18250620.67' }, { instId: 'BTC-USD-SWAP', last: '45528', volCcy24h: '5' }, { instId: 'APR-USDT-SWAP', last: '0.01857', volCcy24h: '1000000' }] };
+  const byS = { retCode: 0, retMsg: 'OK', result: { category: 'spot', list: [{ symbol: 'BTCUSDT', lastPrice: '45550.7', turnover24h: '962014308.5' }, { symbol: 'WBTCBTC', lastPrice: '1' }, { symbol: 'USDTAED', lastPrice: '3.6' }, { symbol: 'velousdt', lastPrice: '0.001687', turnover24h: '90000' }] } };
+  const byV = { retCode: 0, result: { list: [{ symbol: '1000PEPEUSDT', lastPrice: '0.0123', turnover24h: '5000000' }, { symbol: 'BTCPERP', lastPrice: '45000' }, { symbol: 'BTC-26DEC25', lastPrice: '46000' }, { symbol: 'B2USDT', lastPrice: '0.4563', turnover24h: '1' }] } };
+  assert.deepEqual(okxCoz(okxS, 'spot'), [{ ad: 'BTC', tur: 'spot', fiyat: 45551.5, hacim: 501503983.03 }, { ad: 'VELO', tur: 'spot', fiyat: 0.001704, hacim: 250000 }], 'yalnız USDT çiftleri; spot hacmi zaten dolar');
+  const ov = okxCoz(okxV, 'vadeli'); assert.deepEqual(ov.map((e) => e.ad), ['BTC', 'APR']); assert.ok(yakin(ov[0].hacim, 182506.2067 * 45528.9), 'sürekli kontratta hacim coin adedidir: fiyatla çarpılır');
+  assert.deepEqual(bybitCoz(byS, 'spot').map((e) => [e.ad, e.fiyat, e.hacim]), [['BTC', 45550.7, 962014308.5], ['VELO', 0.001687, 90000]]);
+  const bv = bybitCoz(byV, 'vadeli'); assert.deepEqual(bv.map((e) => e.ad), ['PEPE', 'B2'], 'USDC PERP ve tarihli vadeli dışarıda; çarpanlı ad sadeleşir'); assert.ok(yakin(bv[0].fiyat, 0.0000123));
+  for (const bos of [null, {}, { data: 'x' }, { result: {} }, { result: { list: [null, {}] } }]) { assert.deepEqual(okxCoz(bos, 'spot'), []); assert.deepEqual(bybitCoz(bos, 'vadeli'), []); }
+  const D = borsaDizin({ OKX: [...okxCoz(okxS, 'spot'), ...ov], BYBIT: [...bybitCoz(byS, 'spot'), ...bv] });
+  assert.deepEqual(borsaEsle('velo', 0.0016945, D).map((e) => e.kod + ':' + e.tur), ['OKX:spot', 'BYBIT:spot'], 'ad büyük küçük harfe bakmaz');
+  assert.equal(borsaEsle('VELO', 0.001704 * (1 + FIYAT_PAYI) * 0.999, D).length, 1, 'pay sınırının hemen içi'); assert.deepEqual(borsaEsle('VELO', 0.0016945 * 1.3, D), [], 'fiyatı tutmayan aynı adlı çift başka tokendir'); assert.deepEqual(borsaEsle('VELO', 0.0016945 / 1.3, D), []);
+  assert.deepEqual(borsaEsle('VELO', null, D), [], 'fiyat bilinmiyorsa eşleşme yok'); assert.deepEqual(borsaEsle('YOK', 1, D), []); assert.deepEqual(borsaEsle('PEPE', 0.0000124, D).map((e) => e.kod), ['BYBIT']); assert.deepEqual(borsaEsle('VELO', 0.0017, null), []);
+  assert.deepEqual(BORSALAR.map((b) => b.kod), ['BN', 'OKX', 'BYBIT']);
+  // istemci: dört istek, yalnız iki resmi adres; Bybit vadeli yanıtı bozuk → o parça boş kalır, neden yazılır
+  const ist = []; let okxKapali = false;
+  const getir = async (url) => { const u = String(url); ist.push(u); if (u.includes('okx.com')) return okxKapali ? new Response('', { status: 403 }) : new Response(JSON.stringify(u.includes('SPOT') ? okxS : okxV)); return new Response(JSON.stringify(u.includes('category=spot') ? byS : { retCode: 10001, retMsg: 'hata' })); };
+  let an = 1e12; const B = new Borsalar({ getir, simdi: () => an });
+  assert.deepEqual(B.durum().map((x) => [x.kod, x.durum, x.adet]), [['OKX', 'bekliyor', 0], ['BYBIT', 'bekliyor', 0]]);
+  assert.equal(await B.tur(), true);
+  assert.deepEqual([...new Set(ist.map((u) => new URL(u).origin))].sort(), ['https://api.bybit.com', 'https://www.okx.com']); assert.equal(ist.length, 4); assert.ok(ist.every((u) => /\/market\/tickers\?(instType|category)=/.test(u)), 'yalnız herkese açık fiyat listesi uçları');
+  const d1 = B.durum(); assert.deepEqual(d1.map((x) => [x.durum, x.adet]), [['canli', 4], ['canli', 2]]); assert.equal(d1[0].neden, null); assert.match(d1[1].neden, /vadeli listesi alınamadı: beklenmeyen yanıt/);
+  assert.equal(borsaEsle('VELO', 0.0017, B.dizin).length, 2); assert.equal(borsaEsle('APR', 0.0186, B.dizin)[0].tur, 'vadeli');
+  // OKX bu konumdan kapanırsa: tek deneme, başka adres yok; eski liste korunur; uzun süre yenilenmezse "eski" diye bildirilir
+  okxKapali = true; const once = ist.length; await B.tur(); await B.tur();
+  assert.equal(ist.filter((u) => u.includes('okx')).length, 3, '403 sonrası OKX yeniden sorulmaz'); assert.ok(ist.slice(once).every((u) => /^https:\/\/(www\.okx\.com|api\.bybit\.com)\//.test(u)), 'başka adres denenmez');
+  assert.equal(borsaEsle('VELO', 0.0017, B.dizin).length, 2, 'eski OKX listesi korunur'); assert.match(B.durum()[0].neden, /403/); assert.equal(B.durum()[0].durum, 'canli');
+  an += 3600 * 1000; assert.equal(B.durum()[0].durum, 'eski');
+  // baştan kapalıysa "yok": o borsa evrene katılmaz
+  const B2 = new Borsalar({ getir, simdi: () => an }); await B2.tur(); assert.deepEqual(B2.durum().map((x) => x.durum), ['yok', 'canli']); assert.deepEqual(borsaEsle('VELO', 0.0017, B2.dizin).map((e) => e.kod), ['BYBIT']);
+});
+
+test('süzgeç: yalnız borsada listeli coinler taranır; hacimsiz coine AL sinyali verilmez ve aday sayılmaz; kapatınca her şey geri gelir', async () => {
+  const kok = gecici(), saat = { ms: (SON + SAAT + 25 * 60) * 1000 }, { bn } = sahteBinance(saat);
+  const sahte = { dizin: new Map(), kuyruk: {}, durum: () => [{ kod: 'OKX', ad: 'OKX', durum: 'canli', an: 1, neden: null, adet: sahte.dizin.size }], tur: async () => true };
+  try {
+    const p = new Panel({ bn, depo: new Depo(join(kok, 'p'), null), kurallar: KURAL, simdi: () => saat.ms, borsalar: sahte }); await p.pariteTur(); await p.listeTur(); await calistir(p, saat);
+    assert.deepEqual(p.suzgec, { borsa: false, ince: false }, 'Panel sınıfında süzgeç varsayılan kapalı (sunucu açık başlatır)');
+    const anahtar = (s) => s.id + '|' + s.kod + '|' + s.t, T0 = p.sinyallerJson().sinyaller, R0 = p.durumJson().satirlar;
+    assert.equal(R0.length, 8); assert.ok(T0.length >= 1); assert.ok(R0.every((r) => Array.isArray(r.borsa) && r.borsa.length === 0), 'borsa bilgisi her satırda; bu evrende henüz kimse listeli değil');
+    // en çok sinyali olan coin ile bir başka coin OKX'te listeli (fiyatları tutuyor); bir üçüncüsünün adı var ama fiyatı tutmuyor
+    const say = new Map(); for (const s of T0) say.set(s.id, (say.get(s.id) || 0) + 1);
+    const A = [...say.entries()].sort((a, b) => b[1] - a[1])[0][0], Bid = ['ALPHA_1', 'ALPHA_2', 'ALPHA_3'].find((x) => x !== A), Cid = ['ALPHA_1', 'ALPHA_2', 'ALPHA_3', 'ALPHA_4'].find((x) => x !== A && x !== Bid), L = (id) => p.coin.get(id).L;
+    sahte.dizin = borsaDizin({ OKX: [{ ad: L(A).s.toUpperCase(), tur: 'spot', fiyat: L(A).fiyat * 1.01, hacim: 2e6 }, { ad: L(Bid).s.toUpperCase(), tur: 'vadeli', fiyat: L(Bid).fiyat * 0.99, hacim: 3e6 }, { ad: L(Cid).s.toUpperCase(), tur: 'spot', fiyat: L(Cid).fiyat * 2, hacim: 9e6 }] });
+    const surum0 = p.surum; assert.equal(await p.borsaTur(), true); assert.ok(p.surum > surum0, 'liste değişince sürüm artar');
+    assert.deepEqual(p.satir.get(A).borsa, ['OKX']); assert.equal(p.satir.get(A).bHacim, 2e6); assert.deepEqual(p.satir.get(Bid).borsa, ['OKX']); assert.deepEqual(p.satir.get(Cid).borsa, [], 'adı aynı ama fiyatı iki kat: başka token');
+    assert.equal(p.durumJson().satirlar.length, 8, 'süzgeç kapalıyken herkes görünür'); assert.equal(p.sinyallerJson().sinyaller.length, T0.length);
+    // borsa şartı
+    p.suzgecAyarla({ borsa: true }); let d = p.durumJson();
+    assert.deepEqual(d.satirlar.map((r) => r.id).sort(), [A, Bid].sort()); assert.equal(d.meta.borsa.listeli, 2); assert.deepEqual(d.meta.borsa.suzgec, { borsa: true, ince: false }); assert.equal(d.meta.borsa.inceUsd, INCE_USD);
+    assert.ok(d.olaylar.every((o) => o.id === A || o.id === Bid) && d.meta.baglam.pompalar.every(([id]) => id === A || id === Bid), 'olaylar ve patlamalar da yalnız evrendeki coinlerden');
+    assert.deepEqual(p.sinyallerJson().sinyaller.map(anahtar).sort(), T0.filter((s) => s.id === A || s.id === Bid).map(anahtar).sort(), 'kuralın sinyallerinin alt kümesi: yeni sinyal üretilmez, yalnız seçilir');
+    assert.ok(d.sinyaller.every((s) => s.id === A || s.id === Bid)); assert.equal(d.ozet.coin, d.satirlar.filter((r) => !r.kapali && r.tur === 'kripto').length);
+    assert.equal(p.coinJson(Cid).sinyal.length, 0, 'evren dışı coinin ayrıntısında da sinyal yok'); assert.equal(p.coinJson(Cid).suzgec.gizlenen, T0.filter((s) => s.id === Cid).length);
+    assert.deepEqual(p.coinJson(A).borsa.map((e) => [e.kod, e.tur]), [['OKX', 'spot']]);
+    // hacim şartı: yapay evrendeki sinyal anında hacimsizdi (olağan günlük hacim ≈ 4.900 $). Yanına aynı coinde hacimli bir sinyal konur:
+    // süzgeç açıkken yalnız hacimli olan kalır; satırdaki sinyal bilgisi de kalanlardan kurulur
+    const cA = p.coin.get(A), ince = cA.H.sinyal[cA.H.sinyal.length - 1]; assert.ok(ince.likit < INCE_USD, 'yapay sinyal hacimsiz');
+    const hacimli = { ...ince, kod: 'AR-M', t: ince.t - 240 * SAAT, likit: 5 * INCE_USD }; cA.H.sinyal.unshift(hacimli); const nA = cA.H.sinyal.length;
+    p.suzgecAyarla({ ince: true });
+    assert.deepEqual(p.coinJson(A).sinyal.map((s) => [s.kod, s.t]), [['AR-M', hacimli.t]]); assert.equal(p.coinJson(A).suzgec.gizlenen, nA - 1); assert.equal(p.coinJson(A).suzgec.inceUsd, INCE_USD);
+    assert.deepEqual(p.sinyallerJson().sinyaller.map(anahtar), [anahtar({ ...hacimli, id: A })], 'hacimsiz sinyal geçmişte de görünmez');
+    assert.deepEqual(p.durumJson().sinyaller.map(anahtar), []); assert.equal(p.satir.get(A).sT, hacimli.t, 'satırın sinyal alanı gizlenen sinyali değil, kalanı gösterir'); assert.equal(p.satir.get(A).sAcik, 1);
+    // coin şu an hacimsizse aday da sayılmaz (olağan günlük hacim eşiğin altında); hacmi yeterliyse sayılır
+    const cB = p.coin.get(Bid); cB.H.evren = true; cB.H.kural['AR-K1'] = { gecti: true, p: null }; p.satirGuncelle(cB);
+    let rB = p.satir.get(Bid); assert.ok(rB.medHacim < INCE_USD); assert.equal(rB.ince, 1); assert.equal(rB.evren, 0); assert.equal(rB.k1, 0); assert.equal(rB.evrenEksik, 'likit');
+    assert.equal(p.durumJson().ozet.k1, 0, 'özet sayıları da süzgeçle aynı');
+    const medEski = cB.H.g.medHacim; cB.H.g.medHacim = 3 * INCE_USD; p.satirGuncelle(cB); rB = p.satir.get(Bid); assert.equal(rB.ince, undefined); assert.equal(rB.evren, 1); assert.equal(rB.k1, 1);
+    cB.H.g.medHacim = NaN; p.satirGuncelle(cB); rB = p.satir.get(Bid); assert.equal(rB.medHacim, null); assert.equal(rB.ince, undefined, 'olağan hacmi henüz ölçülemeyen (yeni) coin hacimsiz diye işaretlenmez'); cB.H.g.medHacim = medEski;
+    p.suzgecAyarla({ ince: false }); rB = p.satir.get(Bid); assert.equal(rB.ince, 1, 'hacimsiz bilgisi süzgeç kapalıyken de satırda'); assert.equal(rB.evren, 1); assert.equal(rB.k1, 1, 'süzgeç kapalıyken kuralın dediği görünür');
+    assert.equal(p.coinJson(A).sinyal.length, nA); assert.equal(p.satir.get(A).sAcik, 2);
+    // kapatınca her şey geri gelir
+    cA.H.sinyal.shift(); p.suzgecAyarla({ borsa: false, ince: false }); d = p.durumJson();
+    assert.equal(d.satirlar.length, 8); assert.deepEqual(p.sinyallerJson().sinyaller.map(anahtar).sort(), T0.map(anahtar).sort()); assert.deepEqual(d.meta.borsa.suzgec, { borsa: false, ince: false });
+    const s1 = p.surum; assert.deepEqual(p.suzgecAyarla({ borsa: false, kotu: 1, ince: 'evet' }), { borsa: false, ince: false }); assert.equal(p.surum, s1, 'değişiklik yoksa sürüm artmaz; tanınmayan alan yok sayılır'); p.dur();
+  } finally { rmSync(kok, { recursive: true, force: true }); }
 });
 
 test('kurallar: mühürlenmemiş öneri dosyası salt okunur kullanılır; dosya yoksa yalnız K1', () => {
@@ -694,7 +781,7 @@ test('kurallar: mühürlenmemiş öneri dosyası salt okunur kullanılır; dosya
 // ───────────────────────────── arayüz: sütunlar, süzgeçler, yazım ─────────────────────────────
 test('sütun kataloğu: her sütunun tanımı var ve panelin ürettiği bir alanı gösterir', async () => {
   assert.equal(new Set(KOLONLAR.map((c) => c.k)).size, KOLONLAR.length, 'yinelenen sütun yok');
-  for (const c of KOLONLAR) { assert.ok(GRUPLAR.includes(c.grup), c.k + ' grubu'); assert.ok(c.ad && c.uzun && c.tanim && c.tanim.length > 15, c.k + ' tanımı'); assert.ok(['liste', 'anlik', 'yarim', 'mum', 'kural', 'vadeli'].includes(c.kaynak), c.k + ' kaynağı'); assert.equal(KOLON[c.k], c); }
+  for (const c of KOLONLAR) { assert.ok(GRUPLAR.includes(c.grup), c.k + ' grubu'); assert.ok(c.ad && c.uzun && c.tanim && c.tanim.length > 15, c.k + ' tanımı'); assert.ok(['liste', 'anlik', 'yarim', 'mum', 'kural', 'vadeli', 'borsa'].includes(c.kaynak), c.k + ' kaynağı'); assert.equal(KOLON[c.k], c); }
   assert.ok(GRUPLAR.every((g) => KOLONLAR.some((c) => c.grup === g)), 'boş grup yok');
   // dolu veriyle çalışan panelin satırlarında her sütunun alanı bulunmalı (ölü sütun olmasın)
   const kok = gecici(), saat = { ms: (SON + SAAT + 25 * 60) * 1000 }, { bn } = sahteBinance(saat); bn.vadeliAcik = true;
@@ -772,11 +859,12 @@ test('arayüz iskeleti: dört bölüm ve gezinme sayfada; kodun aradığı her k
   assert.match(css, /\.bc path \{ fill: none; stroke: var\(--notr\)/); assert.doesNotMatch(css, /\.bc-sure path \{[^}]*fill:/, 'süre doldu imi boş kalır'); assert.match(css, /\.bc-hedef path \{ stroke: var\(--art\)/); assert.match(css, /\.bc-stop path \{ stroke: var\(--eks\)/); assert.match(css, /\.yg-sure \{ box-shadow: inset/); for (const tema of [':root {', ':root[data-theme="dark"] {']) assert.match(css.slice(css.indexOf(tema), css.indexOf('}', css.indexOf(tema))), /--notr: #[0-9a-f]{6}/);
 });
 
-test('panel kodu: yalnız okur, yalnız iki resmi Binance adresine gider, yalnız 127.0.0.1 dinler; arayüz güvenilmez metni HTML olarak basmaz', () => {
-  const oku = (f) => readFileSync(join(PANEL, f), 'utf8'), sunucuKodu = ['motor.mjs', 'kaynak.mjs', 'depo.mjs', 'panel.mjs', 'sunucu.mjs'], arayuz = readdirSync(join(PANEL, 'arayuz'));
+test('panel kodu: yalnız okur; yalnız resmi Binance, OKX ve Bybit adreslerine gider; yalnız 127.0.0.1 dinler; arayüz güvenilmez metni HTML olarak basmaz', () => {
+  const oku = (f) => readFileSync(join(PANEL, f), 'utf8'), sunucuKodu = ['motor.mjs', 'kaynak.mjs', 'borsa.mjs', 'depo.mjs', 'panel.mjs', 'sunucu.mjs'], arayuz = readdirSync(join(PANEL, 'arayuz'));
   const adres = (m) => [...m.matchAll(/https?:\/\/[a-z0-9.-]+[^\s'"`)]*/gi)].map((x) => x[0]);
   const A = sunucuKodu.flatMap((f) => adres(oku(f))).filter((u) => !/^http:\/\/(127\.0\.0\.1|x)\b/.test(u));
-  assert.deepEqual([...new Set(A)].sort(), ['https://fapi.binance.com', 'https://www.binance.com/bapi/defi/v1/public'], 'sunucu tarafında başka adres yok');
+  assert.deepEqual([...new Set(A)].sort(), ['https://api.bybit.com', 'https://fapi.binance.com', 'https://www.binance.com/bapi/defi/v1/public', 'https://www.okx.com'], 'sunucu tarafında başka adres yok');
+  assert.doesNotMatch(oku('borsa.mjs'), /apiKey|api_key|secret|sign|OK-ACCESS|X-BAPI|\/trade\/|\/account\/|\/order/i, 'borsa listeleri: anahtar, imza, hesap ya da emir ucu yok');
   for (const f of sunucuKodu) { const m = oku(f); assert.doesNotMatch(m, /binance\.com\/fapi|fapi\d|dapi\.binance|\/sapi\//, f + ': konum kısıtını dolanan ya da hesap ucu yok'); assert.doesNotMatch(m, /method:\s*['"](POST|PUT|DELETE)/, f + ': yazan istek yok'); }
   assert.match(oku('sunucu.mjs'), /sunucu\.listen\(port, '127\.0\.0\.1'/); assert.doesNotMatch(oku('sunucu.mjs'), /0\.0\.0\.0|listen\(port\)/);
   // disk: panel yalnız kendi önbelleğine yazar; mühür ve defter yollarına yazan kod yok
@@ -792,5 +880,6 @@ test('panel kodu: yalnız okur, yalnız iki resmi Binance adresine gider, yalnı
   assert.deepEqual(D, ['arbiscan.io', 'basescan.org', 'bscscan.com', 'dexscreener.com', 'etherscan.io', 'lineascan.build', 'solscan.io', 'sonicscan.org', 'suiscan.xyz', 'tronscan.org', 'www.binance.com', 'www.w3.org']);
   const pj = oku('arayuz/panel.js'); assert.equal((pj.match(/target: '_blank'/g) || []).length, (pj.match(/rel: 'noopener noreferrer'/g) || []).length);
   assert.doesNotMatch(pj, /fetch\(['"`]https?:/, 'arayüz yalnız kendi sunucusuna istek atar');
+  assert.deepEqual(pj.match(/method: '[A-Z]+'/g), ["method: 'POST'"], 'arayüzün tek yazan isteği evren düğmesi'); assert.match(pj, /fetch\('\/api\/evren\?mod=' \+ [^,]+, \{ method: 'POST', headers: \{ 'X-Alpha-Panel': '1' \} \}\)/);
   assert.equal(JSON.parse(readFileSync(join(KOK, 'package.json'), 'utf8')).scripts['alpha:panel'], 'node alpha-panel/sunucu.mjs');
 });

@@ -8,7 +8,7 @@
 // benzetiminde karışıyor). Her grafiğin tablo karşılığı aynı sayfadadır.
 import { $, h, svg, bosalt, bolmeli, odakKoru } from './dom.js';
 import { fiyatYaz, yuzdeYaz, usdYaz, katYaz, oranYaz, zYaz, sayiYaz, gunSaatMetni, dakikaMetni, onceMetni, zincirKisa, BOS } from './kolonlar.js';
-import { YENI_SECENEK, GECMIS_SECENEK, INCE_USD, DURUM_AD, DURUM_UZUN, KURAL_AD, KURAL_UZUN, KURAL_ACIK, duzeyYuzde, YON, ISLEM_BOS, MENZIL, sinyalAnahtar, kapanisAni, grup, acikMi, canliGetiri, sonuc, kalanSaat, duzeyler, yeniSuz, buSaat, gecmisSuz, gecmisSirala, ozetle, menzilKonum, sureMetni, dagilimOlcek, gecmisPano } from './sinyal.js';
+import { YENI_SECENEK, GECMIS_SECENEK, INCE_USD, suzgecNotu, DURUM_AD, DURUM_UZUN, KURAL_AD, KURAL_UZUN, KURAL_ACIK, duzeyYuzde, YON, ISLEM_BOS, MENZIL, sinyalAnahtar, kapanisAni, grup, acikMi, canliGetiri, sonuc, kalanSaat, duzeyler, yeniSuz, buSaat, gecmisSuz, gecmisSirala, ozetle, menzilKonum, sureMetni, dagilimOlcek, gecmisPano } from './sinyal.js';
 
 const yon = (v) => (v > 0 ? 'art' : v < 0 ? 'eks' : '');
 /** durum biçimleri, 10 × 10'luk kutuda yol. hedef: onay imi, stop: çarpı (ikisi de çizgi), süre: içi boş kare, açık: dolu daire */
@@ -138,7 +138,7 @@ export function sinyalBolumleri(K) {
     const simdiki = L.filter((s) => buSaat(s, m.sonSaat)), onceki = L.filter((s) => !buSaat(s, m.sonSaat));
     const grupla = (ad, alt, A) => (A.length ? [h('h3', { class: 'grup-baslik' }, ad, h('small', { text: alt })), h('div', { class: 'kartlar' }, A.map(kart))] : []);
     liste.append(...grupla('Bu saat', `${dakikaMetni(m.sonSaat + 3600)} kapanışı · ${simdiki.length} sinyal`, simdiki), ...grupla(simdiki.length ? 'Önceki saatler' : F.saat === 1 ? 'Bu saat' : `Son ${F.saat} saat`, `${onceki.length} sinyal · yeniden eskiye`, onceki));
-    liste.append(h('p', { class: 'dipnot', text: `Bütün sinyaller AL yönündedir; SAT sinyali yoktur. Kurallar deneme aşamasındadır (mühürlenmemiş öneri). Giriş, sinyal mumunun Alpha emir defterindeki kapanışıdır; İNCE rozetli coinlerde o fiyattan alım satım yapılamayabilir. Kâğıt işlem gerçek emir değildir: ${hedefMetni()} hedef, ${stopMetni()} stop, 14 gün.` }));
+    liste.append(h('p', { class: 'dipnot', text: `Bütün sinyaller AL yönündedir; SAT sinyali yoktur. Kurallar deneme aşamasındadır (mühürlenmemiş öneri). Giriş, sinyal mumunun Alpha emir defterindeki kapanışıdır; İNCE rozetli coinlerde o fiyattan alım satım yapılamayabilir. Kâğıt işlem gerçek emir değildir: ${hedefMetni()} hedef, ${stopMetni()} stop, 14 gün. ${suzgecNotu(m.borsa)}` }));
   }
 
   // ───────────── geçmiş sinyaller ─────────────
@@ -230,7 +230,7 @@ export function sinyalBolumleri(K) {
         td(13, 'soluk', sureMetni(acikMi(s) ? s.saat : s.isSaat))));
     }
     ic.append(h('section', { class: 'panel-kutu tablo' }, h('table', { class: 'gecmis', 'aria-label': 'Geçmiş sinyaller' }, h('thead', {}, bas), govde), G.length > 400 ? h('p', { class: 'dipnot', text: `İlk 400 sinyal gösteriliyor (${G.length} sinyalden). Süzgeçle daraltabilir ya da Kopyala ile hepsini alabilirsin.` }) : null));
-    ic.append(h('p', { class: 'dipnot', text: `Bütün sinyaller AL yönündedir. Geriye dönük hesap: bu dönem kuralların geliştirildiği veriyi de içerir, ileriye dönük kanıt değildir; kurallar deneme aşamasındadır (mühürlenmemiş öneri). Fiyatlar Alpha emir defterindendir; İNCE coinlerde bu fiyatlardan alım satım yapılamayabilir. Kâğıt işlem araştırmadaki tanımdır: sinyal mumunun kapanışından giriş, +%100 hedef, −%30 stop (aynı mumda ikisi de görülürse stop), 14 gün, %0,3 maliyet. Kural başına aynı coinde 7 gün soğuma vardır. Bu liste mühürlü gölge defterin kendisi değildir.` }));
+    ic.append(h('p', { class: 'dipnot', text: `Bütün sinyaller AL yönündedir. Geriye dönük hesap: bu dönem kuralların geliştirildiği veriyi de içerir, ileriye dönük kanıt değildir; kurallar deneme aşamasındadır (mühürlenmemiş öneri). Fiyatlar Alpha emir defterindendir; İNCE coinlerde bu fiyatlardan alım satım yapılamayabilir. Kâğıt işlem araştırmadaki tanımdır: sinyal mumunun kapanışından giriş, +%100 hedef, −%30 stop (aynı mumda ikisi de görülürse stop), 14 gün, %0,3 maliyet. Kural başına aynı coinde 7 gün soğuma vardır. Bu liste mühürlü gölge defterin kendisi değildir. ${suzgecNotu(S.veri.meta.borsa)}` }));
     dagilimGrafik(G, grKap); ic.scrollTop = kaydirma;
     if (odak) for (const e of ic.querySelectorAll('[data-k]')) if (e.dataset.k === odak) { e.focus({ preventScroll: true }); break; }   // yeniden çizimde klavye odağı yerinde kalır
     if (!S.gecmisGozlem && 'ResizeObserver' in window) { let en = 0; S.gecmisGozlem = new ResizeObserver(() => { const k = $('gecmisIc').querySelector('.dg-kap'); if (!k || !S.gecmisGorunen || !k.clientWidth) return; if (Math.abs(k.clientWidth - en) > 8) { en = k.clientWidth; dagilimGrafik(S.gecmisGorunen, k); } }); S.gecmisGozlem.observe(ic); }

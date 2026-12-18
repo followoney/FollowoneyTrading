@@ -12,6 +12,9 @@ Dört bölümü vardır; üstteki gezinmeden ya da `1` `2` `3` `4` tuşlarıyla 
 | **Geçmiş sinyaller** | Son 45 günün AL sinyalleri ve kâğıt işlem sonuçları: özet, dağılım grafiği, sıralanabilir tablo. |
 | **Tarama** | Bütün coinlerin canlı tablosu, hazır ve elle taramalar, canlı akış. |
 
+**Neyi tarar:** panel varsayılan olarak yalnız büyük borsalarda (Binance, OKX, Bybit) da listeli coinleri tarar ve hacimsiz coine AL
+sinyali vermez. Üstteki **Evren** düğmesi bunu gösterir ve tek tıkla bütün Alpha'ya döndürür. Ayrıntısı: [Evren ve süzgeç](#evren-ve-süzgeç).
+
 ## Sinyal nasıl okunur
 
 Bu tarayıcı **yalnız AL (alım) sinyali** üretir: dibe yakın bekleyen bir coinde hacim uyandığında fiyatın yükselmesi beklenir. SAT (açığa satış)
@@ -139,6 +142,33 @@ defterindendir; sinyallerin çoğu İNCE coinlerdedir ve o fiyatlardan alım sat
 Kısayollar: `1` `2` `3` `4` bölüm değiştirir (Özet · Yeni · Geçmiş · Tarama), `/` Tarama'daki aramaya gider, `Esc` ayrıntıyı kapatır; grafikte `←` `→` mum seçer, `+` `−` yakınlaştırır.
 Adres çubuğu bulunduğunuz yeri taşır (`#yeni`, `#gecmis`, `#tarama`, `#gecmis:ALPHA_12`; boş adres Özet'tir); tarayıcının Geri tuşu önceki bölüme döner.
 
+## Evren ve süzgeç
+
+Binance Alpha'daki coinlerin çoğu yalnız orada işlem görür ve emir defterleri çok incedir: ekrandaki fiyattan alınıp satılamazlar.
+Bu yüzden panel iki şart uygular. İkisi birlikte açılıp kapanır; üstteki **Evren** düğmesi durumu ve taranan coin sayısını gösterir.
+
+| Şart | Ne yapar |
+| --- | --- |
+| **Borsada listeli** | Yalnız Binance (spot ya da vadeli), OKX ya da Bybit'te de işlem gören coinler taranır. Ötekiler hiçbir bölümde görünmez: satır, sinyal, aday, olay ya da patlama olarak. |
+| **Hacimli** | Olağan günlük hacmi (Alpha emir defteri, 30 günlük medyan) 10 bin doların altındaki coine AL sinyali verilmez; böyle coin aday da sayılmaz. Coin tabloda kalır, "Olağan günlük hacim" sütunundan görülür. |
+
+- **Binance** bilgisi Alpha listesinin kendi işaretinden (`listingCex`) ve vadeli kontrat listesinden gelir.
+- **OKX ve Bybit** için herkese açık fiyat listeleri 5 dakikada bir okunur. Eşleşme **ad ve fiyatla** yapılır: aynı adlı USDT çiftinin
+  fiyatı Alpha fiyatını %20 içinde tutmalıdır. Yalnız ada bakmak yanıltır, çünkü farklı tokenler aynı kısaltmayı taşıyabilir.
+- Tablodaki **Borsalar** sütunu ve coin ayrıntısındaki rozetler coinin nerede listeli olduğunu gösterir; **Borsa hacmi** sütunu
+  (Sütunlar'dan açılır) OKX, Bybit ve Binance vadelideki 24 saatlik hacmin toplamıdır.
+- Süzgeç **kuralları değiştirmez**: kuralın ürettiği sinyallerden hangilerinin gösterileceğini seçer. Soğuma süresi kuraldaki gibi işler,
+  yani gizlenen bir sinyal de 7 günlük soğumayı başlatır.
+- Hacim şartı **sinyalin verildiği andaki** olağan hacme bakar. Sinyalden sonra olağan hacmi 10 bin doların altına düşen coinin o
+  sinyali görünür kalır; coin ayrıntısındaki not bunu yazar ve coine yeni sinyal verilmez. Olağan hacmi henüz ölçülemeyen (30 günden
+  yeni) coin "hacimsiz" diye işaretlenmez; kural ona zaten sinyal vermez.
+- Borsa listesi **bugünkü** durumdur. Geçmiş sinyaller de bugünkü listeyle süzülür: sonradan borsaya giren bir coinin eski sinyalleri
+  görünür, borsadan çıkan bir coininkiler görünmez. Karne bu yüzden geçmişi olduğundan biraz iyi gösterebilir.
+- Bir borsaya bu konumdan ulaşılamazsa alt çubukta "OKX verisi yok" gibi bir uyarı çıkar ve evren öteki borsalarla kurulur.
+  Başka adres denenmez.
+- **Evren** düğmesine tıklayınca süzgeç kapanır: bütün Alpha coinleri ve hacimsiz coinlerin sinyalleri de görünür (İNCE rozetiyle).
+  Seçim panel yeniden başlayınca varsayılana döner; kalıcı kapatmak için `ALPHA_PANEL_EVREN=tum`.
+
 ## Veri nereden gelir, ne kadar taze
 
 | Kaynak | Uç | Tazelik |
@@ -147,6 +177,7 @@ Adres çubuğu bulunduğunuz yeri taşır (`#yeni`, `#gecmis`, `#tarama`, `#gecm
 | Saatlik mumlar (tarayıcının izleri ve kuralları) | aynı adres · `alpha-trade/klines` | Hacimde öndeki 30 coin, kural sağlayanlar, hareketliler ve izlenenler 60 saniyede; ötekiler 10 dakikada bir. Saat başında herkes yenilenir. |
 | Seçili coinin emir defteri özeti, en iyi alış / satış, son işlemler, kısa aralıklı mumlar | aynı adres · `ticker`, `book-ticker`, `agg-trades`, `klines` | Ayrıntı açıkken 4 saniyede bir (grafik 15 saniyede bir). |
 | Vadeli bağlam: kontrat var mı, fonlama, baz, BTC izleri | `fapi.binance.com` (resmi uç) | Dakikada bir. |
+| Borsa listeleri: coin OKX ya da Bybit'te de işlem görüyor mu, oradaki fiyatı ve 24 saatlik hacmi | `www.okx.com/api/v5/market/tickers` · `api.bybit.com/v5/market/tickers` (herkese açık, anahtarsız) | 5 dakikada bir, borsa başına iki istek. |
 
 Panel saniyede en çok 2,5 istek gönderir. Binance "yavaşla" derse (HTTP 429) bütün istekler yanıttaki süre kadar durur ve bu alt çubukta görünür.
 
@@ -175,10 +206,21 @@ Araştırmanın hükmü (`arastirma/alpha_radar/RAPOR.md`): K1 görülmemiş coi
 tamamı günlük hacmi 10 bin doların altındaki coinlerden geldi; vadelisi olan Alpha coinlerinde kâr kanıtı yoktur ve sinyallerin
 %25–34'ü düşen bıçaktır. Panel bir izleme ve tarama aracıdır, al-sat önerisi vermez.
 
+**Süzgeç açıkken bunu bilerek okuyun:** "borsada listeli ve hacimli" şartı, alınıp satılabilen coinleri seçer; ama araştırmada kâğıt
+üstündeki kazancın geldiği sinyaller tam da süzgecin dışarıda bıraktığı hacimsiz coinlerdeydi. Kalan sinyaller için kâr kanıtı yoktur.
+Özet'teki sinyal karnesi süzgeçten geçen sinyallerin gerçek sonucunu gösterir; karar verirken oraya bakın.
+
+Ölçüm (2026-12-18, son 45 gün, canlı Binance, OKX ve Bybit listeleriyle): süzgeç açıkken 94 sinyal kaldı; sonuçlanan 66 işlemin
+7'si hedefe, 33'ü stopa gitti, 26'sının süresi doldu, ortalama **−%2,30**. Süzgeç kapalıyken sonuçlanan 228 işlemin ortalaması
+**+%2,06** idi; süzgecin elediği 162 işlemin ortalaması +%3,83. Elenen kazançlar çoğunlukla ekrandaki fiyattan alınıp satılamayacak
+kadar ince coinlerdedir. Sayılar her gün değişir; güncelini Özet'teki karne gösterir.
+
 ## Sınırlar
 
 - **Vadeli sütunları boş kalabilir.** `fapi.binance.com` bazı konumlarda kapalıdır (HTTP 451). O durumda panel vadeli alanlarını boş bırakır ve
   alt çubukta nedenini yazar; başka adres denemez. `veri/patlama/liste.json` varsa "vadelisi var mı" bilgisi oradan okunur.
+- **Borsa listeleri eksik kalabilir.** OKX ya da Bybit bu konumdan kapalıysa o borsa evrene katılmaz ve alt çubukta uyarı çıkar; başka adres
+  denenmez. Borsa eşleşmesi USDT çiftleriyle sınırlıdır; yalnız başka para birimiyle işlem gören coin listeli sayılmaz.
 - **Hisse tokenlarının mumu yoktur** (Alpha'da emir defterleri yok); liste bilgileriyle görünürler, kurallar hesaplanmaz.
 - **Emir defteri kapanmış coinler** "DEFTER YOK" rozetiyle görünür; bayat mumlardan iz, kural ya da çizgi üretilmez.
 - Dakikalık değişimler (1, 5, 15, 60 dk) panel açıldıktan sonra birikir: 60 dakikalık değişim için panelin bir saattir açık olması gerekir.
@@ -197,13 +239,15 @@ tamamı günlük hacmi 10 bin doların altındaki coinlerden geldi; vadelisi ola
 | `ALPHA_PANEL_TOHUM` | `veri/alpha` | Araştırma verisi varsa ilk açılışta buradan okunur; bu klasöre yazılmaz. |
 | `ALPHA_PANEL_HIZ` | `2.5` | Saniyede en çok istek (üst sınır 5). |
 | `ALPHA_PANEL_SICAK_SN` · `ALPHA_PANEL_ILIK_SN` | `60` · `600` | Sıcak ve öteki coinlerin mum tazeleme aralığı (saniye). |
+| `ALPHA_PANEL_EVREN` | `listeli` | Açılıştaki tarama evreni: `listeli` (yalnız borsada listeli, hacimli) ya da `tum` (bütün Alpha). |
 
 ## Dosyalar
 
 | Dosya | Görev |
 | --- | --- |
-| `sunucu.mjs` | Yerel HTTP sunucusu ve zamanlayıcılar. Yalnız `GET`; yalnız `127.0.0.1`. |
+| `sunucu.mjs` | Yerel HTTP sunucusu ve zamanlayıcılar. Yalnız `GET` (tek istisna: Evren düğmesinin isteği); yalnız `127.0.0.1`. |
 | `kaynak.mjs` | Binance'in herkese açık uçlarını okuyan, sıralı ve hız sınırlı istemci. |
+| `borsa.mjs` | OKX ve Bybit'in herkese açık fiyat listelerini okur; Alpha coinlerini ad ve fiyatla eşleştirir. |
 | `motor.mjs` | Saf hesap: izler, evren, kurallar, sinyaller ve kâğıt işlem, canlı farklar, olaylar. Depodaki tarayıcıyla aynı sayıyı verir. |
 | `panel.mjs` | Durum: hangi coinin mumu ne zaman tazelenecek, satırlar, olay akışı, sinyal geçmişi ve fiyat yolları. |
 | `depo.mjs` | Mumların disk önbelleği. |

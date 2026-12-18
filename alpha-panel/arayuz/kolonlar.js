@@ -1,7 +1,7 @@
 // ALPHA PANELİ · SÜTUN KATALOĞU VE BİÇİMLER — tablonun, süzgeçlerin ve sözlüğün tek kaynağı. Tarayıcıda ve Node testlerinde aynı dosya.
 // Her sütun: k (satırdaki alan), ad (başlık), uzun (tam ad), grup, tip (biçim), tanim (sözlükte ve başlık ipucunda görünen kesin tanım),
 // kaynak: 'liste' (Binance Alpha listesi, canlı) · 'anlik' (panelin kendi anlık görüntü geçmişi) · 'mum' (son KAPANMIŞ saat, tarayıcı izleri)
-//         · 'yarim' (içinde bulunulan saatin yarım mumu) · 'kural' · 'vadeli'.  vars: ilk açılışta görünür mü.
+//         · 'yarim' (içinde bulunulan saatin yarım mumu) · 'kural' · 'vadeli' · 'borsa' (OKX, Bybit ve Binance listeleri).  vars: ilk açılışta görünür mü.
 
 export const GRUPLAR = ['Fiyat', 'Hacim · canlı', 'Hacim · mum izleri', 'Konum', 'Liste bilgisi', 'Sinyal', 'Vadeli', 'Kimlik ve veri'];
 
@@ -59,6 +59,8 @@ export const KOLONLAR = [
   { k: 'yukDip', ad: 'Yükselen dip', uzun: 'Yükselen dip', grup: 'Konum', tip: 'yuzde', kaynak: 'mum', tanim: 'Son 72 saatin dibi ÷ son 240 saatin dibi − 1. Artı: dipler yükseliyor.' },
   { k: 'oyn', ad: 'Oynaklık ×', uzun: 'Oynaklık oranı (72 sa ÷ 30 gün)', grup: 'Konum', tip: 'kat', kaynak: 'mum', tanim: 'Son 72 saatin saatlik getiri oynaklığı ÷ son 30 günün oynaklığı.' },
   // ── Liste bilgisi ──
+  { k: 'borsa', ad: 'Borsalar', uzun: 'Listeli olduğu büyük borsalar', grup: 'Liste bilgisi', tip: 'borsa', kaynak: 'borsa', vars: 1, siralanmaz: 1, tanim: 'Coinin Alpha dışında işlem gördüğü büyük borsalar: Binance (spot ya da vadeli), OKX, Bybit. OKX ve Bybit eşleşmesi ad ve fiyatla yapılır: aynı adlı USDT çiftinin fiyatı Alpha fiyatını %20 içinde tutmalıdır.' },
+  { k: 'bHacim', ad: 'Borsa hacmi', uzun: 'Borsalardaki 24 saatlik hacim', grup: 'Liste bilgisi', tip: 'usd', kaynak: 'borsa', tanim: 'Coinin OKX, Bybit ve Binance vadelideki USDT çiftlerinin 24 saatlik hacim toplamı (USD). Binance spot hacmi dahil değildir.' },
   { k: 'likidite', ad: 'Likidite', uzun: 'Havuz likiditesi', grup: 'Liste bilgisi', tip: 'usd', kaynak: 'liste', tanim: 'Binance Alpha listesindeki havuz likiditesi (USD).' },
   { k: 'mcap', ad: 'Piyasa değeri', uzun: 'Piyasa değeri', grup: 'Liste bilgisi', tip: 'usd', kaynak: 'liste', tanim: 'Dolaşımdaki arz × fiyat (liste).' },
   { k: 'fdv', ad: 'TSD', uzun: 'Tam seyreltilmiş değer', grup: 'Liste bilgisi', tip: 'usd', kaynak: 'liste', tanim: 'Toplam arz × fiyat (liste).' },
@@ -86,6 +88,8 @@ export const KOLONLAR = [
 export const KOLON = Object.fromEntries(KOLONLAR.map((c) => [c.k, c]));
 /** tablo başlığının üstündeki grup adı: "Hacim · canlı" ve "Hacim · mum izleri" tek başlıkta (Hacim) toplanır */
 export const ustGrup = (c) => c.grup.split(' · ')[0];
+/** borsa kodlarının ekrandaki adı (sunucudaki BORSALAR ile aynı sıra) */
+export const BORSA_AD = { BN: 'Binance', OKX: 'OKX', BYBIT: 'Bybit' };
 
 // ───────────────────────────── Biçimler (Türkçe) ─────────────────────────────
 const TR = 'tr-TR', nf = (o) => new Intl.NumberFormat(TR, o);
@@ -144,6 +148,7 @@ export function hucreYaz(c, r) {
     case 'saat': return saatYaz(v);
     case 'fon': return fonYaz(v);
     case 'evet': return v === 1 ? 'Var' : v === 0 ? 'Yok' : BOS;
+    case 'borsa': return Array.isArray(v) && v.length ? v.map((k) => BORSA_AD[k] || k).join(' · ') : BOS;
     default: return v === null || v === undefined || v === '' ? BOS : String(v);
   }
 }

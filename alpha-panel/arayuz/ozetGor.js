@@ -7,7 +7,7 @@
 // Her grafiğin üstüne gelince ayrıntısı, "Tablo" düğmesiyle de sayıları görünür; sütunlar klavyeyle de gezilir.
 import { $, h, svg, bosalt, bolmeli, odakKoru } from './dom.js';
 import { fiyatYaz, yuzdeYaz, usdYaz, katYaz, oranYaz, sayiYaz, gunYaz, dakikaMetni, saatMetni, gunSaatMetni, onceMetni, BOS } from './kolonlar.js';
-import { INCE_USD, KURAL_AD, DURUM_UZUN, ISLEM_BOS, sinyalAnahtar, kapanisAni, grup, acikMi, yeniSuz, buSaat, ozetle, duzeyler, sureMetni, kalanSaat } from './sinyal.js';
+import { INCE_USD, KURAL_AD, DURUM_UZUN, ISLEM_BOS, suzgecNotu, sinyalAnahtar, kapanisAni, grup, acikMi, yeniSuz, buSaat, ozetle, duzeyler, sureMetni, kalanSaat } from './sinyal.js';
 import { islemGoren, enCok, degisimDagilimi, tekille, adaylar, k1Esik, acikIslemler, haftalik, kuralKarne, pompaGunleri, akisBirlestir, sonKapananlar, eksen } from './ozet.js';
 import { bicimSvg } from './sinyalGor.js';
 import { kivilcimSvg } from './grafik.js';
@@ -197,7 +197,7 @@ export function ozetBolumu(K) {
       const kuralTablo = h('table', { class: 'kucuk karne' }, h('thead', {}, h('tr', {}, h('th', { text: 'Kural' }), h('th', { text: 'AL sinyali' }), DURUM_SIRA.map(([g, a]) => h('th', { title: a }, h('span', { class: 'th-im' }, bicimSvg(g, 9), a.split(' ')[0]))), h('th', { text: 'Hedef oranı', title: 'Sonuçlanan işlemlerden hedefe ulaşanların payı (açık işlemler paydada yok)' }), h('th', { text: 'Ort. sonuç', title: 'Sonuçlanan işlemlerin ortalama sonucu (%0,3 maliyet düşülmüş)' }))),
         h('tbody', {}, R.map((x) => h('tr', { class: x.kod ? null : 'toplam' }, h('td', { text: x.ad }), h('td', { text: String(x.n) }), DURUM_SIRA.map(([g]) => h('td', { text: String(x[g]) })), h('td', { text: x.isabet === null ? BOS : oranYaz(x.isabet) }), h('td', { class: 'guclu ' + yon(x.ortE), text: x.ortE === null ? BOS : yuzdeYaz(x.ortE) })))));
       return [TABLO.karne ? h('div', { class: 'w-tablo' }, ustTablo) : [lejant, karneGrafik(H, kap)], h('div', { class: 'w-tablo' }, kuralTablo),
-        h('p', { class: 'w-not', text: `Geriye dönük kâğıt hesaptır; emir defteri fiyatlarıyla. Sinyallerin %${Math.round(100 * R[2].ince / R[2].n)} kadarı İNCE coinlerdedir (olağan günlük hacim 10 bin doların altında): bu fiyatlardan alım satım yapılamayabilir.` })];
+        h('p', { class: 'w-not', text: 'Geriye dönük kâğıt hesaptır; emir defteri fiyatlarıyla. ' + (suzgecNotu(meta().borsa) || `Sinyallerin %${Math.round(100 * R[2].ince / R[2].n)} kadarı İNCE coinlerdedir (olağan günlük hacim 10 bin doların altında): bu fiyatlardan alım satım yapılamayabilir.`) })];
     });
   }
 

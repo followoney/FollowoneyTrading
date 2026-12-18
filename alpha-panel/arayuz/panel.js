@@ -3,7 +3,7 @@
 // (bütün coinlerin canlı tablosu, manuel tarama, canlı akış; bu dosya). Coin ayrıntısı her bölümden sağdan çekmece olarak açılır.
 // Bütün sinyaller AL yönündedir: her yerde "AL" rozeti, giriş, hedef ve stop fiyatıyla birlikte gösterilir.
 // Binance'ten gelen her metin (coin adı, simge) güvenilmez sayılır: DOM'a yalnız textContent ile girer, hiçbir yerde innerHTML kullanılmaz.
-import { KOLONLAR, KOLON, GRUPLAR, ustGrup, hucreYaz, fiyatYaz, yuzdeYaz, usdYaz, katYaz, sayiYaz, zYaz, oranYaz, gunYaz, fonYaz, dakikaMetni, gunSaatMetni, tarihMetni, utcSaat, onceMetni, zincirKisa, BOS } from './kolonlar.js';
+import { KOLONLAR, KOLON, GRUPLAR, ustGrup, BORSA_AD, hucreYaz, fiyatYaz, yuzdeYaz, usdYaz, katYaz, sayiYaz, zYaz, oranYaz, gunYaz, fonYaz, dakikaMetni, gunSaatMetni, tarihMetni, utcSaat, onceMetni, zincirKisa, BOS } from './kolonlar.js';
 import { HAZIR, HAZIR_MAP, hazirTarama, uygula, degismis, HIZLI_BOS, KOSUL_ALANLARI, ISLECLER, girdiCoz, kosulMetni, birim, panoMetni } from './tarama.js';
 import { MumGrafik, kivilcimSvg } from './grafik.js';
 import { $, h, bosalt } from './dom.js';
@@ -15,7 +15,7 @@ import { ozetBolumu } from './ozetGor.js';
 const ANAHTAR = 'alphaPanel.v1';
 const GORUNUMLER = ['ozet', 'yeni', 'gecmis', 'tarama'], GORUNUM_AD = { ozet: 'Özet', yeni: 'Yeni sinyaller', gecmis: 'Geçmiş sinyaller', tarama: 'Tarama' }, GORUNUM_KAP = { ozet: 'gorOzet', yeni: 'gorYeni', gecmis: 'gorGecmis', tarama: 'gorTarama' }, GORUNUM_GEZ = { ozet: 'gezOzet', yeni: 'gezYeni', gecmis: 'gezGecmis', tarama: 'gezTarama' };
 /** kayıtlı ayarların düzen sürümü: değişince sütun seçimi ve yan sütun yeni varsayılana döner (taramalar ve izleme listesi kalır) */
-const DUZEN = 2;
+const DUZEN = 3;
 const VARSAYILAN_SUTUN = KOLONLAR.filter((c) => c.vars).map((c) => c.k);
 function ayarOku() {
   let a = {}; try { a = JSON.parse(localStorage.getItem(ANAHTAR) || '{}') || {}; } catch (e) { a = {}; }
@@ -52,7 +52,7 @@ const BOLUM = sinyalBolumleri({ S, simdi, cekmeceAc: (id) => cekmeceAc(id), bild
 const OZET = ozetBolumu({ S, BOLUM, simdi, cekmeceAc: (id) => cekmeceAc(id), gorunumSec: (g) => gorunumSec(g), taramaAc, gecmisAc });
 
 // ───────────────────────────── veri çekme ─────────────────────────────
-async function cek() {
+async function cekBir() {
   try {
     const izle = [...new Set([S.secili, ...S.ayar.izleme].filter(Boolean))].slice(0, 60).join(',');
     const r = await fetch(`/api/durum?v=${S.surum}&izle=${izle}`, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -63,8 +63,8 @@ async function cek() {
     if (S.veri) { yeniSinyalDenetle(); sinyalGerekli(); }
     ciz();
   } catch (e) { S.hataSay++; durumCiz(); }
-  setTimeout(cek, document.hidden ? 15000 : 5000);
 }
+async function cek() { await cekBir(); setTimeout(cek, document.hidden ? 15000 : 5000); }
 async function cekKivilcim() {
   S.kiv.an = Date.now();
   try { const j = await (await fetch('/api/kivilcim', { cache: 'no-store' })).json(); S.kiv.K = j.K || {}; S.kiv.surum = j.surum; for (const e of TR.values()) e.kivImza = null; ciz(); } catch (e) { /* bir sonraki turda yeniden denenir */ }
@@ -93,7 +93,7 @@ function yeniSinyalDenetle() {
   if (S.ayar.sinyalBildir) { ses(); try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Alpha Tarama Paneli', { body: metin, tag: 'alpha-sinyal' }); } catch (e) { /* bildirim izni yoksa yalnız ekranda gösterilir */ } }
 }
 function ciz() {
-  if (!S.veri) return; durumCiz(); gezCiz(); rehberCiz();
+  if (!S.veri) return; durumCiz(); evrenCiz(); gezCiz(); rehberCiz();
   if (S.gorunum === 'tarama') { hazirCiz(); if (!S.duraklat) tabloCiz(); yanCiz(); }
   else { eslesmeDenetle(uygula(S.veri.satirlar, S.ayar.tarama, new Set(S.ayar.izleme))); if (S.gorunum === 'ozet') OZET.ciz(); else if (S.gorunum === 'yeni') BOLUM.yeniCiz(); else BOLUM.gecmisCiz(); }   // tarama bildirimi öteki bölümlerde de çalışır
   cekmeceCanli();
@@ -139,9 +139,29 @@ function durumCiz() {
   else kap.append(Object.assign(cip('', 'İstek ', h('b', { text: al.dakikada + '/dk' })), { title: `Binance Alpha'ya son 1 dakikada giden istek. Toplam ${al.toplam}, hata ${al.hata}${al.sonHata ? ' · son hata: ' + al.sonHata : ''}.` }));
   const v = m.vadeli;
   kap.append(Object.assign(cip(v.durum === 'canli' ? '' : 'uyar', v.durum === 'canli' ? 'Vadeli bağlam açık' : v.durum === 'yerel' ? 'Vadeli: yerel liste' : v.durum === 'bekliyor' ? 'Vadeli bağlam bekleniyor' : 'Vadeli verisi yok'), { title: v.durum === 'canli' ? `${v.kontrat} kontrat. BTC bağlamı: ${m.btc.var ? 'var' : 'bekleniyor'}.` : `Vadeli ucu: ${v.neden || 'henüz sorulmadı'}. ${v.durum === 'yerel' ? 'Vadelisi olan coinler depodaki veri/patlama/liste.json dosyasından okundu (tarihli olabilir).' : 'Vadeli sütunları ve "vadelisi var / yok" süzgeci boş kalır.'} BTC bağlamı olmadığında AR-M'in iki BTC izi depodaki varsayılanla (0 ve 1) hesaplanır.` }));
+  const BK = (m.borsa && m.borsa.kaynak) || [], bSorun = BK.filter((k) => k.durum !== 'canli');
+  if (BK.length && !bSorun.length) kap.append(Object.assign(cip('', 'Borsa listeleri ', h('b', { text: BK.map((k) => k.ad).join(' · ') })), { title: BK.map((k) => `${k.ad}: ${k.adet} USDT çifti, ${onceMetni(su - k.an)} önce alındı${k.neden ? ' (' + k.neden + ')' : ''}.`).join('\n') + '\nBinance bilgisi Alpha listesinden ve vadeli listesinden gelir. Listeler 5 dakikada bir yenilenir.' }));
+  for (const k of bSorun) kap.append(Object.assign(cip('uyar', k.durum === 'bekliyor' ? `${k.ad} listesi bekleniyor` : k.durum === 'eski' ? `${k.ad} listesi eski` : `${k.ad} verisi yok`), { title: `${k.ad}: ${k.neden || 'henüz sorulmadı'}.` + (k.durum === 'yok' ? ` ${k.ad} listesi bilinmediği için evren yalnız öteki borsalara göre kurulur. Başka adres denenmez.` : k.durum === 'eski' ? ` Son alınan liste kullanılıyor (${onceMetni(su - k.an)} önce).` : '') }));
   if (m.anlikGecmis < 900) kap.append(Object.assign(cip('', 'Dakikalık değişimler birikiyor ', h('b', { text: onceMetni(m.anlikGecmis) })), { title: '1, 5, 15 ve 60 dakikalık değişimler panelin kendi kayıtlarından hesaplanır; panel açık kaldıkça dolar.' }));
   const sorun = m.diskHata ? 'Mum önbelleği diske yazılamadı: ' + m.diskHata : m.listeHata && !m.listeAn ? 'Binance Alpha listesi alınamadı (' + m.listeHata + '). İnternet bağlantısını denetleyin; panel 20 saniyede bir yeniden dener.' : kopuk ? 'Panel sunucusuyla bağlantı koptu; ekrandaki sayılar eskiyor. "npm run alpha:panel" penceresi açık mı?' : '';
   uy.hidden = !sorun; uy.textContent = sorun;
+}
+/** Üstteki "Evren" düğmesi: panelin neyi taradığını söyler ve süzgeci açıp kapatır */
+function evrenCiz() {
+  const b = $('evrenDugme'), B = S.veri.meta.borsa; if (!B) { b.hidden = true; return; }
+  const acik = B.suzgec.borsa || B.suzgec.ince, adlar = B.borsalar.map((x) => x.ad).join(', '), imza = [acik, B.listeli, B.acik].join(); if (b.dataset.imza === imza) return; b.dataset.imza = imza;
+  b.hidden = false; b.setAttribute('aria-pressed', acik ? 'true' : 'false');
+  bosalt(b).append(h('span', { class: 'ed-et', text: 'Evren' }), h('b', { text: acik ? 'Borsada listeli' : 'Bütün Alpha' }), h('span', { class: 'ed-say', text: `${acik ? B.listeli : B.acik} coin` }));
+  b.title = acik ? `Yalnız ${adlar} borsalarından en az birinde de listeli coinler taranıyor: işlem gören ${B.acik} Alpha coininden ${B.listeli} tanesi. Olağan günlük hacmi ${usdYaz(B.inceUsd)} altındaki (hacimsiz) coine AL sinyali verilmiyor.\nTıkla: bütün Alpha coinlerini göster.` : 'Süzgeç kapalı: bütün Alpha coinleri taranıyor; borsada listeli olmayan ve hacimsiz coinlerin sinyalleri de görünüyor.\nTıkla: yalnız borsada listeli, hacimli coinler.';
+}
+async function evrenDegistir() {
+  const B = S.veri && S.veri.meta.borsa; if (!B) return; const acik = B.suzgec.borsa || B.suzgec.ince, b = $('evrenDugme'); b.disabled = true;
+  try {
+    const r = await fetch('/api/evren?mod=' + (acik ? 'tum' : 'listeli'), { method: 'POST', headers: { 'X-Alpha-Panel': '1' } }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    S.gorulen = null; S.surum = 0; S.sinyal.an = 0; await cekBir(); sinyalCek();        // süzgeç değişince görünen sinyaller "yeni sinyal" diye bildirilmez
+    bildirim(acik ? 'Süzgeç kapatıldı: bütün Alpha coinleri taranıyor.' : 'Süzgeç açıldı: yalnız borsada listeli, hacimli coinler taranıyor.', 6000);
+  } catch (e) { bildirim('Evren değiştirilemedi: ' + String((e && e.message) || e), 8000); }
+  b.disabled = false;
 }
 function saatCiz() { const d = new Date(); bosalt($('saat')).append(h('b', { text: d.toLocaleTimeString('tr-TR') }), 'UTC ' + d.toISOString().slice(11, 19)); }
 
@@ -181,7 +201,8 @@ function formDoldur() {
   const kap = bosalt($('kosullar'));
   S.ayar.tarama.kosul.forEach((k, i) => kap.append(h('span', { class: 'ks' }, kosulMetni(k), h('button', { type: 'button', 'aria-label': kosulMetni(k) + ' koşulunu kaldır', title: 'Kaldır', onclick: () => { S.ayar.tarama.kosul.splice(i, 1); taramaDegisti(); } }, '×'))));
   const hz = S.ayar.kayitliSecili ? null : HAZIR_MAP[S.ayar.tarama.hazir];
-  $('aciklama').textContent = S.ayar.kayitliSecili ? 'Kayıtlı tarama: ' + S.ayar.kayitliSecili : hz ? hz.acik : 'Kendi taraman. Koşullar VE ile birleşir.';
+  const evB = S.veri && S.veri.meta.borsa, evNot = evB && evB.suzgec.borsa ? ' Evren: yalnız borsada listeli coinler (üstteki düğme).' : '';
+  $('aciklama').textContent = (S.ayar.kayitliSecili ? 'Kayıtlı tarama: ' + S.ayar.kayitliSecili : hz ? hz.acik : 'Kendi taraman. Koşullar VE ile birleşir.') + evNot;
   $('dugmeBildir').setAttribute('aria-pressed', S.ayar.bildir ? 'true' : 'false');
 }
 function taramaDegisti() { S.eslesme = null; ayarYaz(); formDoldur(); hazirCiz(); tabloCiz(true); }
@@ -326,7 +347,7 @@ function cekmeceAc(id) {
 function cekmeceBaslik() {
   const c = S.cekmece; if (!c) return; const r = S.satir.get(c.id), ust = bosalt(c.el.ust); if (!r) return;
   const izl = S.ayar.izleme.includes(c.id);
-  ust.append(h('div', { class: 'kimlik' }, h('h2', {}, r.s, h('small', { text: r.ad })), h('div', { class: 'rozetler' }, h('span', { class: 'rz', text: r.zincir || '?' }), ...rozetler(r).filter((x) => !x.classList.contains('zincir')), r.sIs === 'acik' ? h('span', { class: 'rozet-al' }, alRozet(), 'işlemi açık') : null, r.evren ? h('span', { class: 'pl aday', text: r.sIs === 'acik' ? 'Dipte bekleyen' : 'Aday · dipte bekleyen', title: 'Tarayıcının evreninde: dibe yakın ve henüz yükselmemiş' }) : null, r.k1 ? h('span', { class: 'pl kr', text: 'K1 koşulu tutuyor' }) : null, r.armGecti ? h('span', { class: 'pl kr', text: 'AR-M eşiği üstü' }) : null)),
+  ust.append(h('div', { class: 'kimlik' }, h('h2', {}, r.s, h('small', { text: r.ad })), h('div', { class: 'rozetler' }, h('span', { class: 'rz', text: r.zincir || '?' }), ...(Array.isArray(r.borsa) ? r.borsa : []).map((k) => h('span', { class: 'rz b', text: (BORSA_AD[k] || k).toUpperCase(), title: (BORSA_AD[k] || k) + ' borsasında da listeli' })), ...rozetler(r).filter((x) => !x.classList.contains('zincir')), r.sIs === 'acik' ? h('span', { class: 'rozet-al' }, alRozet(), 'işlemi açık') : null, r.evren ? h('span', { class: 'pl aday', text: r.sIs === 'acik' ? 'Dipte bekleyen' : 'Aday · dipte bekleyen', title: 'Tarayıcının evreninde: dibe yakın ve henüz yükselmemiş' }) : null, r.k1 ? h('span', { class: 'pl kr', text: 'K1 koşulu tutuyor' }) : null, r.armGecti ? h('span', { class: 'pl kr', text: 'AR-M eşiği üstü' }) : null)),
     h('div', { class: 'fiyat' }, h('b', { class: 'sayi', text: fiyatYaz(r.fiyat) }), h('span', { class: r.d24 > 0 ? 'art' : r.d24 < 0 ? 'eks' : '', text: yuzdeYaz(r.d24) + ' · 24 sa' }),
       farkli(r) ? h('small', { class: 'fy-iki', title: 'Bu coinde iki fiyat ayrışıyor. Üstteki, Binance Alpha liste fiyatıdır (zincir üstü işlemleri de yansıtır). Sinyal, giriş, hedef, stop ve kâr zarar Alpha emir defteri fiyatıyla hesaplanır.' }, `liste fiyatı · emir defteri ${fiyatYaz(r.defterFiyat)}`) : null),
     h('button', { class: 'dugme simge', type: 'button', 'aria-label': 'Ayrıntıyı kapat', title: 'Kapat (Esc)', onclick: cekmeceKapat }, '✕'));
@@ -342,9 +363,12 @@ function cekmeceCanli() { const c = S.cekmece; if (!c) return; cekmeceBaslik(); 
 function durumKutusu() {
   const c = S.cekmece; if (!c || !c.coin) return; const j = c.coin, r = S.satir.get(c.id) || j.satir, kap = c.el.durum; if (!r) return;
   const m = S.veri ? S.veri.meta : null, isl = m ? m.kural.islem : ISLEM_BOS, ufuk = (m ? m.kural.ufukGun : 14) * 24, gun = m ? m.kural.sinyalGun : 45, son = j.sinyal.length ? j.sinyal[j.sinyal.length - 1] : null, su = simdi();
-  const imza = JSON.stringify([son && [sinyalAnahtar(son), son.is, yuzdeYaz(canliGetiri(son, r)), son.tepe, son.dip], r.evren, r.k1Kosul, j.mumYok, r.mumEski, !!j.izler, Math.floor(su / 60)]); if (kap.dataset.imza === imza) return; kap.dataset.imza = imza;
+  const imza = JSON.stringify([son && [sinyalAnahtar(son), son.is, yuzdeYaz(canliGetiri(son, r)), son.tepe, son.dip], r.evren, r.k1Kosul, j.mumYok, r.mumEski, !!j.izler, r.ince, j.suzgec, Math.floor(su / 60)]); if (kap.dataset.imza === imza) return; kap.dataset.imza = imza;
   bosalt(kap).append(h('h3', {}, 'Sinyal durumu', h('small', { text: 'bu tarayıcı yalnız AL sinyali üretir' })));
   const dz = (et, dg, alt, sinif) => h('div', { class: 'dz ' + (sinif || '') }, h('span', { class: 'et', text: et }), h('span', { class: 'dg', text: dg }), h('span', { class: 'alt', text: alt || '' }));
+  const SZ = j.suzgec || {}, suzNot = () => [
+    SZ.ince && r.ince ? h('p', { class: 'not sari', text: `HACİMSİZ: olağan günlük hacim şu an ${usdYaz(SZ.likit)} (eşik ${usdYaz(SZ.inceUsd)}). Süzgeç açıkken bu coine yeni AL sinyali verilmez ve coin aday sayılmaz.` + (son && son.likit >= SZ.inceUsd ? ` Son AL sinyali verildiği anda olağan hacim ${usdYaz(son.likit)} idi, yani eşiğin üstündeydi; o sinyal bu yüzden görünür.` : '') }) : null,
+    SZ.gizlenen > 0 ? h('p', { class: 'not', text: `Süzgeç bu coinin son ${gun} gündeki ${SZ.gizlenen} sinyalini gizliyor (sinyal anında hacimsizdi ya da coin büyük bir borsada listeli değil). Görmek için üstteki "Evren" düğmesiyle süzgeci kapat.` }) : null];
   if (j.mumYok || r.mumEski) { kap.append(h('div', { class: 'sk yok' }, h('b', { text: 'Bu coinde sinyal hesaplanmaz' }), h('p', { text: r.mumEski ? 'Alpha emir defteri kapalı; güncel mum yok.' : 'Alpha emir defteri mumu yok (hisse tokenı ya da yalnız zincir üstü).' }))); return; }
   if (son && acikMi(son)) {
     const D = duzeyler(son, isl), cv = canliGetiri(son, r), sv = sonuc(son, r, isl.maliyet);
@@ -354,7 +378,7 @@ function durumKutusu() {
       h('div', { class: 'kt-menzil' }, h('span', { class: 'uc', text: 'stop' }), BOLUM.menzil(son, sv), h('span', { class: 'uc', text: 'hedef' })),
       son.likit < 10000 ? h('p', { class: 'not sari', text: `İNCE: sinyal anında olağan günlük hacim ${usdYaz(son.likit)}. Bu fiyatlardan alım satım yapılamayabilir.` }) : null,
       farkli(r) ? h('p', { class: 'not sari', text: `FİYAT FARKI: bu coinin iki fiyatı var. Liste fiyatı ${fiyatYaz(r.fiyat)}, emir defteri fiyatı ${fiyatYaz(r.defterFiyat)} (fark ${yuzdeYaz(r.fark)}). Buradaki giriş, hedef, stop ve "girişten beri" emir defteri fiyatıyla hesaplanır; yukarıdaki büyük fiyat liste fiyatıdır.` }) : null));
-    return;
+    kap.append(...suzNot().filter(Boolean)); return;
   }
   const iz = j.izler, k1 = r.k1Kosul || 0, aday = !!r.evren;
   kap.append(h('div', { class: 'sk' },
@@ -362,7 +386,7 @@ function durumKutusu() {
       h('p', {}, son ? ['Son AL sinyali ', gunSaatMetni(kapanisAni(son)), ' kapanışında verildi: ', BOLUM.durumRozet(son), son.E === undefined || son.E === null ? null : ` (sonuç ${yuzdeYaz(son.E)}, ${sureMetni(son.isSaat)} sürdü). Ayrıntısı aşağıda, "Sinyal geçmişi"nde.`] : `Son ${gun} günde bu coin AL sinyali vermedi.`))),
     !iz ? h('p', { class: 'soluk', text: 'Mumlar iniyor; adaylık birazdan hesaplanacak.' })
       : aday ? h('p', {}, h('span', { class: 'pl aday', text: 'Aday' }), ` Dipte bekliyor. K1 kuralının iki koşulundan ${(k1 & 1 ? 1 : 0) + (k1 & 2 ? 1 : 0)} tanesi tutuyor: fiyat koşulu ${k1 & 1 ? 'tutuyor' : 'tutmuyor'} (zirveye oran ${oranYaz(iz.tepe90)}), hacim koşulu ${k1 & 2 ? 'tutuyor' : 'tutmuyor'} (olağanın ${katYaz(iz.vk72)} katı). İkisi de tutup saatlik mum kapanınca AL sinyali oluşur${son ? '; aynı kuraldan 7 gün içinde yeniden sinyal verilmez' : ''}.`)
-        : h('p', { class: 'soluk', text: 'Aday değil: "dipte bekleyen" evreninin dışında. Koşulların dökümü aşağıda, "Kural denetimi"nde.' })));
+        : h('p', { class: 'soluk', text: SZ.ince && r.ince ? 'Aday değil: hacimsiz coin (aşağıdaki not).' : 'Aday değil: "dipte bekleyen" evreninin dışında. Koşulların dökümü aşağıda, "Kural denetimi"nde.' })), ...suzNot().filter(Boolean));
 }
 function grafikKur() {
   const c = S.cekmece, b = c.el.grafikBolum; bosalt(b);
@@ -449,6 +473,7 @@ function cekmeceGovde() {
   // ── liste bilgileri ──
   const L = j.liste, B = bosalt(c.el.liste), P = j.pariteler || {};
   B.append(h('h3', { text: 'Liste bilgileri' }), h('div', { class: 'izgara2' }, ozK(r, 'likidite'), ozK(r, 'mcap'), ozK(r, 'fdv'), ozK(r, 'dolasim'), ozK(r, 'sahip'), ozK(r, 'lm'), ozK(r, 'yas'), oz('Listelenme', L.bas ? gunSaatMetni(L.bas) : BOS), oz('Toplam arz', sayiYaz(L.toplamArz)), oz('Dolaşımdaki arz', sayiYaz(L.dolasimArz)), oz('24 sa en yüksek', fiyatYaz(L.yuksek24)), oz('24 sa en düşük', fiyatYaz(L.dusuk24)), ozK(r, 'carpan'), oz('Airdrop / TGE', (L.airdrop ? 'airdrop ' : '') + (L.tge ? 'TGE' : '') || 'yok', 'Binance Alpha etkinlik işaretleri'), oz('Borsada listeli', L.cex ? 'evet' + (L.cexAd ? ' (' + L.cexAd + ')' : '') : 'hayır', 'Binance borsasında (spot) listelendi işareti'), oz('Pariteler', ['USDT', 'USDC', 'U'].filter((q) => P[q]).map((q) => q + (P[q] === 'TRADING' ? '' : ' (kapalı)')).join(' · ') || 'yok', 'Alpha emir defterindeki işlem çiftleri'),
+    oz('Borsalar', Array.isArray(r.borsa) && r.borsa.length ? r.borsa.map((k) => BORSA_AD[k] || k).join(' · ') : 'listeli değil', 'Alpha dışında işlem gördüğü büyük borsalar (Binance, OKX, Bybit)' + ((j.borsa || []).length ? ':\n' + j.borsa.map((e) => `${BORSA_AD[e.kod] || e.kod} ${e.tur === 'spot' ? 'spot' : e.tur === 'vadeli' ? 'vadeli' : 'listesi'}${e.fiyat ? ' · fiyat ' + fiyatYaz(e.fiyat) : ''}${e.hacim ? ' · 24 sa hacim ' + usdYaz(e.hacim) : ''}`).join('\n') : '')), r.bHacim ? ozK(r, 'bHacim') : null,
     j.vadeli && !j.vadeli.yok ? oz('Vadeli kontrat', j.vadeli.sembol + (j.vadeli.durum === 'TRADING' ? '' : ' (' + j.vadeli.durum + ')')) : oz('Vadeli kontrat', j.vadeli ? 'yok' : 'bilinmiyor', 'Vadeli ucu bu konumdan kapalıysa bilinmez'),
     j.vadeli && j.vadeli.fon !== undefined ? oz('Fonlama', fonYaz(j.vadeli.fon), 'Son fonlama oranı', j.vadeli.fon > 0 ? 'art' : j.vadeli.fon < 0 ? 'eks' : '') : null, j.vadeli && j.vadeli.hacim24 ? oz('Vadeli 24 sa hacim', usdYaz(j.vadeli.hacim24)) : null,
     oz('Mum geçmişi', j.gecmis ? `${sayiYaz(j.gecmis.mumSay)} mum · ${j.gecmis.tam ? 'tam' : 'iniyor'}` : 'yok', j.gecmis ? `İlk mum ${tarihMetni(j.gecmis.ilkT)}, son mum ${gunSaatMetni(j.gecmis.sonT)}` : '')),
@@ -474,7 +499,7 @@ function pencereAc(baslik, ic, alt, dar) {
   if (!p.open) p.showModal(); return p;
 }
 function sozlukAc() {
-  const m = S.veri ? S.veri.meta : null, kay = { liste: 'Binance Alpha listesi (canlı)', anlik: 'panelin anlık görüntü geçmişi', yarim: 'içinde bulunulan saat (canlı)', mum: 'son kapanan saatlik mum', kural: 'kural', vadeli: 'vadeli ucu' };
+  const m = S.veri ? S.veri.meta : null, kay = { liste: 'Binance Alpha listesi (canlı)', anlik: 'panelin anlık görüntü geçmişi', yarim: 'içinde bulunulan saat (canlı)', mum: 'son kapanan saatlik mum', kural: 'kural', vadeli: 'vadeli ucu', borsa: 'borsa listeleri (Binance, OKX, Bybit)' };
   const ic = [
     h('section', {}, h('h3', { text: 'Sinyal nasıl okunur' }), h('ul', {},
       h('li', {}, h('strong', {}, alRozet(), ' = alım sinyali. '), 'Bu tarayıcı yalnız AL (alım) yönünde sinyal üretir: dibe yakın bekleyen bir coinde hacim uyandığında fiyatın yükselmesi beklenir. SAT (açığa satış) sinyali yoktur. Yeşil "AL" rozeti her sinyalin yanında durur.'),
@@ -483,6 +508,7 @@ function sozlukAc() {
       h('li', {}, h('strong', { text: 'Aday: ' }), 'henüz sinyal vermemiş ama "dipte bekleyen" evrenindeki coin. Yanındaki "1/2 koşul" K1 kuralının iki koşulundan (fiyat ve hacim) kaçının tuttuğunu gösterir; ikisi de tutup saatlik mum kapanınca AL sinyali oluşur.'),
       h('li', {}, h('strong', { text: 'Çubuk (stop · hedef arası): ' }), 'sol uç stop, sağ uç hedef, uzun dikey çizgi giriş fiyatı, nokta şimdiki yer; gri bant sinyalden beri görülen en düşük ve en yüksek arasıdır.'),
       h('li', {}, h('strong', { text: 'Kurallar: ' }), 'K1 (Uyanan Alpha): dipte bekleyen coinde hacim uyandı. AR-M (puan modeli): hacim, fiyat ve konum izlerinden hesaplanan puan eşiği aştı. İkisi de deneme aşamasındadır (mühürlenmemiş öneri).'),
+      h('li', {}, h('strong', { text: 'Evren (üstteki düğme): ' }), 'panelin taradığı coinler. "Borsada listeli" açıkken yalnız Binance (spot ya da vadeli), OKX ya da Bybit\'te de işlem gören coinler taranır; ötekiler hiçbir bölümde görünmez. Ayrıca olağan günlük hacmi 10 bin doların altındaki (hacimsiz) coine AL sinyali verilmez ve böyle coin aday sayılmaz. OKX ve Bybit eşleşmesi ad ve fiyatla yapılır (fiyatlar %20 içinde tutmalı). Borsa listesi bugünkü duruma göredir; geçmiş sinyaller de bugünkü listeyle süzülür. Düğmeye tıklayınca süzgeç kapanır ve bütün Alpha coinleri görünür. Süzgeç kuralları değiştirmez: kuralın ürettiği sinyallerden hangilerinin gösterileceğini seçer.'),
       h('li', {}, h('strong', { text: 'Rozetler: ' }), 'İNCE: coinin olağan günlük hacmi 10 bin doların altında, bu fiyatlardan alınıp satılamayabilir. FİYAT FARKI: liste fiyatı ile emir defteri fiyatı en az %5 ayrışıyor; sinyal sayıları emir defteri fiyatıyladır. YENİ LİSTE: 14 günden yeni listelenmiş. İŞLEME KAPALI: Alpha listesinde kapatılmış. VADELİ: vadeli kontratı var.'),
       h('li', {}, h('strong', { text: 'Kâğıt üzerindedir. ' }), 'Hiçbir emir gönderilmez; sonuçlar sinyalden sonraki fiyatlarla hesaplanan kâğıt işlemlerdir. Alım satım önerisi değildir.'))),
     h('section', {}, h('h3', { text: 'Bölümler' }), h('ul', {},
@@ -541,6 +567,7 @@ function basla() {
   $('dugmeDuraklat').addEventListener('click', () => { S.duraklat = !S.duraklat; $('dugmeDuraklat').setAttribute('aria-pressed', S.duraklat ? 'true' : 'false'); $('dugmeDuraklat').textContent = S.duraklat ? 'Sürdür' : 'Duraklat'; document.body.classList.toggle('duraklat', S.duraklat); if (!S.duraklat) tabloCiz(); else $('sayac').textContent += ' · duraklatıldı'; });
   $('dugmeBildir').addEventListener('click', async () => { S.ayar.bildir = !S.ayar.bildir; ayarYaz(); $('dugmeBildir').setAttribute('aria-pressed', S.ayar.bildir ? 'true' : 'false'); if (S.ayar.bildir) { ses(); let izin = 'yok'; try { if ('Notification' in window) izin = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission; } catch (e) { izin = 'yok'; } bildirim(izin === 'granted' ? 'Bu taramaya yeni bir coin girince sesle ve bildirimle haber verilecek.' : 'Bu taramaya yeni bir coin girince sesle ve ekranda haber verilecek. Tarayıcı bildirimine izin verilmedi.', 6000); } });
   $('dugmeKopyala').addEventListener('click', async () => { const metin = panoMetni(S.gorunen, gorunenKolonlar()); try { await navigator.clipboard.writeText(metin); bildirim(`${S.gorunen.length} satır panoya kopyalandı. Excel’e yapıştırabilirsin.`); } catch (e) { bildirim('Panoya yazılamadı. Tarayıcı izin vermedi.', 6000); } });
+  $('evrenDugme').addEventListener('click', evrenDegistir);
   $('dugmeYan').addEventListener('click', () => { S.ayar.yanKapali = !S.ayar.yanKapali; ayarYaz(); yanUygula(); if (S.veri) yanCiz(); });
   for (const g of GORUNUMLER) $(GORUNUM_GEZ[g]).addEventListener('click', () => gorunumSec(g));
   document.querySelector('.atla').addEventListener('click', (e) => { e.preventDefault(); $({ ozet: 'ozetIc', tarama: 'tabloKap', yeni: 'yeniListe', gecmis: 'gecmisIc' }[S.gorunum]).focus(); });

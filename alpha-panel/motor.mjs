@@ -15,6 +15,8 @@ import { kuralBak, sinyalSonucu } from '../tarama/ileri_alpha_radar.mjs';
 export const GUN = 86400, SAAT = 3600, SOGUMA = 7 * GUN, SINYAL_GUN = 45, UFUK_SAAT = 336;
 /** Kâğıt işlemin sayıları: depodaki islemE ile aynı (tarama/dipten_oz.mjs): +%100 hedef, −%30 stop, 14 gün, %0,3 maliyet */
 export const ISLEM = { hedef: 1, stop: -0.3, maliyet: 0.003 };
+/** "İnce" (hacimsiz) eşiği: olağan günlük emir defteri hacmi bunun altındaki coinde ekrandaki fiyattan alınıp satılamayabilir (USD) */
+export const INCE_USD = 10000;
 /** Evrenin (dipte bekleyen) eşikleri: dipten_oz.mjs içindeki koşulun sayıları; yalnız ekranda "neden evrende değil" demek için. */
 export const EVREN = { mum: 720, yas: 14, dip: 1.25, r72: 0.15 };
 

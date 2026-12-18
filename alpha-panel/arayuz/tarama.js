@@ -7,7 +7,7 @@ export const ISLECLER = [['>=', '≥'], ['<=', '≤']];
 export const HIZLI_BOS = { ara: '', zincir: [], tur: 'kripto', vadeli: 'hepsi', sinyal: 'hepsi', kapali: false };
 
 /** Koşul kurulabilen sütunlar (sayısal olanlar) */
-export const KOSUL_ALANLARI = KOLONLAR.filter((c) => !['kiv', 'sinyal', 'metin', 'evet'].includes(c.tip));
+export const KOSUL_ALANLARI = KOLONLAR.filter((c) => !['kiv', 'sinyal', 'metin', 'evet', 'borsa'].includes(c.tip));
 
 /** bir sütunun koşulda karşılaştırılan değeri: "dibe uzaklık" oran − 1 olarak (ekrandaki yüzdeyle aynı) */
 export function kosulDegeri(c, r) { const v = sayisal(c, r); return v === null ? null : c.tip === 'dip' ? v - 1 : v; }
@@ -46,7 +46,7 @@ export const kosulMetni = (ks) => { const c = KOLON[ks.k]; return c ? `${c.ad} $
 
 /** Hazır taramalar. f: koşullarla yazılamayan (VEYA içeren) ek süzgeç. */
 export const HAZIR = [
-  { id: 'tumu', ad: 'Tümü', acik: 'İşlem gören bütün Alpha coinleri, 24 saatlik hacme göre.', kosul: [], sirala: ['hacim24', -1] },
+  { id: 'tumu', ad: 'Tümü', acik: 'Taranan evrendeki işlem gören bütün coinler, 24 saatlik hacme göre.', kosul: [], sirala: ['hacim24', -1] },
   { id: 'al', ad: 'AL işlemi açık', acik: 'AL sinyali vermiş ve kâğıt işlemi süren coinler: henüz hedefe, stopa ya da 14 günlük süreye ulaşmadı. Sonradan işleme kapatılan coinler de listelenir (Özet bölümündeki coin sayısıyla aynı).', kosul: [], hizli: { sinyal: 'al', kapali: true }, sirala: ['d24', -1] },
   { id: 'evren', ad: 'Adaylar', acik: 'AL adayları (dipte bekleyen): en az 14 günlük, kapanış 30 günlük dibin en çok 1,25 katı, 72 saatlik getiri en çok +%15. Sinyal değildir; K1 koşulları tutunca AL verir.', kosul: [], hizli: { sinyal: 'evren' }, sirala: ['vk72', -1] },
   { id: 'hareket', ad: 'Şu an hareketli', acik: 'Son dakikalarda öne çıkanlar: 5 dakikalık hacim ivmesi ≥ ×3 ya da bu saatin hacim hızı ≥ ×3 ya da 5 dakikada en az %2 fiyat hareketi.', kosul: [], f: (r) => r.ivme5 >= 3 || r.hiz >= 3 || Math.abs(r.dk5 || 0) >= 0.02, sirala: ['ivme5', -1] },
