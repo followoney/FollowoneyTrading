@@ -9,6 +9,7 @@ aggr.trade için grafik motoru (`aggr/Followoney.json`) ve erken yükseliş tara
 | `aggr/hucre/`, `aggr/kutuphane/`, `aggr/pine/` | Hücre ekranı, strateji kütüphanesi, Pine kaynakları. |
 | `aggr-uygulama/` | aggr'ı bilgisayarda çalıştıran yerel sunucu. |
 | `tarama/` | Radar ve ileri kayıt betikleri (`npm run radar`, `npm run ileri`). |
+| `alpha-panel/` | Binance Alpha'yı anlık izleyen yerel tarama panosu (`npm run alpha:panel`, ayrıntı `alpha-panel/BENIOKU.md`). |
 | `arastirma/` | Deney ve araştırma kodları; ürün bunlara bağlı değildir. |
 | `belgeler/` | Tasarım belgeleri (likidite zekâsı JSON, mühürler). |
 | `testler/` | `npm test` ile çalışan testler. |

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Alpha Tarama Paneli</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f7fe0'/%3E%3Cpath d='M6 21l6-7 5 4 9-10' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="tema.js"></script>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<a class="atla" href="#tablo">Tabloya geç</a>
+
+<header class="ust">
+  <div class="marka">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--vurgu)"/><path d="M6 21l6-7 5 4 9-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><h1>Alpha Tarama Paneli</h1><p>Binance Alpha · yalnız okur, emir göndermez</p></div>
+  </div>
+  <div class="durumlar" id="durumlar" role="status" aria-live="polite"></div>
+  <div class="ust-sag">
+    <div class="saat" id="saat" title="Yerel saat ve UTC"></div>
+    <button class="dugme" id="dugmeDuraklat" type="button" aria-pressed="false" title="Tablonun yenilenmesini durdurur; veri arkada akmaya devam eder">Duraklat</button>
+    <button class="dugme" id="dugmeSozluk" type="button">Sözlük</button>
+    <button class="dugme simge" id="dugmeTema" type="button" aria-label="Açık ya da koyu tema" title="Tema"></button>
+  </div>
+</header>
+
+<div class="uyari" id="uyari" hidden></div>
+
+<section class="ozet" id="ozet" aria-label="Piyasa özeti"></section>
+
+<section class="arac" aria-label="Tarama">
+  <div class="hazir" id="hazir" role="tablist" aria-label="Hazır taramalar"></div>
+  <div class="suzgec">
+    <label class="ara"><span class="gizli">Coin ara</span><input id="ara" type="search" placeholder="Coin, ad ya da sözleşme ara" autocomplete="off" spellcheck="false"></label>
+    <label class="secim"><span>Zincir</span><select id="zincir"><option value="">Tümü</option></select></label>
+    <label class="secim"><span>Tür</span><select id="tur"><option value="kripto">Kripto</option><option value="hisse">Hisse tokenı</option><option value="hepsi">Tümü</option></select></label>
+    <label class="secim"><span>Vadeli</span><select id="vadeli"><option value="hepsi">Tümü</option><option value="yok">Vadelisi yok</option><option value="var">Vadelisi var</option></select></label>
+    <label class="secim"><span>Sinyal</span><select id="sinyal"><option value="hepsi">Tümü</option><option value="k1">K1 sağlanıyor</option><option value="arm">AR-M eşiği üstü</option><option value="evren">Dipte bekleyen</option><option value="son7">Son 7 günde sinyal</option></select></label>
+    <label class="kutu"><input id="kapali" type="checkbox"><span>Kapalıları göster</span></label>
+    <button class="dugme vurgulu" id="dugmeKosul" type="button">+ Koşul ekle</button>
+    <div class="kosullar" id="kosullar" aria-label="Etkin koşullar"></div>
+    <div class="bosluk"></div>
+    <span class="sayac" id="sayac" role="status" aria-live="polite"></span>
+    <button class="dugme" id="dugmeKaydet" type="button" title="Bu süzgeçleri adıyla sakla">Taramayı kaydet</button>
+    <button class="dugme" id="dugmeBildir" type="button" aria-pressed="false" title="Bu taramaya yeni bir coin girince sesle ve bildirimle haber verir">Bildir</button>
+    <button class="dugme" id="dugmeSutun" type="button">Sütunlar</button>
+    <button class="dugme" id="dugmeYan" type="button" aria-pressed="true" title="Sağdaki canlı akış ve sinyaller sütununu gösterir ya da gizler">Akış</button>
+    <button class="dugme" id="dugmeKopyala" type="button" title="Görünen satırları panoya kopyalar (Excel'e yapıştırılabilir)">Kopyala</button>
+  </div>
+  <div class="alt-satir">
+    <p class="aciklama" id="aciklama"></p>
+    <ul class="kaynaklar" aria-label="Sütun başlığındaki noktaların anlamı">
+      <li><i class="kay liste"></i>Binance listesi (canlı)</li>
+      <li><i class="kay anlik"></i>canlı hesap</li>
+      <li><i class="kay mum"></i>son kapanan saat</li>
+      <li><i class="kay kural"></i>kural</li>
+      <li><i class="kay vadeli"></i>vadeli</li>
+    </ul>
+  </div>
+</section>
+
+<main class="govde">
+  <div class="tablo-kap" id="tabloKap" tabindex="-1">
+    <table id="tablo" aria-label="Alpha coinleri">
+      <thead><tr id="baslik"></tr></thead>
+      <tbody id="satirlar"></tbody>
+    </table>
+    <div class="bos" id="bos" hidden></div>
+  </div>
+  <aside class="yan" aria-label="Canlı akış ve sinyaller">
+    <div class="sekmeler" role="tablist">
+      <button role="tab" id="sekmeAkis" aria-selected="true" aria-controls="akis" type="button">Canlı akış</button>
+      <button role="tab" id="sekmeSinyal" aria-selected="false" aria-controls="sinyaller" type="button">Sinyaller · 14 gün</button>
+    </div>
+    <div class="yan-ic" id="akis" role="tabpanel" aria-labelledby="sekmeAkis"></div>
+    <div class="yan-ic" id="sinyaller" role="tabpanel" aria-labelledby="sekmeSinyal" hidden></div>
+  </aside>
+</main>
+
+<aside class="cekmece" id="cekmece" aria-label="Coin ayrıntısı" hidden></aside>
+
+<dialog id="pencere" aria-labelledby="pencereBaslik"></dialog>
+<div class="bildirimler" id="bildirimler" role="status" aria-live="polite"></div>
+
+<script type="module" src="panel.js"></script>
+</body>
+</html>
