@@ -7,6 +7,12 @@ const SAAT = 3600, GUN = 86400;
 
 export const YENI_SECENEK = [1, 6, 24, 72];          // "yeni" penceresi (saat)
 export const GECMIS_SECENEK = [7, 14, 30, 45];       // geçmiş penceresi (gün)
+/** Süzgeç açıkken dipnotlara eklenen açıklama (meta.borsa → metin; süzgeç kapalıysa boş) */
+export function suzgecNotu(B) {
+  if (!B || !B.suzgec || !(B.suzgec.borsa || B.suzgec.ince)) return '';
+  const adlar = (B.borsalar || []).map((b) => b.ad), liste = adlar.length > 1 ? adlar.slice(0, -1).join(', ') + ' ya da ' + adlar[adlar.length - 1] : adlar[0] || 'büyük bir borsa';
+  return `Süzgeç açık: yalnız ${liste} borsasında da listeli coinler taranır; olağan günlük hacmi ${Number(B.inceUsd).toLocaleString('tr-TR')} doların altındaki coinlerin sinyalleri gösterilmez. Borsa listesi bugünkü duruma göredir: geçmiş sinyaller de bugünkü listeyle süzülür.`;
+}
 export const INCE_USD = 10000;                        // olağan günlük hacmi bunun altındaki coin "ince": bu fiyattan alınıp satılamayabilir
 export const YENI_BOS = { saat: 24, kural: 'hepsi' };
 export const GECMIS_BOS = { gun: 45, kural: 'hepsi', durum: 'hepsi', vadeli: 'hepsi', likit: false, ara: '', sirala: ['t', -1] };
