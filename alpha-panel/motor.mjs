@@ -6,12 +6,15 @@
 //      sinyalSonucu); burada ikinci bir tanım yazılmaz. Evren dışındaki coinler için aynı formüller izlerGenel() içinde yinelenir ve
 //      bir test, evrendeki her satırda iki hesabın aynı sayıyı verdiğini denetler.
 //   2) CANLI değerler: Binance Alpha listesinin o anki alanları, panelin kendi anlık görüntü geçmişi ve içinde bulunulan saatin yarım mumu.
-// Geleceğe bakan tek şey geçmiş sinyallerin "şimdiye kadarki" sonucudur (sinyalSonucu); o da yalnız sinyalden SONRAKİ mumları okur.
+// Geleceğe bakan tek şey geçmiş sinyallerin "şimdiye kadarki" sonucudur (sinyalSonucu, kagitIslem); o da yalnız sinyalden SONRAKİ mumları okur.
 import { uc, diptenSatirlar } from '../tarama/dipten_oz.mjs';
 import { pompaZamanlari } from '../tarama/alpha_evren.mjs';
 import { kuralBak, sinyalSonucu } from '../tarama/ileri_alpha_radar.mjs';
 
-export const GUN = 86400, SAAT = 3600, SOGUMA = 7 * GUN, SINYAL_GUN = 14;
+/** SINYAL_GUN: geçmiş sinyallerin tutulduğu pencere (gün). Sonuç ufku 14 gün (UFUK_SAAT) olduğundan 14 günden eski sinyallerin sonucu kesindir. */
+export const GUN = 86400, SAAT = 3600, SOGUMA = 7 * GUN, SINYAL_GUN = 45, UFUK_SAAT = 336;
+/** Kâğıt işlemin sayıları: depodaki islemE ile aynı (tarama/dipten_oz.mjs): +%100 hedef, −%30 stop, 14 gün, %0,3 maliyet */
+export const ISLEM = { hedef: 1, stop: -0.3, maliyet: 0.003 };
 /** Evrenin (dipte bekleyen) eşikleri: dipten_oz.mjs içindeki koşulun sayıları; yalnız ekranda "neden evrende değil" demek için. */
 export const EVREN = { mum: 720, yas: 14, dip: 1.25, r72: 0.15 };
 
@@ -33,6 +36,8 @@ export class MumDizi {
   }
   get ilkT() { return this.say ? this._t[0] : NaN; }
   get sonT() { return this.say ? this._t[this.say - 1] : NaN; }
+  /** açılış zamanı t olan mumun sırası; yoksa −1 (ikili arama) */
+  bul(t) { let a = 0, b = this.say - 1; while (a <= b) { const q = (a + b) >> 1, v = this._t[q]; if (v === t) return q; if (v < t) a = q + 1; else b = q - 1; } return -1; }
   /** kapanmış mumları sona ekler; yalnız sonT'den büyük ve artan zamanlılar alınır. Dönüş: eklenen sayı */
   ekle(mumlar) {
     let n = 0;
@@ -182,9 +187,24 @@ export function izlerGenel(D, i, bas, B, id) {
   };
 }
 
+/** Bir sinyalin KÂĞIT işlemi, depodaki islemE tanımıyla (sonuç her zaman islemE'ye eşittir; bir test bunu denetler): sinyal mumunun
+ *  kapanışından giriş, sonraki mumlarda önce −%30 stop (aynı mumda ikisi de görülürse stop), sonra +%100 hedef, 14 günde süre biter.
+ *  Dönüş: { durum: 'hedef' | 'stop' | 'sure' | 'acik', E: maliyet düşülmüş sonuç (açıksa son kapanışa göre), saat: girişten sonuca }.
+ *  Yalnız i'den SONRAKİ mumları okur. */
+export function kagitIslem(D, i) {
+  const g = D.c[i], hed = (1 + ISLEM.hedef) * g, stp = (1 + ISLEM.stop) * g, son = Math.min(i + UFUK_SAAT, D.say - 1);
+  for (let q = i + 1; q <= son; q++) {
+    if (D.l[q] <= stp) return { durum: 'stop', E: Math.min(D.o[q], stp) / g - 1 - ISLEM.maliyet, saat: q - i };
+    if (D.h[q] >= hed) return { durum: 'hedef', E: ISLEM.hedef - ISLEM.maliyet, saat: q - i };
+  }
+  return { durum: i + UFUK_SAAT <= D.say - 1 ? 'sure' : 'acik', E: D.c[son] / g - 1 - ISLEM.maliyet, saat: son - i };
+}
+
 /** Bir coinin bütün kapanış hesabı. meta = { id, bas }, KURAL = on_kayit_v5_oneri.json içindeki kurallar dizisi.
  *  Dönüş: { g: izlerGenel (son mum), evren, x: depodaki evren satırı (evrendeyse), kural: { kod: { gecti, p } } (son mum, soğumasız),
- *           sinyal: son 14 günün sinyalleri (kural başına 7 gün soğuma; gölge defterle aynı sıra ve aynı sonuç hesabı) } */
+ *           sinyal: son SINYAL_GUN günün sinyalleri (kural başına 7 gün soğuma; gölge defterle aynı sıra ve aynı sonuç hesabı). Her biri:
+ *             { kod, t, c: giriş (sinyal mumunun kapanışı), p: model puanı, tepe, dip, simdi: girişe oran (14 günlük ufukta), saat, bitti,
+ *               is: kâğıt işlemin durumu, E: kâğıt sonuç, isSaat, tepe90 / vk72 / likit: sinyal anındaki zirveye oran, hacim katı, olağan günlük hacim } } */
 export function coinHesapla(meta, D, B, KURAL) {
   const i = D.say - 1; if (i < 1) return null;
   const g = izlerGenel(D, i, meta.bas, B, meta.id), R = { g, evren: false, x: null, kural: {}, sinyal: [] };
@@ -198,8 +218,9 @@ export function coinHesapla(meta, D, B, KURAL) {
       if (q === i) R.kural[kr.kod] = { gecti, p: son(p) };
       if (!gecti || t - sog[j] < SOGUMA) return;
       sog[j] = t; if (t < basT) return;
-      const s = sinyalSonucu(D, q, false), a = s.acik || { tepe: s.sonuc.kat, dip: s.sonuc.dip, simdi: D.c[i] / D.c[q], saat: i - q };
-      R.sinyal.push({ kod: kr.kod, t, c: D.c[q], p: son(p), tepe: a.tepe, dip: a.dip, simdi: a.simdi, saat: a.saat, bitti: s.sonuc ? 1 : 0 });
+      const s = sinyalSonucu(D, q, false), a = s.acik || { tepe: s.sonuc.kat, dip: s.sonuc.dip, simdi: D.c[i] / D.c[q], saat: i - q }, k = kagitIslem(D, q);
+      R.sinyal.push({ kod: kr.kod, t, c: D.c[q], p: son(p), tepe: a.tepe, dip: a.dip, simdi: a.simdi, saat: a.saat, bitti: s.sonuc ? 1 : 0,
+        is: k.durum, E: yuvarla(k.E, 5), isSaat: k.saat, tepe90: yuvarla(x.tepe90, 4), vk72: yuvarla(Math.exp(x.lv3g), 4), likit: yuvarla(Math.exp(x.llik), 5) });
     });
   }, (t) => t >= basT - SOGUMA);
   return R;
@@ -285,7 +306,8 @@ export function satirYap(L, o) {
   R.k1 = k1 && k1.gecti ? 1 : 0; R.arm = km ? yuvarla(km.p, 5) : null; R.armGecti = km && km.gecti ? 1 : 0;
   // K1'in iki koşulu evren dışında da okunabilsin (ekranda "evrende olsaydı" diye ayrı gösterilir)
   R.k1Kosul = (g.tepe90 <= 0.25 ? 1 : 0) + (g.vk72 >= 1.5 ? 2 : 0);
-  const sonSinyal = (kod) => { const S = H.sinyal.filter((s) => s.kod === kod); return S.length ? S[S.length - 1] : null; };
+  // k1T / armT: kuralın SON 7 GÜNDEKİ (soğuma süresi) sinyali; daha eskisi "Geçmiş sinyaller"dedir, satırda iz bırakmaz
+  const sonSinyal = (kod) => { const S = H.sinyal.filter((s) => s.kod === kod), s = S.length ? S[S.length - 1] : null; return s && g.t - s.t < SOGUMA ? s : null; };
   const s1 = sonSinyal('AR-K1'), sm = sonSinyal('AR-M');
   if (s1) { R.k1T = s1.t; R.k1C = s1.c; }
   if (sm) { R.armT = sm.t; R.armC = sm.c; }

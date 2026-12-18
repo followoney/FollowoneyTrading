@@ -1,0 +1,100 @@
+// ALPHA PANELİ · SİNYAL — "Yeni sinyaller" ve "Geçmiş sinyaller" bölümlerinin saf mantığı (DOM yok; testler/alpha_panel.test.mjs).
+// Bir sinyal = bir kuralın, bir coinin saatlik mumu KAPANDIĞINDA sağlanması (kural başına aynı coinde 7 gün soğuma). Sunucudan gelen kayıt:
+//   { id, s, ad, kod: 'AR-K1' | 'AR-M', t: sinyal mumunun açılışı (sn), c: giriş (o mumun kapanışı, emir defteri fiyatı),
+//     tepe, dip, simdi: girişe oran, saat, is: kâğıt işlemin durumu, E: kâğıt sonuç, isSaat, tepe90, vk72, likit, vadeli, yol, giris, adim }
+// Kâğıt işlem araştırmadaki tanımdır: kapanıştan giriş, +%100 hedef, −%30 stop, 14 gün, %0,3 maliyet. Gerçek emir değildir.
+const SAAT = 3600, GUN = 86400;
+
+export const YENI_SECENEK = [1, 6, 24, 72];          // "yeni" penceresi (saat)
+export const GECMIS_SECENEK = [7, 14, 30, 45];       // geçmiş penceresi (gün)
+export const INCE_USD = 10000;                        // olağan günlük hacmi bunun altındaki coin "ince": bu fiyattan alınıp satılamayabilir
+export const YENI_BOS = { saat: 24, kural: 'hepsi' };
+export const GECMIS_BOS = { gun: 30, kural: 'hepsi', durum: 'hepsi', vadeli: 'hepsi', likit: false, ara: '', sirala: ['t', -1] };
+export const DURUM_AD = { acik: 'Açık', hedef: 'Hedef', stop: 'Stop', sure: 'Süre doldu', bitti: 'Veri bitti' };
+export const KURAL_AD = { 'AR-K1': 'K1', 'AR-M': 'M' };
+
+export const sinyalAnahtar = (s) => s.id + '|' + s.kod + '|' + s.t;
+/** sinyalin oluştuğu an: sinyal mumunun kapanışı (sn) */
+export const kapanisAni = (s) => s.t + SAAT;
+/** özet için dört grup: veri biten (emir defteri kapanan) işlem süre dolmuş sayılır */
+export const grup = (s) => (s.is === 'bitti' ? 'sure' : s.is);
+export const acikMi = (s) => s.is === 'acik';
+
+/** girişten bu yana getiri. Açık işlemde emir defterindeki canlı fiyata göre (r = tablo satırı); satır yoksa son kapanışa göre. */
+export function canliGetiri(s, r) { return r && r.defterFiyat > 0 && !r.mumEski && !(s.c <= 0) ? r.defterFiyat / s.c - 1 : s.simdi - 1; }
+/** kâğıt işlemin ekrandaki sonucu: sonuçlandıysa kesin değer (E); açıksa canlı getiri − maliyet */
+export function sonuc(s, r, maliyet = 0.003) { return acikMi(s) ? canliGetiri(s, r) - maliyet : s.E; }
+/** açık işlemde ufkun dolmasına kalan saat; sonuçlananlarda 0 */
+export function kalanSaat(s, ufukSaat = 336) { return acikMi(s) ? Math.max(0, ufukSaat - s.saat) : 0; }
+
+/** yeni sinyaller: son `saat` saatte kapanan mumlarda oluşanlar (saat = 1 → yalnız son kapanan mum) */
+export function yeniSuz(G, F, sonSaat) {
+  const alt = sonSaat - (F.saat - 1) * SAAT;
+  return G.filter((s) => s.t >= alt && s.t <= sonSaat && (F.kural === 'hepsi' || s.kod === F.kural)).sort((a, b) => b.t - a.t || (a.s < b.s ? -1 : 1));
+}
+export const buSaat = (s, sonSaat) => s.t === sonSaat;
+
+/** geçmiş sinyaller: son `gun` gün; kural, durum, vadeli, olağan hacim ve ada göre süzülür */
+export function gecmisSuz(G, F, sonSaat) {
+  const alt = sonSaat - F.gun * GUN, ara = String(F.ara || '').trim().toLocaleLowerCase('tr-TR');
+  return G.filter((s) => {
+    if (s.t < alt || s.t > sonSaat) return false;
+    if (F.kural !== 'hepsi' && s.kod !== F.kural) return false;
+    if (F.durum !== 'hepsi' && grup(s) !== F.durum) return false;
+    if (F.vadeli === 'var' && s.vadeli !== 1) return false;
+    if (F.vadeli === 'yok' && s.vadeli !== 0) return false;
+    if (F.likit && !(s.likit >= INCE_USD)) return false;
+    if (ara && !(String(s.s).toLocaleLowerCase('tr-TR').includes(ara) || String(s.ad || '').toLocaleLowerCase('tr-TR').includes(ara) || String(s.id).toLowerCase() === ara)) return false;
+    return true;
+  });
+}
+/** sıralama değeri; boş değer her yönde sonda kalsın diye null döner */
+export function siraDegeri(s, k, satir) {
+  const r = satir ? satir.get(s.id) : null;
+  const v = k === 's' ? s.s : k === 'sonuc' ? sonuc(s, r) : k === 'simdi' ? canliGetiri(s, r) : k === 'is' ? ['hedef', 'acik', 'sure', 'stop'].indexOf(grup(s)) : k === 'sure' ? (acikMi(s) ? s.saat : s.isSaat) : s[k];
+  return typeof v === 'number' ? (Number.isFinite(v) ? v : null) : v ?? null;
+}
+export function gecmisSirala(G, [k, yon], satir) {
+  return [...G].sort((a, b) => {
+    const x = siraDegeri(a, k, satir), y = siraDegeri(b, k, satir);
+    if (x === null || y === null) return x === y ? b.t - a.t : x === null ? 1 : -1;
+    if (typeof x === 'string') return yon * x.localeCompare(y, 'tr-TR') || b.t - a.t;
+    return yon * (x - y) || b.t - a.t;
+  });
+}
+
+const medyan = (A) => { const s = A.filter(Number.isFinite).sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+const ortalama = (A) => (A.length ? A.reduce((t, v) => t + v, 0) / A.length : null);
+/** süzülmüş sinyallerin özeti. Oranlar yalnız SONUÇLANAN işlemler üzerinden hesaplanır; açık işlemler ayrı sayılır. */
+export function ozetle(G, satir) {
+  const say = { acik: 0, hedef: 0, stop: 0, sure: 0 }; for (const s of G) say[grup(s)]++;
+  const son = G.filter((s) => !acikMi(s)), acik = G.filter(acikMi), acikG = acik.map((s) => canliGetiri(s, satir ? satir.get(s.id) : null)), sureli = son.filter((s) => grup(s) === 'sure');
+  return {
+    n: G.length, k1: G.filter((s) => s.kod === 'AR-K1').length, arm: G.filter((s) => s.kod === 'AR-M').length, ...say,
+    sonuclanan: son.length, isabet: son.length ? say.hedef / son.length : null, stopOran: son.length ? say.stop / son.length : null,
+    ortE: ortalama(son.map((s) => s.E)), medE: medyan(son.map((s) => s.E)), sureArti: sureli.filter((s) => s.E > 0).length,
+    acikArti: acikG.filter((v) => v > 0).length, acikOrt: ortalama(acikG), medTepe: medyan(G.map((s) => s.tepe - 1)),
+    medLikit: medyan(G.map((s) => s.likit)), ince: G.filter((s) => s.likit < INCE_USD).length,
+  };
+}
+
+/** Menzil çubuğu: −%30 stop solda, +%100 hedef sağda, doğrusal. Taşan değer uca sıkışır. Dönüş 0 … 1. */
+export const MENZIL = { alt: -0.36, ust: 1.06, stop: -0.3, hedef: 1 };
+export function menzilKonum(v) { return Number.isFinite(v) ? Math.min(1, Math.max(0, (v - MENZIL.alt) / (MENZIL.ust - MENZIL.alt))) : null; }
+
+/** "3 g 4 sa", "5 sa" */
+export function sureMetni(saat) { if (!Number.isFinite(saat)) return '–'; const s = Math.max(0, Math.round(saat)), g = Math.floor(s / 24); return g ? (s % 24 ? `${g} g ${s % 24} sa` : `${g} g`) : `${s} sa`; }
+
+/** dağılım grafiğinin dikey ölçeği: en az stop ile hedefi kapsar; stopun altında açılan (boşluklu) işlemler varsa aşağı uzar */
+export function dagilimOlcek(degerler) {
+  const D = degerler.filter(Number.isFinite), alt = Math.min(-0.4, ...D.map((v) => v - 0.05)), ust = Math.max(1.1, ...D.map((v) => v + 0.05));
+  return { alt: Math.max(-1, alt), ust: Math.min(1.6, ust) };
+}
+
+/** panoya kopya (sekmeli, Excel'e yapışır): ondalık virgül, yüzde yerine oran */
+export function gecmisPano(G, satir, tarih) {
+  const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? String(+v.toPrecision(6)).replace('.', ',') : ''), temiz = (m) => String(m ?? '').replace(/[\t\r\n]+/g, ' ');
+  const B = ['Coin', 'Ad', 'Kimlik', 'Kural', 'Sinyal kapanışı', 'Giriş', 'Durum', 'Kâğıt sonuç', 'Şimdi', 'Tepe', 'Dip', 'Olağan günlük hacim (USD)', 'Zirveye oran', '72 saatlik hacim katı', 'Vadeli'];
+  const S = G.map((s) => { const r = satir ? satir.get(s.id) : null; return [temiz(s.s), temiz(s.ad), s.id, KURAL_AD[s.kod] || s.kod, tarih(kapanisAni(s)), n(s.c), DURUM_AD[s.is] || s.is, n(sonuc(s, r)), n(canliGetiri(s, r)), n(s.tepe - 1), n(s.dip - 1), n(s.likit), n(s.tepe90), n(s.vk72), s.vadeli === 1 ? 'var' : s.vadeli === 0 ? 'yok' : ''].join('\t'); });
+  return [B.join('\t'), ...S].join('\n');
+}
