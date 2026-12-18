@@ -9,9 +9,20 @@ export const YENI_SECENEK = [1, 6, 24, 72];          // "yeni" penceresi (saat)
 export const GECMIS_SECENEK = [7, 14, 30, 45];       // geçmiş penceresi (gün)
 export const INCE_USD = 10000;                        // olağan günlük hacmi bunun altındaki coin "ince": bu fiyattan alınıp satılamayabilir
 export const YENI_BOS = { saat: 24, kural: 'hepsi' };
-export const GECMIS_BOS = { gun: 30, kural: 'hepsi', durum: 'hepsi', vadeli: 'hepsi', likit: false, ara: '', sirala: ['t', -1] };
+export const GECMIS_BOS = { gun: 45, kural: 'hepsi', durum: 'hepsi', vadeli: 'hepsi', likit: false, ara: '', sirala: ['t', -1] };
 export const DURUM_AD = { acik: 'Açık', hedef: 'Hedef', stop: 'Stop', sure: 'Süre doldu', bitti: 'Veri bitti' };
-export const KURAL_AD = { 'AR-K1': 'K1', 'AR-M': 'M' };
+export const KURAL_AD = { 'AR-K1': 'K1', 'AR-M': 'AR-M' };
+export const KURAL_UZUN = { 'AR-K1': 'K1 · Uyanan Alpha', 'AR-M': 'AR-M · puan modeli' };
+/** kuralın bir cümlelik düz anlatımı ("Neden AL" satırı, ipuçları, sözlük) */
+export const KURAL_ACIK = { 'AR-K1': 'dipte bekleyen coinde hacim uyandı', 'AR-M': 'hacim, fiyat ve konum izlerinden hesaplanan puan eşiği aştı' };
+/** hedef ve stop oranının yazımı: tam sayıysa ondalıksız (+%100, −%30), değilse en çok bir ondalık */
+export function duzeyYuzde(v) { if (!Number.isFinite(v)) return '–'; const p = Math.round(Math.abs(v) * 1000) / 10; return (v < 0 ? '−' : '+') + '%' + String(p).replace('.', ','); }
+/** Bu tarayıcının bütün sinyalleri AL (alım, yükseliş beklentisi) yönündedir; SAT (açığa satış) sinyali yoktur. */
+export const YON = 'AL';
+/** durumun cümle içindeki uzun adı */
+export const DURUM_UZUN = { acik: 'Açık', hedef: 'Hedefe ulaştı', stop: 'Stop oldu', sure: 'Süre doldu', bitti: 'Veri bitti' };
+/** kâğıt işlemin varsayılan düzeyleri (sunucudaki ISLEM ile aynı; arayüz meta.kural.islem'i kullanır, bu yalnız yedektir) */
+export const ISLEM_BOS = { hedef: 1, stop: -0.3, maliyet: 0.003 };
 
 export const sinyalAnahtar = (s) => s.id + '|' + s.kod + '|' + s.t;
 /** sinyalin oluştuğu an: sinyal mumunun kapanışı (sn) */
@@ -20,10 +31,28 @@ export const kapanisAni = (s) => s.t + SAAT;
 export const grup = (s) => (s.is === 'bitti' ? 'sure' : s.is);
 export const acikMi = (s) => s.is === 'acik';
 
+/** kâğıt işlemin fiyat düzeyleri: giriş (sinyal mumunun kapanışı), hedef ve stop fiyatı */
+export function duzeyler(s, islem = ISLEM_BOS) { const g = s.c > 0 ? s.c : null; return { giris: g, hedef: g === null ? null : g * (1 + islem.hedef), stop: g === null ? null : g * (1 + islem.stop) }; }
+/** Tablo satırının sinyal durumu (r = satır; alanlar motor.mjs → satirYap: sT, sKod, sC, sIs, sE, evren, k1Kosul).
+ *  tur: 'yeni' (son kapanan saatte AL verdi) · 'acik' (AL verdi, kâğıt işlem sürüyor) · 'hedef' | 'stop' | 'sure' (son 7 günde AL verdi, işlem bitti)
+ *       · 'aday' (evrende, sinyal yok; kosul = K1'in tutan koşulları: 1 fiyat, 2 hacim) · 'yok' */
+const SON_GUN = 7;   // biten işlemin tabloda kaldığı süre (kuralın soğuma süresiyle aynı)
+export function satirDurum(r, sonSaat) {
+  if (r && r.sT) {
+    const ortak = { kod: r.sKod, t: r.sT, c: r.sC };
+    if (r.sIs === 'acik') return { tur: r.sT === sonSaat ? 'yeni' : 'acik', ...ortak, getiri: r.defterFiyat > 0 && r.sC > 0 && !r.mumEski ? r.defterFiyat / r.sC - 1 : null };
+    // biten işlem yalnız son 7 gündeyse satırda durur (mumu geride kalan coinde sunucunun ölçüsü son mumudur; burada saat esas alınır)
+    if (!(sonSaat - r.sT >= SON_GUN * 86400)) return { tur: r.sIs === 'hedef' || r.sIs === 'stop' ? r.sIs : 'sure', ...ortak, E: typeof r.sE === 'number' ? r.sE : null };
+  }
+  if (r && r.evren) return { tur: 'aday', kosul: r.k1Kosul || 0 };
+  return { tur: 'yok' };
+}
+
 /** girişten bu yana getiri. Açık işlemde emir defterindeki canlı fiyata göre (r = tablo satırı); satır yoksa son kapanışa göre. */
 export function canliGetiri(s, r) { return r && r.defterFiyat > 0 && !r.mumEski && !(s.c <= 0) ? r.defterFiyat / s.c - 1 : s.simdi - 1; }
-/** kâğıt işlemin ekrandaki sonucu: sonuçlandıysa kesin değer (E); açıksa canlı getiri − maliyet */
-export function sonuc(s, r, maliyet = 0.003) { return acikMi(s) ? canliGetiri(s, r) - maliyet : s.E; }
+/** kâğıt işlemin ekrandaki sonucu: sonuçlandıysa kesin değer (E, maliyet düşülmüş); açıksa girişten bu yana değişim (canlı getiri).
+ *  Açık işlemde maliyet düşülmez: her yerde aynı sayı görünür ("girişten beri"); maliyet işlem kapanınca sonuca girer. */
+export function sonuc(s, r) { return acikMi(s) ? canliGetiri(s, r) : s.E; }
 /** açık işlemde ufkun dolmasına kalan saat; sonuçlananlarda 0 */
 export function kalanSaat(s, ufukSaat = 336) { return acikMi(s) ? Math.max(0, ufukSaat - s.saat) : 0; }
 
@@ -92,9 +121,9 @@ export function dagilimOlcek(degerler) {
 }
 
 /** panoya kopya (sekmeli, Excel'e yapışır): ondalık virgül, yüzde yerine oran */
-export function gecmisPano(G, satir, tarih) {
+export function gecmisPano(G, satir, tarih, islem = ISLEM_BOS) {
   const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? String(+v.toPrecision(6)).replace('.', ',') : ''), temiz = (m) => String(m ?? '').replace(/[\t\r\n]+/g, ' ');
-  const B = ['Coin', 'Ad', 'Kimlik', 'Kural', 'Sinyal kapanışı', 'Giriş', 'Durum', 'Kâğıt sonuç', 'Şimdi', 'Tepe', 'Dip', 'Olağan günlük hacim (USD)', 'Zirveye oran', '72 saatlik hacim katı', 'Vadeli'];
-  const S = G.map((s) => { const r = satir ? satir.get(s.id) : null; return [temiz(s.s), temiz(s.ad), s.id, KURAL_AD[s.kod] || s.kod, tarih(kapanisAni(s)), n(s.c), DURUM_AD[s.is] || s.is, n(sonuc(s, r)), n(canliGetiri(s, r)), n(s.tepe - 1), n(s.dip - 1), n(s.likit), n(s.tepe90), n(s.vk72), s.vadeli === 1 ? 'var' : s.vadeli === 0 ? 'yok' : ''].join('\t'); });
+  const B = ['Coin', 'Ad', 'Kimlik', 'Yön', 'Kural', 'Sinyal kapanışı', 'Giriş', 'Hedef fiyatı', 'Stop fiyatı', 'Durum', 'Kâğıt sonuç', 'Şimdi', 'Tepe', 'Dip', 'Olağan günlük hacim (USD)', 'Zirveye oran', '72 saatlik hacim katı', 'Vadeli'];
+  const S = G.map((s) => { const r = satir ? satir.get(s.id) : null, d = duzeyler(s, islem); return [temiz(s.s), temiz(s.ad), s.id, YON, KURAL_AD[s.kod] || s.kod, tarih(kapanisAni(s)), n(s.c), n(d.hedef), n(d.stop), DURUM_AD[s.is] || s.is, n(sonuc(s, r)), n(canliGetiri(s, r)), n(s.tepe - 1), n(s.dip - 1), n(s.likit), n(s.tepe90), n(s.vk72), s.vadeli === 1 ? 'var' : s.vadeli === 0 ? 'yok' : ''].join('\t'); });
   return [B.join('\t'), ...S].join('\n');
 }

@@ -12,7 +12,7 @@ export const KOLONLAR = [
   { k: 'dk5', ad: '5 dk', uzun: '5 dakikalık değişim', grup: 'Fiyat', tip: 'yuzde', kaynak: 'anlik', vars: 1, tanim: 'Yaklaşık 5 dakika önceki liste fiyatına göre değişim. Panel en az 5 dakikadır açıksa dolar.' },
   { k: 'dk15', ad: '15 dk', uzun: '15 dakikalık değişim', grup: 'Fiyat', tip: 'yuzde', kaynak: 'anlik', tanim: 'Yaklaşık 15 dakika önceki liste fiyatına göre değişim.' },
   { k: 'dk60', ad: '60 dk', uzun: '60 dakikalık değişim', grup: 'Fiyat', tip: 'yuzde', kaynak: 'anlik', tanim: 'Yaklaşık 60 dakika önceki liste fiyatına göre değişim. Panel en az 1 saattir açıksa dolar.' },
-  { k: 'saatIci', ad: 'Saat içi', uzun: 'Saat içi değişim (emir defteri)', grup: 'Fiyat', tip: 'yuzde', kaynak: 'yarim', vars: 1, tanim: 'İçinde bulunulan saatin yarım mumunun son fiyatı ÷ son kapanan saatin kapanışı − 1. Emir defterinde bu saatin başından bu yana değişim; bu saatte işlem olmadıysa %0. Sıcak coinlerde dakikada bir, ötekilerde 10 dakikada bir yenilenir.' },
+  { k: 'saatIci', ad: 'Bu saat', uzun: 'Saat içi değişim (emir defteri)', grup: 'Fiyat', tip: 'yuzde', kaynak: 'yarim', vars: 1, tanim: 'İçinde bulunulan saatin yarım mumunun son fiyatı ÷ son kapanan saatin kapanışı − 1. Emir defterinde bu saatin başından bu yana değişim; bu saatte işlem olmadıysa %0. Sıcak coinlerde dakikada bir, ötekilerde 10 dakikada bir yenilenir.' },
   { k: 'r1', ad: 'Son saat', uzun: 'Son kapanan saatin getirisi', grup: 'Fiyat', tip: 'yuzde', kaynak: 'mum', tanim: 'Son kapanan saatlik mumun kapanışı ÷ bir önceki kapanış − 1.' },
   { k: 'r3', ad: '3 sa', uzun: '3 saatlik getiri (kapanış)', grup: 'Fiyat', tip: 'yuzde', kaynak: 'mum', tanim: 'Son kapanış ÷ 3 saat önceki kapanış − 1.' },
   { k: 'd24', ad: '24 sa', uzun: '24 saatlik değişim (Binance)', grup: 'Fiyat', tip: 'yuzde', kaynak: 'liste', vars: 1, tanim: 'Binance Alpha listesinin verdiği 24 saatlik değişim.' },
@@ -28,23 +28,23 @@ export const KOLONLAR = [
   { k: 'hacim24', ad: '24 sa hacim', uzun: '24 saatlik hacim (liste, toplam)', grup: 'Hacim · canlı', tip: 'usd', kaynak: 'liste', vars: 1, tanim: 'Binance Alpha listesindeki 24 saatlik toplam hacim (USD). Zincir üstü işlemleri de içerir; emir defteri mumlarının hacminden büyüktür.' },
   { k: 'islem24', ad: '24 sa işlem', uzun: '24 saatlik işlem sayısı (liste)', grup: 'Hacim · canlı', tip: 'sayi', kaynak: 'liste', tanim: 'Listedeki 24 saatlik işlem sayısı.' },
   { k: 'islemBoy24', ad: 'Ort. işlem', uzun: 'Ortalama işlem büyüklüğü (24 sa)', grup: 'Hacim · canlı', tip: 'usd', kaynak: 'liste', tanim: '24 saatlik hacim ÷ 24 saatlik işlem sayısı (USD).' },
-  { k: 'ivme5', ad: 'İvme 5 dk', uzun: 'Hacim ivmesi (5 dk)', grup: 'Hacim · canlı', tip: 'kat', kaynak: 'anlik', vars: 1, tanim: 'Son 5 dakikada 24 saatlik hacme NET eklenen tutar ÷ ortalama 5 dakikalık hacim (24 sa hacim ÷ 288). Yaklaşıktır: 24 saat önceki hacim pencereden çıktıkça net tutar küçülür. 24 saatlik hacmi 1.000 doların altındaki coinlerde hesaplanmaz.' },
+  { k: 'ivme5', ad: '5 dk hacim hızı', uzun: 'Hacim ivmesi (5 dk)', grup: 'Hacim · canlı', tip: 'kat', kaynak: 'anlik', tanim: 'Son 5 dakikada 24 saatlik hacme NET eklenen tutar ÷ ortalama 5 dakikalık hacim (24 sa hacim ÷ 288). Yaklaşıktır: 24 saat önceki hacim pencereden çıktıkça net tutar küçülür. 24 saatlik hacmi 1.000 doların altındaki coinlerde hesaplanmaz.' },
   { k: 'hacim5', ad: '5 dk hacim', uzun: 'Son 5 dakikada eklenen hacim', grup: 'Hacim · canlı', tip: 'usd', kaynak: 'anlik', tanim: 'Son 5 dakikada 24 saatlik hacme net eklenen tutar (USD, yaklaşık).' },
   { k: 'islemIvme5', ad: 'İşlem ivmesi', uzun: 'İşlem sayısı ivmesi (5 dk)', grup: 'Hacim · canlı', tip: 'kat', kaynak: 'anlik', tanim: 'Son 5 dakikada eklenen işlem sayısı ÷ ortalama 5 dakikalık işlem sayısı.' },
-  { k: 'hiz', ad: 'Saat hızı', uzun: 'Bu saatin hacim hızı', grup: 'Hacim · canlı', tip: 'kat', kaynak: 'yarim', vars: 1, tanim: 'İçinde bulunulan saatin şu ana kadarki emir defteri hacmi ÷ (olağan saatlik hacim × saatin geçen kısmı). 1 = olağan hız. İlk 10 dakikada pay 10 dakika sayılır. Sıcak coinlerde dakikada bir, ötekilerde 10 dakikada bir yenilenir.' },
+  { k: 'hiz', ad: 'Bu saat hacim hızı', uzun: 'Bu saatin hacim hızı', grup: 'Hacim · canlı', tip: 'kat', kaynak: 'yarim', tanim: 'İçinde bulunulan saatin şu ana kadarki emir defteri hacmi ÷ (olağan saatlik hacim × saatin geçen kısmı). 1 = olağan hız. İlk 10 dakikada pay 10 dakika sayılır. Sıcak coinlerde dakikada bir, ötekilerde 10 dakikada bir yenilenir.' },
   { k: 'hl', ad: 'Hacim/Likidite', uzun: '24 sa hacim ÷ likidite', grup: 'Hacim · canlı', tip: 'kat', kaynak: 'liste', tanim: 'Listedeki 24 saatlik hacmin havuz likiditesine oranı. Havuzun günde kaç kez döndüğü.' },
   { k: 'hm', ad: 'Hacim/PD', uzun: '24 sa hacim ÷ piyasa değeri', grup: 'Hacim · canlı', tip: 'oran', kaynak: 'liste', tanim: 'Listedeki 24 saatlik hacmin piyasa değerine oranı.' },
   // ── Hacim · mum izleri ──
-  { k: 'vk1', ad: 'Son saat ×', uzun: 'Son saatin hacim katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', tanim: 'Son kapanan saatin hacmi ÷ olağan saatlik hacim. Olağan = önceki 30 tam günün günlük hacim medyanı ÷ 24.' },
-  { k: 'vk3', ad: '3 sa ×', uzun: '3 saatlik hacim katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', tanim: 'Son 3 saatin hacmi ÷ olağan 3 saatlik hacim.' },
-  { k: 'vk24', ad: '24 sa ×', uzun: '24 saatlik hacim katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', vars: 1, tanim: 'Son 24 saatin hacmi ÷ olağan günlük hacim (tarayıcının lv1g izinin katı).' },
-  { k: 'vk72', ad: '72 sa ×', uzun: '72 saatlik hacim katı (K1 izi)', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', vars: 1, tanim: 'Son 72 saatin hacmi ÷ olağan 72 saatlik hacim (tarayıcının lv3g izinin katı). K1 kuralı en az 1,5 ister.' },
-  { k: 'vk7g', ad: '7 gün ×', uzun: '7 günlük hacim katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', tanim: 'Son 168 saatin hacmi ÷ olağan 7 günlük hacim.' },
+  { k: 'vk1', ad: 'Hacim artışı son saat', uzun: 'Son saatin hacim katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', tanim: 'Son kapanan saatin hacmi ÷ olağan saatlik hacim. Olağan = önceki 30 tam günün günlük hacim medyanı ÷ 24.' },
+  { k: 'vk3', ad: 'Hacim artışı 3 sa', uzun: '3 saatlik hacim katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', tanim: 'Son 3 saatin hacmi ÷ olağan 3 saatlik hacim.' },
+  { k: 'vk24', ad: 'Hacim artışı 24 sa', uzun: '24 saatlik hacim katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', vars: 1, tanim: 'Son 24 saatin hacmi ÷ olağan günlük hacim (tarayıcının lv1g izinin katı).' },
+  { k: 'vk72', ad: 'Hacim artışı 3 gün', uzun: '72 saatlik hacim katı (K1 izi)', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', vars: 1, tanim: 'Son 72 saatin hacmi ÷ olağan 72 saatlik hacim (tarayıcının lv3g izinin katı). K1 kuralı en az 1,5 ister.' },
+  { k: 'vk7g', ad: 'Hacim artışı 7 gün', uzun: '7 günlük hacim katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', tanim: 'Son 168 saatin hacmi ÷ olağan 7 günlük hacim.' },
   { k: 'nk72', ad: 'İşlem 72 sa ×', uzun: '72 saatlik işlem sayısı katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', tanim: 'Son 72 saatin işlem sayısı ÷ olağan (30 günlük medyandan).' },
   { k: 'szKat', ad: 'İşlem boyu ×', uzun: 'Ortalama işlem büyüklüğü katı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', tanim: 'Son 72 saatin ortalama işlem büyüklüğü ÷ olağan büyüklük. 1 üstü: işlemler büyüyor.' },
   { k: 'vz72', ad: 'Hacim z', uzun: 'Sağlam hacim z değeri (72 sa)', grup: 'Hacim · mum izleri', tip: 'z', kaynak: 'mum', tanim: 'Son 72 saatin ortalama saatlik hacminin logaritması, 30 günlük log-medyan ve MAD ile ölçeklenmiş (Uyanan Alpha PRO izleri).' },
   { k: 'nz72', ad: 'İşlem z', uzun: 'Sağlam işlem z değeri (72 sa)', grup: 'Hacim · mum izleri', tip: 'z', kaynak: 'mum', tanim: 'Aynı ölçek, işlem sayısı için.' },
-  { k: 'medHacim', ad: 'Olağan hacim', uzun: 'Olağan günlük hacim (30 gün medyanı)', grup: 'Hacim · mum izleri', tip: 'usd', kaynak: 'mum', vars: 1, tanim: 'Önceki 30 tam günün günlük emir defteri hacminin medyanı (USD). Araştırmada kâğıt kazancı günde 10 bin doların altındaki coinlerden geldi; alınabilirlik için bu sütuna bakın.' },
+  { k: 'medHacim', ad: 'Olağan günlük hacim', uzun: 'Olağan günlük hacim (30 gün medyanı)', grup: 'Hacim · mum izleri', tip: 'usd', kaynak: 'mum', vars: 1, tanim: 'Önceki 30 tam günün günlük emir defteri hacminin medyanı (USD). Araştırmada kâğıt kazancı günde 10 bin doların altındaki coinlerden geldi; alınabilirlik için bu sütuna bakın.' },
   { k: 'mhacim24', ad: '24 sa parite', uzun: 'Son 24 saatin parite hacmi', grup: 'Hacim · mum izleri', tip: 'usd', kaynak: 'mum', tanim: 'Son 24 kapanmış saatin emir defteri hacmi (USD), mumların alındığı paritede.' },
   { k: 'sessiz', ad: '7g/30g', uzun: 'Son 7 gün ÷ 30 gün hacim medyanı', grup: 'Hacim · mum izleri', tip: 'kat', kaynak: 'mum', tanim: 'Son 7 günün günlük hacim medyanı ÷ 30 günün medyanı. 1 altı: son hafta sessiz.' },
   { k: 'hacimEgim', ad: 'Hacim eğimi', uzun: '14 günlük hacim eğimi', grup: 'Hacim · mum izleri', tip: 'z', kaynak: 'mum', tanim: 'Son 14 günün günlük log-hacmine uydurulan doğrunun eğimi. Artı: hacim günden güne artıyor.' },
@@ -59,16 +59,16 @@ export const KOLONLAR = [
   { k: 'yukDip', ad: 'Yükselen dip', uzun: 'Yükselen dip', grup: 'Konum', tip: 'yuzde', kaynak: 'mum', tanim: 'Son 72 saatin dibi ÷ son 240 saatin dibi − 1. Artı: dipler yükseliyor.' },
   { k: 'oyn', ad: 'Oynaklık ×', uzun: 'Oynaklık oranı (72 sa ÷ 30 gün)', grup: 'Konum', tip: 'kat', kaynak: 'mum', tanim: 'Son 72 saatin saatlik getiri oynaklığı ÷ son 30 günün oynaklığı.' },
   // ── Liste bilgisi ──
-  { k: 'likidite', ad: 'Likidite', uzun: 'Havuz likiditesi', grup: 'Liste bilgisi', tip: 'usd', kaynak: 'liste', vars: 1, tanim: 'Binance Alpha listesindeki havuz likiditesi (USD).' },
-  { k: 'mcap', ad: 'Piyasa değeri', uzun: 'Piyasa değeri', grup: 'Liste bilgisi', tip: 'usd', kaynak: 'liste', vars: 1, tanim: 'Dolaşımdaki arz × fiyat (liste).' },
+  { k: 'likidite', ad: 'Likidite', uzun: 'Havuz likiditesi', grup: 'Liste bilgisi', tip: 'usd', kaynak: 'liste', tanim: 'Binance Alpha listesindeki havuz likiditesi (USD).' },
+  { k: 'mcap', ad: 'Piyasa değeri', uzun: 'Piyasa değeri', grup: 'Liste bilgisi', tip: 'usd', kaynak: 'liste', tanim: 'Dolaşımdaki arz × fiyat (liste).' },
   { k: 'fdv', ad: 'TSD', uzun: 'Tam seyreltilmiş değer', grup: 'Liste bilgisi', tip: 'usd', kaynak: 'liste', tanim: 'Toplam arz × fiyat (liste).' },
   { k: 'dolasim', ad: 'Dolaşım', uzun: 'Dolaşım oranı', grup: 'Liste bilgisi', tip: 'oran', kaynak: 'liste', tanim: 'Dolaşımdaki arz ÷ toplam arz.' },
-  { k: 'sahip', ad: 'Sahip', uzun: 'Sahip sayısı', grup: 'Liste bilgisi', tip: 'sayi', kaynak: 'liste', vars: 1, tanim: 'Listedeki cüzdan (sahip) sayısı.' },
+  { k: 'sahip', ad: 'Sahip', uzun: 'Sahip sayısı', grup: 'Liste bilgisi', tip: 'sayi', kaynak: 'liste', tanim: 'Listedeki cüzdan (sahip) sayısı.' },
   { k: 'lm', ad: 'Likidite/PD', uzun: 'Likidite ÷ piyasa değeri', grup: 'Liste bilgisi', tip: 'oran', kaynak: 'liste', tanim: 'Havuz likiditesinin piyasa değerine oranı.' },
   { k: 'carpan', ad: 'Puan ×', uzun: 'Alpha puan çarpanı', grup: 'Liste bilgisi', tip: 'sayi', kaynak: 'liste', tanim: 'Binance Alpha puanında işlem hacmine uygulanan çarpan (1, 2 ya da 4).' },
-  { k: 'yas', ad: 'Yaş', uzun: 'Alpha\'ya listelenmeden bu yana', grup: 'Liste bilgisi', tip: 'gun', kaynak: 'liste', vars: 1, tanim: 'Alpha\'ya listelendiği andan bu yana geçen gün. "Dipte bekleyen" evreni en az 14 gün ister.' },
+  { k: 'yas', ad: 'Yaş', uzun: 'Alpha\'ya listelenmeden bu yana', grup: 'Liste bilgisi', tip: 'gun', kaynak: 'liste', tanim: 'Alpha\'ya listelendiği andan bu yana geçen gün. "Dipte bekleyen" evreni en az 14 gün ister.' },
   // ── Sinyal ──
-  { k: 'sinyal', ad: 'Sinyal', uzun: 'Kural durumu', grup: 'Sinyal', tip: 'sinyal', kaynak: 'kural', vars: 1, siralanmaz: 0, tanim: 'K1: Uyanan Alpha koşulu son kapanan saatte sağlanıyor. M: AR-M puanı eşiğin üstünde. Dip: coin "dipte bekleyen" evreninde. Soluk rozet: son 7 günde sinyal verdi, şu an koşul sağlanmıyor.' },
+  { k: 'sinyal', ad: 'Sinyal', uzun: 'Sinyal durumu', grup: 'Sinyal', tip: 'sinyal', kaynak: 'kural', vars: 1, siralanmaz: 0, tanim: 'AL: coin bir AL (alım) sinyali verdi; yanındaki yazı kâğıt işlemin durumudur (yeni, açık ve şu anki getirisi, hedefe ulaştı, stop oldu, süre doldu). Aday: coin "dipte bekleyen" evreninde, henüz sinyal vermedi; yanındaki noktalar K1 kuralının iki koşulundan kaçının tuttuğunu gösterir. Bu tarayıcı yalnız AL sinyali üretir; SAT sinyali yoktur.' },
   { k: 'arm', ad: 'AR-M puanı', uzun: 'AR-M model puanı', grup: 'Sinyal', tip: 'z', kaynak: 'kural', tanim: 'Mühürlenmemiş öneri dosyasındaki lojistik modelin puanı (yalnız evrendeki coinlerde). Eşik −0,716 (öğrenme döneminin üst %1\'i). Bağlam izleri panelde Alpha mumlarından yaklaşık hesaplanır.' },
   { k: 'oncekiPompa', ad: 'Önceki pompa', uzun: 'Önceki pompa sayısı', grup: 'Sinyal', tip: 'sayi', kaynak: 'mum', tanim: 'Coinin geçmişinde kapanışın 14 günlük dibin 2 katına ilk kez çıktığı olay sayısı. Geçmişin tamamı inene kadar eksik olabilir.' },
   { k: 'sonPompaGun', ad: 'Son pompa', uzun: 'Son pompadan bu yana (gün)', grup: 'Sinyal', tip: 'gun', kaynak: 'mum', tanim: 'Coinin son pompa başlangıcından bu yana geçen gün (en çok 365; hiç yoksa 365).' },
@@ -84,6 +84,8 @@ export const KOLONLAR = [
   { k: 'mumSay', ad: 'Mum sayısı', uzun: 'Önbellekteki saatlik mum sayısı', grup: 'Kimlik ve veri', tip: 'sayi', kaynak: 'mum', tanim: 'Bu coin için eldeki kapanmış saatlik mum sayısı. 2160\'tan azsa 90 günlük zirve daha kısa pencereden hesaplanır.' },
 ];
 export const KOLON = Object.fromEntries(KOLONLAR.map((c) => [c.k, c]));
+/** tablo başlığının üstündeki grup adı: "Hacim · canlı" ve "Hacim · mum izleri" tek başlıkta (Hacim) toplanır */
+export const ustGrup = (c) => c.grup.split(' · ')[0];
 
 // ───────────────────────────── Biçimler (Türkçe) ─────────────────────────────
 const TR = 'tr-TR', nf = (o) => new Intl.NumberFormat(TR, o);
@@ -115,7 +117,10 @@ export function yuzdeYaz(v, isaret = true) {
   const s = a >= 1000 ? NF.tam.format(a) : a >= 100 ? NF.tam.format(a) : a >= 10 ? NF.bir.format(a) : NF.iki.format(a);
   return (p < 0 ? '−' : isaret && p > 0 ? '+' : '') + '%' + s;
 }
-export function usdYaz(v) { if (yok(v)) return BOS; const a = Math.abs(v); return (v < 0 ? '−' : '') + '$' + (a >= 100 ? kisaYaz(a, 2) : a >= 1 ? NF.iki.format(a) : a === 0 ? '0' : nf({ maximumSignificantDigits: 2 }).format(a)); }
+export function usdYaz(v) { if (yok(v)) return BOS; const a = Math.abs(v); return (v < 0 ? '−' : '') + '$' + (a >= 1 ? kisaYaz(a, 2) : a === 0 ? '0' : nf({ maximumSignificantDigits: 2 }).format(a)); }   // 1 doların üstünde kuruş yazılmaz: "$13,88" ile "$13.438" karışmasın
+const ZINCIR_KISA = { solana: 'SOL', ethereum: 'ETH', base: 'BASE', arbitrum: 'ARB', bsc: 'BSC', sui: 'SUI', tron: 'TRON', linea: 'LINEA', sonic: 'SONIC', polygon: 'POL', optimism: 'OP', avalanche: 'AVAX', aptos: 'APT', ton: 'TON' };
+/** zincir adının rozet yazımı: bilinenler alışılmış kısaltmayla, bilinmeyenler tam adıyla (en çok 10 harf) */
+export const zincirKisa = (z) => { const a = String(z || '').trim(); return ZINCIR_KISA[a.toLowerCase()] || (a.length <= 5 ? a.toUpperCase() : a.slice(0, 10)); };
 export function katYaz(v) { if (yok(v)) return BOS; const a = Math.abs(v); return (v < 0 ? '−' : '') + '×' + (a >= 1000 ? kisaYaz(a, 1) : a >= 100 ? NF.tam.format(v) : a >= 10 ? NF.bir.format(v) : NF.iki.format(v)); }
 export function sayiYaz(v) { if (yok(v)) return BOS; return (v < 0 ? '−' : '') + kisaYaz(Math.abs(v), 1); }
 export function zYaz(v) { if (yok(v)) return BOS; return (v < 0 ? '−' : v > 0 ? '+' : '') + NF.iki.format(Math.abs(v)); }
@@ -144,7 +149,7 @@ export function hucreYaz(c, r) {
 }
 /** sıralama ve süzme için sayısal değer (sinyal sütunu için sıra puanı) */
 export function sayisal(c, r) {
-  if (c.k === 'sinyal') return (r.k1 ? 4 : 0) + (r.armGecti ? 2 : 0) + (r.evren ? 1 : 0) + (r.k1T || r.armT ? 0.5 : 0);
+  if (c.k === 'sinyal') return (r.sIs === 'acik' ? 8 : 0) + (r.k1 ? 4 : 0) + (r.armGecti ? 2 : 0) + (r.evren ? 1 : 0) + (r.sT || r.k1T || r.armT ? 0.5 : 0);
   const v = r[c.k]; return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 /** saat ve tarih: yerel saat dilimi */

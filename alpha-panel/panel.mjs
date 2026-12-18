@@ -12,6 +12,8 @@ import { ARALIK_SN } from './kaynak.mjs';
 const SAYFA = 1500, PENCERE = 3000;
 /** "yeni sinyal" penceresi (saat): durum yanıtı bu kadar geriye bakar; arayüz 1 / 6 / 24 / 72 saat seçenekleri sunar */
 export const YENI_SAAT = 72;
+/** "Son patlamalar" kutusunun penceresi (gün) */
+export const POMPA_GUN = 14;
 export const VARSAYILAN = { sicakSn: 60, ilikSn: 600, sicakAdet: 30, istemciSn: 90, baglamMs: 20000, olayAdet: 300, kapaliGun: 35 };
 
 export class Panel {
@@ -215,12 +217,15 @@ export class Panel {
     const su = this.sn, sonSaat = this.sonSaat; let ciftli = 0, hazir = 0, guncel = 0, tam = 0, mumsuz = 0, acik = 0;
     for (const c of this.coin.values()) { if (c.L.kapali) continue; acik++; if (!c.parite || c.yok || !c.pariteAcik) { mumsuz++; continue; } ciftli++; if (c.M) { hazir++; if (c.M.sonT >= sonSaat) guncel++; if (c.tam) tam++; } }
     const K1 = this.KURAL.find((k) => k.kod === 'AR-K1'), KM = this.KURAL.find((k) => k.kod === 'AR-M');
+    // son POMPA_GUN günün pompa başlangıçları (yeniden eskiye): Özet bölümündeki "Son patlamalar" kutusu için [coin kimliği, mumun açılışı]
+    const P = this.B.POMPA, pAlt = sonSaat - POMPA_GUN * GUN, pompalar = [];
+    for (let j = P.length - 1; j >= 0 && P[j].t > pAlt && pompalar.length < 200; j--) if (P[j].t <= sonSaat) pompalar.push([P[j].s, P[j].t]);
     return {
       an: su, baslangic: Math.floor(this.baslangic / 1000), surum: this.surum, kivSurum: this.kivSurum, listeAn: this.listeAn, listeKontrol: this.listeKontrol, listeHata: this.listeHata,
       sonSaat, mum: { acik, ciftli, hazir, guncel, tam, mumsuz, hesapBekleyen: this.kirli.size, ilkHesap: this.ilkHesap },
       kaynak: [this.bn.alpha.durum(), this.bn.vadeli.durum()],
       vadeli: { durum: this.vadeli.durum, an: this.vadeli.an, neden: this.vadeli.neden, kontrat: this.vadeli.kontratlar ? this.vadeli.kontratlar.size : 0, ozet: !!this.vadeli.ozet },
-      btc: { var: !!this.btc.D, sonT: this.btc.sonT || null }, baglam: { pompa7g: this.B.pompaSay(sonSaat, 7 * GUN, () => true), an: Math.floor(this.baglamAn / 1000) },
+      btc: { var: !!this.btc.D, sonT: this.btc.sonT || null }, baglam: { pompa7g: this.B.pompaSay(sonSaat, 7 * GUN, () => true), pompaGun: POMPA_GUN, pompalar, an: Math.floor(this.baglamAn / 1000) },
       kural: { k1: K1 ? K1.K.k : null, armEsik: KM ? KM.K.esik : null, oneri: this.oneriDurum, sogumaGun: 7, sinyalGun: SINYAL_GUN, ufukGun: UFUK_SAAT / 24, yeniSaat: YENI_SAAT, islem: ISLEM, evren: EVREN },
       anlikGecmis: this.halka.G.length > 1 ? this.halka.sonAn - this.halka.G[0].an : 0, diskHata: this.diskHata || null, sonHata: this.sonHata || null,
     };

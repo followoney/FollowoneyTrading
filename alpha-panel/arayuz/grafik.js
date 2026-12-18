@@ -91,17 +91,18 @@ export class MumGrafik {
     g.globalAlpha = 1;
     // referans çizgileri (kesikli, ikincil metin renginde; adı ve değeri solda)
     g.setLineDash([6, 4]); g.lineWidth = 1.5; g.textAlign = 'left';
-    const kenar = [];
+    const kenar = [], yerler = [];
     for (const c of this.cizgiler) {
       if (c.deger > enY || c.deger < enD) { kenar.push(c); continue; }
       const y = Math.round(Y(c.deger)) + 0.5; g.strokeStyle = R.metin; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke();
-      const yazi = c.ad + ' ' + fiyatYaz(c.deger), tw = g.measureText(yazi).width; g.fillStyle = R.yuzey; g.fillRect(x0 + 4, y - 8, tw + 8, 16); g.fillStyle = R.metin; g.fillText(yazi, x0 + 8, y);
+      const yazi = c.ad + ' ' + fiyatYaz(c.deger), tw = g.measureText(yazi).width; g.fillStyle = R.yuzey; g.fillRect(x0 + 4, y - 8, tw + 8, 16); g.fillStyle = R.metin; g.fillText(yazi, x0 + 8, y); yerler.push({ y, sag: x0 + 12 + tw });
     }
     g.setLineDash([]); g.lineWidth = 1;
-    kenar.forEach((c, k) => { const ustte = c.deger > enY, yazi = (ustte ? '↑ ' : '↓ ') + c.ad + ' ' + fiyatYaz(c.deger); g.fillStyle = R.soluk; g.textAlign = 'left'; const sira = kenar.filter((z, q) => q < k && (z.deger > enY) === ustte).length; g.fillText(yazi, x0 + 8, ustte ? ust + 8 + 14 * sira : ust + fiyatH - 8 - 14 * sira); });
-    // sinyal işaretleri: mumun altında üçgen ve kısa ad
+    kenar.forEach((c, k) => { const ustte = c.deger > enY, yazi = (ustte ? '↑ ' : '↓ ') + c.ad + ' ' + fiyatYaz(c.deger); g.fillStyle = R.soluk; g.textAlign = 'left'; const sira = kenar.filter((z, q) => q < k && (z.deger > enY) === ustte).length; const y = ustte ? ust + 8 + 14 * sira : ust + fiyatH - 8 - 14 * sira; let x = x0 + 8; for (const z of yerler) if (Math.abs(z.y - y) < 15) x = Math.max(x, z.sag + 10); // ölçekteki bir çizginin adıyla üst üste binmesin: yanına yazılır
+      const tw = g.measureText(yazi).width; g.fillStyle = R.yuzey; g.fillRect(x - 4, y - 8, tw + 8, 16); g.fillStyle = R.soluk; g.fillText(yazi, x, y); });
+    // sinyal işaretleri: mumun altında yukarı bakan yeşil üçgen ve kısa ad ("AL")
     g.textAlign = 'center';
-    for (const s of this.isaretler) { const i = M.findIndex((m) => m[0] <= s.t && s.t < m[0] + this.aralik); if (i < a || i >= b) continue; const x = X(i), y = Math.min(ust + fiyatH - 12, Y(M[i][3]) + 7); g.fillStyle = R.vurgu; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 8); g.lineTo(x + 5, y + 8); g.closePath(); g.fill(); g.fillStyle = R.metin1; g.fillText(s.ad, x, y + 16); }
+    for (const s of this.isaretler) { const i = M.findIndex((m) => m[0] <= s.t && s.t < m[0] + this.aralik); if (i < a || i >= b) continue; const x = X(i), y = Math.min(ust + fiyatH - 12, Y(M[i][3]) + 7); g.fillStyle = R.art; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 8); g.lineTo(x + 5, y + 8); g.closePath(); g.fill(); g.fillStyle = R.metin1; g.fillText(s.ad, x, y + 16); }
     // son fiyat etiketi
     const son = M[M.length - 1]; if (b === M.length && son[4] <= enY && son[4] >= enD) { const y = Math.round(Y(son[4])) + 0.5, c = son[4] >= son[1] ? R.art : R.eks; g.strokeStyle = c; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); g.setLineDash([]); g.fillStyle = R.yuzey; g.fillRect(x0 + w + 1.5, y - 9, sagEksen - 3, 18); g.lineWidth = 1.5; g.strokeRect(x0 + w + 1.5, y - 9, sagEksen - 3, 18); g.lineWidth = 1; g.fillStyle = R.metin1; g.textAlign = 'left'; g.fillText(fiyatYaz(son[4]), x0 + w + 6, y); }
     g.fillStyle = R.soluk; g.textAlign = 'left'; g.fillText('Hacim', x0 + 2, hacimY + 6); g.textAlign = 'right'; g.fillText(usdYaz(enV), x0 + w - 2, hacimY + 6);

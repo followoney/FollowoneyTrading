@@ -47,15 +47,16 @@ export const kosulMetni = (ks) => { const c = KOLON[ks.k]; return c ? `${c.ad} $
 /** Hazır taramalar. f: koşullarla yazılamayan (VEYA içeren) ek süzgeç. */
 export const HAZIR = [
   { id: 'tumu', ad: 'Tümü', acik: 'İşlem gören bütün Alpha coinleri, 24 saatlik hacme göre.', kosul: [], sirala: ['hacim24', -1] },
+  { id: 'al', ad: 'AL işlemi açık', acik: 'AL sinyali vermiş ve kâğıt işlemi süren coinler: henüz hedefe, stopa ya da 14 günlük süreye ulaşmadı. Sonradan işleme kapatılan coinler de listelenir (Özet bölümündeki coin sayısıyla aynı).', kosul: [], hizli: { sinyal: 'al', kapali: true }, sirala: ['d24', -1] },
+  { id: 'evren', ad: 'Adaylar', acik: 'AL adayları (dipte bekleyen): en az 14 günlük, kapanış 30 günlük dibin en çok 1,25 katı, 72 saatlik getiri en çok +%15. Sinyal değildir; K1 koşulları tutunca AL verir.', kosul: [], hizli: { sinyal: 'evren' }, sirala: ['vk72', -1] },
   { id: 'hareket', ad: 'Şu an hareketli', acik: 'Son dakikalarda öne çıkanlar: 5 dakikalık hacim ivmesi ≥ ×3 ya da bu saatin hacim hızı ≥ ×3 ya da 5 dakikada en az %2 fiyat hareketi.', kosul: [], f: (r) => r.ivme5 >= 3 || r.hiz >= 3 || Math.abs(r.dk5 || 0) >= 0.02, sirala: ['ivme5', -1] },
-  { id: 'k1', ad: 'K1 · Uyanan Alpha', acik: 'Depodaki K1 kuralı son kapanan saatte sağlanıyor: coin "dipte bekleyen" evreninde, kapanış 90 günlük zirvenin en çok %25\'i, 72 saatlik hacim olağanın en az 1,5 katı.', kosul: [], hizli: { sinyal: 'k1' }, sirala: ['vk72', -1] },
-  { id: 'arm', ad: 'AR-M eşiği', acik: 'AR-M model puanı eşiğin (öğrenme döneminin üst %1\'i) üstünde. Mühürlenmemiş öneri; bağlam izleri yaklaşıktır.', kosul: [], hizli: { sinyal: 'arm' }, sirala: ['arm', -1] },
-  { id: 'evren', ad: 'Dipte bekleyen', acik: 'Tarayıcının evreni: en az 14 günlük, kapanış 30 günlük dibin en çok 1,25 katı, 72 saatlik getiri en çok +%15.', kosul: [], hizli: { sinyal: 'evren' }, sirala: ['vk72', -1] },
   { id: 'uyanan', ad: 'Hacmi uyanan', acik: 'Son 24 saatin emir defteri hacmi olağanın en az 3 katı ve olağan günlük hacim en az 1.000 dolar.', kosul: [{ k: 'vk24', op: '>=', v: 3 }, { k: 'medHacim', op: '>=', v: 1000 }], sirala: ['vk24', -1] },
   { id: 'sikisma', ad: 'Dipte sıkışan', acik: 'Dar bantta ve dibe yakın: 7 günlük aralık 30 günlük aralığın en çok %30\'u, fiyat 30 günlük dibin en çok %15 üstünde, 72 saatlik hacim olağanın en çok 1,2 katı.', kosul: [{ k: 'sik', op: '<=', v: 0.3 }, { k: 'dipOran', op: '<=', v: 0.15 }, { k: 'vk72', op: '<=', v: 1.2 }], sirala: ['sik', 1] },
-  { id: 'yukselen', ad: 'Yükselenler', acik: '24 saatte en çok yükselenler; 24 saatlik hacmi en az 10 bin dolar olanlar.', kosul: [{ k: 'd24', op: '>=', v: 0 }, { k: 'hacim24', op: '>=', v: 10000 }], sirala: ['d24', -1] },
-  { id: 'dusen', ad: 'Düşenler', acik: '24 saatte en çok düşenler; 24 saatlik hacmi en az 10 bin dolar olanlar.', kosul: [{ k: 'd24', op: '<=', v: 0 }, { k: 'hacim24', op: '>=', v: 10000 }], sirala: ['d24', 1] },
-  { id: 'yeni', ad: 'Yeni listelenen', acik: 'Alpha\'ya son 30 günde listelenenler, en yeniden eskiye.', kosul: [{ k: 'yas', op: '<=', v: 30 }], sirala: ['yas', 1] },
+  { id: 'yukselen', ad: 'Hacimli yükselenler', acik: '24 saatte yükselenler, en çok yükselenden başlayarak; yalnız 24 saatlik hacmi en az 10 bin dolar olanlar.', kosul: [{ k: 'd24', op: '>=', v: 0.0001 }, { k: 'hacim24', op: '>=', v: 10000 }], sirala: ['d24', -1] },
+  { id: 'dusen', ad: 'Hacimli düşenler', acik: '24 saatte düşenler, en çok düşenden başlayarak; yalnız 24 saatlik hacmi en az 10 bin dolar olanlar.', kosul: [{ k: 'd24', op: '<=', v: -0.0001 }, { k: 'hacim24', op: '>=', v: 10000 }], sirala: ['d24', 1] },
+  { id: 'yeni', ad: 'Yeni listelenen', acik: 'Alpha\'ya son 90 günde listelenenler, en yeniden eskiye.', kosul: [{ k: 'yas', op: '<=', v: 90 }], sirala: ['yas', 1] },
+  { id: 'k1', ad: 'K1 koşulu tutan', acik: 'Depodaki K1 kuralı (Uyanan Alpha) son kapanan saatte tutuyor: coin "dipte bekleyen" evreninde, kapanış 90 günlük zirvenin en çok %25\'i, 72 saatlik hacim olağanın en az 1,5 katı. Koşul ilk tuttuğunda AL sinyali oluşur; aynı coin 7 gün içinde yeniden sinyal vermez.', kosul: [], hizli: { sinyal: 'k1' }, sirala: ['vk72', -1] },
+  { id: 'arm', ad: 'AR-M eşiği üstü', acik: 'AR-M kuralının puanı eşiğin (öğrenme döneminin üst %1\'i) üstünde. Kural deneme aşamasındadır; bağlam izleri yaklaşıktır.', kosul: [], hizli: { sinyal: 'arm' }, sirala: ['arm', -1] },
   { id: 'izleme', ad: 'İzleme listem', acik: 'Yıldızladığın coinler.', kosul: [], izleme: true, sirala: ['hacim24', -1] },
 ];
 export const HAZIR_MAP = Object.fromEntries(HAZIR.map((h) => [h.id, h]));
@@ -67,6 +68,7 @@ function hizliTutar(r, H) {
   if (H.zincir.length && !H.zincir.includes(r.zincir)) return false;
   if (H.vadeli === 'var' && r.vadeli !== 1) return false;
   if (H.vadeli === 'yok' && r.vadeli !== 0) return false;
+  if (H.sinyal === 'al' && r.sIs !== 'acik') return false;
   if (H.sinyal === 'k1' && !r.k1) return false;
   if (H.sinyal === 'arm' && !r.armGecti) return false;
   if (H.sinyal === 'evren' && !r.evren) return false;
