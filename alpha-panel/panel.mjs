@@ -6,10 +6,12 @@
 //   2) saat devri: yeni kapanan mumu eksik olan coin        5) geçmişi listelemeye kadar tamamlama (AR-M'in "önceki pompa" izleri için)
 //   3) 3000 saate (≈ 125 gün) tamamlama: 90 günlük zirve    6) kapalı coinler: son mumu 35 günden yeniyse bağlam için indirilir
 import { pompaZamanlari } from '../tarama/alpha_evren.mjs';
-import { MumDizi, Halka, baglamKur, coinHesapla, modelDokum, satirYap, olayUret, ozetYap, kivilcim, pariteSec, GUN, SAAT, SINYAL_GUN, EVREN } from './motor.mjs';
+import { MumDizi, Halka, baglamKur, coinHesapla, modelDokum, satirYap, olayUret, ozetYap, kivilcim, pariteSec, GUN, SAAT, SINYAL_GUN, UFUK_SAAT, ISLEM, EVREN } from './motor.mjs';
 import { ARALIK_SN } from './kaynak.mjs';
 
 const SAYFA = 1500, PENCERE = 3000;
+/** "yeni sinyal" penceresi (saat): durum yanıtı bu kadar geriye bakar; arayüz 1 / 6 / 24 / 72 saat seçenekleri sunar */
+export const YENI_SAAT = 72;
 export const VARSAYILAN = { sicakSn: 60, ilikSn: 600, sicakAdet: 30, istemciSn: 90, baglamMs: 20000, olayAdet: 300, kapaliGun: 35 };
 
 export class Panel {
@@ -219,15 +221,38 @@ export class Panel {
       kaynak: [this.bn.alpha.durum(), this.bn.vadeli.durum()],
       vadeli: { durum: this.vadeli.durum, an: this.vadeli.an, neden: this.vadeli.neden, kontrat: this.vadeli.kontratlar ? this.vadeli.kontratlar.size : 0, ozet: !!this.vadeli.ozet },
       btc: { var: !!this.btc.D, sonT: this.btc.sonT || null }, baglam: { pompa7g: this.B.pompaSay(sonSaat, 7 * GUN, () => true), an: Math.floor(this.baglamAn / 1000) },
-      kural: { k1: K1 ? K1.K.k : null, armEsik: KM ? KM.K.esik : null, oneri: this.oneriDurum, sogumaGun: 7, sinyalGun: SINYAL_GUN, evren: EVREN },
+      kural: { k1: K1 ? K1.K.k : null, armEsik: KM ? KM.K.esik : null, oneri: this.oneriDurum, sogumaGun: 7, sinyalGun: SINYAL_GUN, ufukGun: UFUK_SAAT / 24, yeniSaat: YENI_SAAT, islem: ISLEM, evren: EVREN },
       anlikGecmis: this.halka.G.length > 1 ? this.halka.sonAn - this.halka.G[0].an : 0, diskHata: this.diskHata || null, sonHata: this.sonHata || null,
     };
   }
+  /** Bir coinin sinyalleri, ekrana gidecek biçimde. Mumu bayat coinde (emir defteri kapanmış) açık görünen işlem "veri bitti" sayılır. */
+  _sinyaller(c, tAlt) {
+    if (!c.H || !c.H.sinyal.length) return []; const r = this.satir.get(c.id), bayat = c.M && this.sonSaat - c.M.sonT > 48 * SAAT;
+    return c.H.sinyal.filter((s) => s.t >= tAlt).map((s) => ({ ...s, is: s.is === 'acik' && bayat ? 'bitti' : s.is, id: c.id, s: c.L.s, ad: c.L.ad, zincir: c.L.zincir, vadeli: r ? r.vadeli : null, parite: c.parite, kapali: c.L.kapali }));
+  }
+  /** durum: tablo satırları, olaylar ve YENİ sinyaller (son YENI_SAAT saat). Bütün geçmiş için sinyallerJson. */
   durumJson() {
-    const satirlar = [...this.satir.values()], sinyaller = [];
-    for (const c of this.coin.values()) { if (!c.H || !c.H.sinyal.length) continue; const r = this.satir.get(c.id); for (const s of c.H.sinyal) sinyaller.push({ ...s, id: c.id, s: c.L.s, vadeli: r ? r.vadeli : null, parite: c.parite, kapali: c.L.kapali }); }
-    sinyaller.sort((a, b) => b.t - a.t);
+    const satirlar = [...this.satir.values()], sinyaller = [], tAlt = this.sonSaat - YENI_SAAT * SAAT;
+    for (const c of this.coin.values()) sinyaller.push(...this._sinyaller(c, tAlt));
+    sinyaller.sort((a, b) => b.t - a.t || (a.s < b.s ? -1 : 1));
     return { meta: this.meta(), ozet: ozetYap(satirlar), satirlar, olaylar: this.olaylar.slice(-150).reverse(), sinyaller };
+  }
+  /** Sinyal mumundan 24 saat öncesinden sonuç ufkunun sonuna (ya da son muma) kadar kapanışlar, girişe oranla; en çok ~66 nokta.
+   *  giris: sinyal mumunun dizideki yeri (değeri 1), adim: noktalar arası saat. Son mum her zaman dizinin son noktasıdır. */
+  _yol(D, q) {
+    const bas = Math.max(0, q - 24), bit = Math.min(D.say - 1, q + UFUK_SAAT), adim = Math.max(1, Math.ceil((bit - bas) / 64)), ilk = q - Math.floor((q - bas) / adim) * adim, Y = [];
+    let giris = 0, k = ilk; for (; k <= bit; k += adim) { if (k === q) giris = Y.length; Y.push(+(D.c[k] / D.c[q]).toPrecision(4)); }
+    if (k - adim < bit) Y.push(+(D.c[bit] / D.c[q]).toPrecision(4));
+    return { yol: Y, giris, adim };
+  }
+  /** Son SINYAL_GUN günün bütün sinyalleri (yeniden eskiye), her biri fiyat yoluyla. 10 saniye önbellekte tutulur. */
+  sinyallerJson() {
+    return this._taze('sinyaller|' + this.surum, 10000, () => {
+      const G = [], tAlt = this.sonSaat - SINYAL_GUN * GUN;
+      for (const c of this.coin.values()) { if (!c.M) continue; const D = c.M.gorunum(); for (const s of this._sinyaller(c, tAlt)) { const q = c.M.bul(s.t); if (q >= 0) G.push({ ...s, ...this._yol(D, q) }); } }
+      G.sort((a, b) => b.t - a.t || (a.s < b.s ? -1 : 1));
+      return { an: this.sn, sonSaat: this.sonSaat, gun: SINYAL_GUN, ufukGun: UFUK_SAAT / 24, islem: ISLEM, sinyaller: G };
+    });
   }
   kivilcimJson() {
     const K = {};
@@ -248,7 +273,7 @@ export class Panel {
     return {
       an: this.sn, satir: r || null, liste: c.L, pariteler: (this.pariteler && this.pariteler.get(id)) || null, parite: c.parite,
       gecmis: c.M ? { mumSay: c.M.say, ilkT: c.M.ilkT, sonT: c.M.sonT, tam: c.tam, kaynak: c.kaynak || 'panel' } : null, mumYok: c.yok || !c.parite,
-      izler: H ? H.g : null, x: H ? H.x : null, evren: !!(H && H.evren), kural, sinyal: H ? H.sinyal : [],
+      izler: H ? H.g : null, x: H ? H.x : null, evren: !!(H && H.evren), kural, sinyal: this._sinyaller(c, 0),
       vadeli: v.var ? { sembol: v.k.s, durum: v.k.durum, bas: v.k.bas, ...(v.ozet || {}) } : v.var === 0 ? { yok: true } : null, vadeliKaynak: this.vadeli.durum,
       baglam: { btc: !!this.btc.D },
     };

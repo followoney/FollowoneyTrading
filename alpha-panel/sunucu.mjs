@@ -44,6 +44,7 @@ export function istekIsle(panel, port) {
         }
         if (yol === '/api/kivilcim') return json(res, 200, panel.kivilcimJson());
         if (yol === '/api/saglik') return json(res, 200, { ok: true, meta: panel.meta() });
+        if (yol === '/api/sinyaller') { panel.sonIstemci = panel.simdi(); return json(res, 200, panel.sinyallerJson()); }
         if (!ID.test(id) || !panel.coin.has(id)) return json(res, 404, { hata: 'coin bulunamadı' });
         if (yol === '/api/coin') return json(res, 200, panel.coinJson(id));
         if (yol === '/api/canli') { panel.sonIstemci = panel.simdi(); return json(res, 200, await panel.canliJson(id)); }

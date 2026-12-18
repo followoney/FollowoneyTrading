@@ -8,16 +8,17 @@ import { readFileSync, existsSync, mkdtempSync, rmSync, readdirSync, writeFileSy
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { diptenSatirlar } from '../tarama/dipten_oz.mjs';
+import { diptenSatirlar, islemE } from '../tarama/dipten_oz.mjs';
 import { pompaZamanlari } from '../tarama/alpha_evren.mjs';
 import { kuralBak, modelPuanla, sinyalSonucu } from '../tarama/ileri_alpha_radar.mjs';
-import { MumDizi, mumGecerli, mumCoz, listeCoz, pariteCoz, pariteSec, coinAdi, baglamKur, izlerGenel, coinHesapla, modelDokum, Halka, satirYap, olayUret, ozetYap, kivilcim, medyan, OLAY_ESIK, GUN, SAAT, SOGUMA, SINYAL_GUN } from '../alpha-panel/motor.mjs';
+import { MumDizi, mumGecerli, mumCoz, listeCoz, pariteCoz, pariteSec, coinAdi, baglamKur, izlerGenel, coinHesapla, modelDokum, Halka, satirYap, olayUret, ozetYap, kivilcim, medyan, OLAY_ESIK, GUN, SAAT, SOGUMA, SINYAL_GUN, UFUK_SAAT, ISLEM, kagitIslem } from '../alpha-panel/motor.mjs';
 import { Kuyruk, Binance, ALPHA, VADELI, vadeliListeCoz, vadeliYerelCoz, vadeliOzetCoz } from '../alpha-panel/kaynak.mjs';
 import { Depo, binCoz, binYap } from '../alpha-panel/depo.mjs';
-import { Panel } from '../alpha-panel/panel.mjs';
+import { Panel, YENI_SAAT } from '../alpha-panel/panel.mjs';
 import { istekIsle, kurallariOku } from '../alpha-panel/sunucu.mjs';
 import { KOLONLAR, KOLON, GRUPLAR, fiyatYaz, yuzdeYaz, usdYaz, katYaz, sayiYaz, zYaz, oranYaz, gunYaz, saatYaz, fonYaz, kisaYaz, hucreYaz, sayisal, gunSaatMetni, onceMetni, BOS } from '../alpha-panel/arayuz/kolonlar.js';
 import { HAZIR, hazirTarama, uygula, sirala, girdiCoz, kosulTutar, kosulMetni, degismis, panoMetni, KOSUL_ALANLARI, HIZLI_BOS } from '../alpha-panel/arayuz/tarama.js';
+import { YENI_SECENEK, GECMIS_SECENEK, YENI_BOS, GECMIS_BOS, INCE_USD, DURUM_AD, sinyalAnahtar, kapanisAni, grup, acikMi, canliGetiri, sonuc, kalanSaat, yeniSuz, buSaat, gecmisSuz, gecmisSirala, ozetle, MENZIL, menzilKonum, sureMetni, dagilimOlcek, gecmisPano } from '../alpha-panel/arayuz/sinyal.js';
 
 const KOK = join(dirname(fileURLToPath(import.meta.url)), '..'), PANEL = join(KOK, 'alpha-panel');
 const ONERI = JSON.parse(readFileSync(join(KOK, 'belgeler', 'muhurler', 'on_kayit_v5_oneri.json'), 'utf8')), KURAL = ONERI.kurallar;
@@ -69,6 +70,12 @@ test('MumDizi: yalnız geçerli ve artan zamanlı mumları alır, büyür, başa
   for (let i = 1; i < 50; i++) assert.equal(D.t[i] - D.t[i - 1], SAAT); assert.ok(D.a.every((x) => x === 0));
   assert.equal(M.gorunum(), D, 'değişmedikçe aynı görünüm'); M.ekle([[SON + SAAT, 1, 1, 1, 1, 0, 0]]); assert.notEqual(M.gorunum(), D); assert.equal(M.gorunum().say, 51);
   assert.equal(mumGecerli([SON, 1, 2, 0.5, 1, 10, 3]), true); assert.equal(mumGecerli([SON, 1, 2, 0.5, 1, 10]), false); assert.equal(mumGecerli('x'), false);
+});
+
+test('MumDizi.bul: açılış zamanından mumun sırası; olmayan zaman −1', () => {
+  const R = mumUret(5, 300, SON), M = dizi(R);
+  for (const q of [0, 1, 137, 298, 299]) assert.equal(M.bul(R[q][0]), q);
+  assert.equal(M.bul(R[0][0] - SAAT), -1); assert.equal(M.bul(SON + SAAT), -1); assert.equal(M.bul(R[10][0] + 60), -1); assert.equal(new MumDizi(8).bul(SON), -1);
 });
 
 test('mumCoz: Binance kline satırlarını çözer; kapanmamış mum ayrı döner; bozuk satır atılır', () => {
@@ -159,7 +166,7 @@ test('izler: pencere yetmeyen yerde NaN, hiçbir yerde ileri bakış yok (önek 
   assert.equal(medyan([3, 1, 2]), 2); assert.equal(medyan([4, 1, 3, 2]), 2.5); assert.ok(Number.isNaN(medyan([])));
 });
 
-test('coinHesapla: evren ve kurallar depodaki fonksiyonlarla; sinyaller 14 gün, kural başına 7 gün soğuma; sonuç yalnız sonraki mumlardan', () => {
+test('coinHesapla: evren ve kurallar depodaki fonksiyonlarla; sinyaller son SINYAL_GUN gün, kural başına 7 gün soğuma; sonuç yalnız sonraki mumlardan', () => {
   const C = evrenUret(), B = baglamKur(C, null, SON - 60 * GUN), K1 = KURAL.find((k) => k.kod === 'AR-K1'), KM = KURAL.find((k) => k.kod === 'AR-M');
   const H = Object.fromEntries(C.map((c) => [c.id, coinHesapla({ id: c.id, bas: c.bas }, c.D, B, KURAL)]));
   // A: K1 sağlanıyor; B: evrende, K1 değil; C: pompaladı, evren dışı; D: 30 günlük mum yok
@@ -176,17 +183,98 @@ test('coinHesapla: evren ve kurallar depodaki fonksiyonlarla; sinyaller 14 gün,
     // AR-M dökümü: katkıların toplamı puanın kendisi
     assert.ok(yakin(modelDokum(KM.K.model, xSon).reduce((s, d) => s + d.katki, 0), h.kural['AR-M'].p, 1e-10));
   }
-  const S = H.ALPHA_1.sinyal, D = C[0].D, i = D.say - 1; assert.ok(S.length >= 1, 'A son 14 günde K1 sinyali verdi');
+  const S = H.ALPHA_1.sinyal, D = C[0].D, i = D.say - 1; assert.equal(SINYAL_GUN, 45); assert.ok(S.length >= 1, 'A son 45 günde K1 sinyali verdi');
   for (const s of S) {
     const q = D.t.indexOf(s.t); assert.ok(s.t >= D.t[i] - SINYAL_GUN * GUN && s.t <= D.t[i]); assert.equal(s.c, D.c[q]);
     const r = sinyalSonucu(D, q, false), a = r.acik || { tepe: r.sonuc.kat, dip: r.sonuc.dip, simdi: D.c[i] / D.c[q], saat: i - q };
     assert.deepEqual({ tepe: s.tepe, dip: s.dip, simdi: s.simdi, saat: s.saat }, a);
-    if (q < i) { let tp = -Infinity; for (let k = q + 1; k <= i; k++) tp = Math.max(tp, D.h[k]); assert.equal(s.tepe, tp / D.c[q], 'tepe yalnız sinyalden SONRAKİ mumlardan'); } else assert.equal(s.tepe, 1);
+    if (q < i) { let tp = -Infinity; for (let k = q + 1; k <= Math.min(i, q + UFUK_SAAT); k++) tp = Math.max(tp, D.h[k]); assert.equal(s.tepe, tp / D.c[q], 'tepe yalnız sinyalden SONRAKİ mumlardan'); } else assert.equal(s.tepe, 1);
+    // kâğıt işlem: araştırmadaki islemE ile aynı sonuç; durum ve süre kagitIslem'den
+    const k = kagitIslem(D, q); assert.equal(s.is, k.durum); assert.equal(s.isSaat, k.saat); assert.ok(yakin(s.E, islemE(D, q), 1e-4), 'kâğıt sonuç'); assert.ok(['acik', 'hedef', 'stop', 'sure'].includes(s.is));
+    assert.equal(s.is === 'acik', q + UFUK_SAAT > i && k.durum === 'acik'); if (s.is === 'hedef') assert.ok(s.tepe >= 2); if (s.is === 'stop') assert.ok(s.dip <= 0.7);
+    // sinyal anındaki bağlam: o mumun kendi satırından (ileri bakış yok)
+    let xq = null; diptenSatirlar({ s: 'ALPHA_1', bas: C[0].bas, etiket: ['Alpha'] }, D, B, (qq, x) => { if (qq === q) xq = x; }, (t) => t === s.t);
+    assert.ok(yakin(s.tepe90, xq.tepe90, 1e-3)); assert.ok(yakin(s.vk72, Math.exp(xq.lv3g), 1e-3)); assert.ok(yakin(s.likit, Math.exp(xq.llik), 1e-4)); if (s.kod === 'AR-K1') assert.ok(s.tepe90 <= 0.25 && s.vk72 >= 1.5);
   }
   for (const kod of ['AR-K1', 'AR-M']) { const T = S.filter((s) => s.kod === kod).map((s) => s.t); for (let k = 1; k < T.length; k++) assert.ok(T[k] - T[k - 1] >= SOGUMA, kod + ' soğuma'); }
   // gölge defterle aynı sıra: geçmişi baştan tarayan düz döngü, son 14 günde aynı sinyalleri verir (soğuma pencere dışından devralınır)
   const beklenen = []; { const sog = KURAL.map(() => -Infinity); diptenSatirlar({ s: 'ALPHA_1', bas: C[0].bas, etiket: ['Alpha'] }, D, B, (q, x) => { KURAL.forEach((kr, j) => { if (!kuralBak(kr.K, x).gecti || D.t[q] - sog[j] < SOGUMA) return; sog[j] = D.t[q]; if (D.t[q] >= D.t[i] - SINYAL_GUN * GUN) beklenen.push(kr.kod + '@' + D.t[q]); }); }); }
   assert.deepEqual(S.map((s) => s.kod + '@' + s.t), beklenen);
+});
+
+// ───────────────────────────── kâğıt işlem ve sinyal bölümleri ─────────────────────────────
+/** elle kurulmuş mumlardan D: [açılış, yüksek, düşük, kapanış] satırları; son mum SON'da açılır */
+const elD = (F) => dizi(F.map(([o, h, l, c], i) => [SON - (F.length - 1 - i) * SAAT, o, h, l, c, 1000, 10])).gorunum();
+
+test('kâğıt işlem: araştırmadaki islemE ile aynı sonuç; hedef, stop, aynı mumda ikisi, boşluklu açılış, süre ve açık işlem', () => {
+  for (const c of evrenUret()) for (let q = 0; q < c.D.say; q += 7) assert.equal(kagitIslem(c.D, q).E, islemE(c.D, q), c.id + ' @' + q);
+  assert.deepEqual(ISLEM, { hedef: 1, stop: -0.3, maliyet: 0.003 }); assert.equal(UFUK_SAAT, 336);
+  const duz = (n, f = 1) => Array.from({ length: n }, () => [f, f * 1.01, f * 0.99, f]);
+  // hedef: 3. mumda yüksek 2,05 → +%100 − maliyet
+  let D = elD([[1, 1, 1, 1], [1, 1.2, 0.9, 1.1], [1.1, 1.5, 1, 1.4], [1.4, 2.05, 1.3, 1.9], ...duz(3, 1.9)]); assert.deepEqual(kagitIslem(D, 0), { durum: 'hedef', E: 1 - 0.003, saat: 3 });
+  // stop: düşük 0,69 → −%30 − maliyet
+  D = elD([[1, 1, 1, 1], [1, 1.1, 0.69, 0.8], ...duz(3, 0.8)]); let k = kagitIslem(D, 0); assert.equal(k.durum, 'stop'); assert.ok(yakin(k.E, -0.303, 1e-12)); assert.equal(k.saat, 1);
+  // aynı mumda hem stop hem hedef görülürse stop sayılır
+  D = elD([[1, 1, 1, 1], [1, 2.2, 0.6, 1.5], ...duz(3, 1.5)]); assert.equal(kagitIslem(D, 0).durum, 'stop');
+  // boşluklu açılış: stopun altında açılırsa açılış fiyatından çıkılır (−%30'dan kötü)
+  D = elD([[1, 1, 1, 1], [0.5, 0.55, 0.45, 0.5], ...duz(3, 0.5)]); k = kagitIslem(D, 0); assert.equal(k.durum, 'stop'); assert.ok(yakin(k.E, -0.503, 1e-12));
+  // süre: 336 mum boyunca ne hedef ne stop → 336. mumun kapanışından çıkış; sonraki mumlar okunmaz
+  D = elD([[1, 1, 1, 1], ...duz(335, 1.1), [1.1, 1.3, 1.05, 1.25], ...duz(10, 5)]); k = kagitIslem(D, 0); assert.equal(k.durum, 'sure'); assert.ok(yakin(k.E, 0.247, 1e-12)); assert.equal(k.saat, 336);
+  // ufuk dolmadıysa açık; tam 336. mum geldiğinde süre dolar
+  D = elD([[1, 1, 1, 1], ...duz(335, 1.1)]); k = kagitIslem(D, 0); assert.equal(k.durum, 'acik'); assert.equal(k.saat, 335); assert.ok(yakin(k.E, 0.097, 1e-12));
+  D = elD([[1, 1, 1, 1], ...duz(336, 1.1)]); assert.equal(kagitIslem(D, 0).durum, 'sure');
+  // sinyal son mumdaysa: açık, henüz getiri yok
+  D = elD([[1, 1, 1, 1], [1, 1, 1, 1]]); assert.deepEqual(kagitIslem(D, 1), { durum: 'acik', E: -0.003, saat: 0 });
+});
+
+test('sinyal bölümleri: yeni / geçmiş süzgeçleri, sıralama, özet, menzil ve panoya kopya', () => {
+  const T = SON, sn = (o) => ({ id: 'ALPHA_1', s: 'AAA', ad: 'A Coin', kod: 'AR-K1', t: T, c: 2, tepe: 1.1, dip: 0.95, simdi: 1.05, saat: 0, is: 'acik', E: 0.047, isSaat: 0, tepe90: 0.2, vk72: 2, likit: 50000, vadeli: 0, ...o });
+  const G = [
+    sn({ id: 'ALPHA_1', s: 'AAA', t: T }),                                                                            // bu saat, açık
+    sn({ id: 'ALPHA_2', s: 'BBB', kod: 'AR-M', t: T - 5 * SAAT, saat: 5, likit: 900, vadeli: 1 }),                    // 5 saat önce, AR-M, ince, vadelisi var
+    sn({ id: 'ALPHA_3', s: 'CCC', ad: 'Çınar', t: T - 30 * SAAT, saat: 30, is: 'stop', E: -0.303, isSaat: 12, dip: 0.69, simdi: 0.6, likit: 3000 }),
+    sn({ id: 'ALPHA_4', s: 'DDD', t: T - 10 * GUN, saat: 240, is: 'hedef', E: 0.997, isSaat: 100, tepe: 2.4, simdi: 1.7 }),
+    sn({ id: 'ALPHA_5', s: 'EEE', t: T - 20 * GUN, saat: 336, is: 'sure', E: 0.12, isSaat: 336, vadeli: null }),
+    sn({ id: 'ALPHA_6', s: 'FFF', t: T - 40 * GUN, saat: 200, is: 'bitti', E: -0.1, isSaat: 200, likit: 100 }),
+  ];
+  assert.deepEqual([YENI_SECENEK, GECMIS_SECENEK, YENI_BOS.saat, GECMIS_BOS.gun, INCE_USD], [[1, 6, 24, 72], [7, 14, 30, 45], 24, 30, 10000]); assert.ok(Math.max(...YENI_SECENEK) <= YENI_SAAT, 'en geniş "yeni" penceresi sunucunun durumda gönderdiği kadar'); assert.ok(Math.max(...GECMIS_SECENEK) <= SINYAL_GUN);
+  assert.equal(sinyalAnahtar(G[1]), 'ALPHA_2|AR-M|' + (T - 5 * SAAT)); assert.equal(kapanisAni(G[0]), T + SAAT); assert.deepEqual(G.map(grup), ['acik', 'acik', 'stop', 'hedef', 'sure', 'sure']); assert.deepEqual(G.map(acikMi), [true, true, false, false, false, false]);
+  // yeni: pencere saat sayısı kadar KAPANIŞI kapsar (1 = yalnız son kapanan mum)
+  const yeni = (saat, kural = 'hepsi') => yeniSuz(G, { saat, kural }, T).map((s) => s.s);
+  assert.deepEqual(yeni(1), ['AAA']); assert.deepEqual(yeni(5), ['AAA']); assert.deepEqual(yeni(6), ['AAA', 'BBB']); assert.deepEqual(yeni(24), ['AAA', 'BBB']); assert.deepEqual(yeni(72), ['AAA', 'BBB', 'CCC']); assert.deepEqual(yeni(72, 'AR-M'), ['BBB']);
+  assert.deepEqual(yeniSuz([...G, sn({ s: 'ILERI', t: T + SAAT })], { saat: 72, kural: 'hepsi' }, T).map((s) => s.s), ['AAA', 'BBB', 'CCC'], 'son kapanan mumdan ileri tarihli kayıt gösterilmez'); assert.equal(buSaat(G[0], T), true); assert.equal(buSaat(G[1], T), false);
+  // canlı getiri: emir defteri fiyatından; satır yoksa ya da mumu bayatsa son kapanıştan. Sonuç: bitmiş işlemde kesin değer, açıkta canlı − maliyet
+  assert.ok(yakin(canliGetiri(G[0], { defterFiyat: 2.5 }), 0.25)); assert.ok(yakin(canliGetiri(G[0], null), 0.05)); assert.ok(yakin(canliGetiri(G[0], { defterFiyat: 2.5, mumEski: 1 }), 0.05)); assert.ok(yakin(canliGetiri(G[0], { defterFiyat: 0 }), 0.05));
+  assert.ok(yakin(sonuc(G[0], { defterFiyat: 2.5 }), 0.247)); assert.equal(sonuc(G[2], { defterFiyat: 9 }), -0.303, 'stop olmuş işlemin sonucu sonraki fiyattan etkilenmez'); assert.equal(sonuc(G[3], null), 0.997);
+  assert.equal(kalanSaat(G[1]), 331); assert.equal(kalanSaat(G[3]), 0); assert.equal(kalanSaat(sn({ saat: 400 })), 0);
+  // geçmiş süzgeçleri
+  const gec = (o) => gecmisSuz(G, { ...GECMIS_BOS, gun: 45, ...o }, T).map((s) => s.s);
+  assert.deepEqual(gec({}), ['AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF']); assert.deepEqual(gec({ gun: 30 }), ['AAA', 'BBB', 'CCC', 'DDD', 'EEE']); assert.deepEqual(gec({ gun: 7 }), ['AAA', 'BBB', 'CCC']);
+  assert.deepEqual(gec({ kural: 'AR-M' }), ['BBB']); assert.deepEqual(gec({ durum: 'acik' }), ['AAA', 'BBB']); assert.deepEqual(gec({ durum: 'sure' }), ['EEE', 'FFF'], 'verisi biten işlem süre dolmuş sayılır'); assert.deepEqual(gec({ durum: 'hedef' }), ['DDD']);
+  assert.deepEqual(gec({ vadeli: 'var' }), ['BBB']); assert.deepEqual(gec({ vadeli: 'yok' }), ['AAA', 'CCC', 'DDD', 'FFF'], 'vadeli durumu bilinmeyen (null) coin "yok" sayılmaz'); assert.deepEqual(gec({ likit: true }), ['AAA', 'DDD', 'EEE']);
+  assert.deepEqual(gec({ ara: 'cc' }), ['CCC']); assert.deepEqual(gec({ ara: 'ÇINAR' }), ['CCC'], 'Türkçe büyük-küçük harf'); assert.deepEqual(gec({ ara: 'alpha_4' }), ['DDD']); assert.deepEqual(gec({ ara: 'yok-böyle' }), []);
+  // sıralama: boş değer her yönde sonda; eşitlikte yeni olan önce
+  const sira = (k, y, satir) => gecmisSirala(G, [k, y], satir).map((s) => s.s);
+  assert.deepEqual(sira('t', -1), ['AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF']); assert.deepEqual(sira('t', 1), ['FFF', 'EEE', 'DDD', 'CCC', 'BBB', 'AAA']); assert.deepEqual(sira('s', 1)[0], 'AAA');
+  assert.deepEqual(sira('likit', -1).slice(0, 2), ['AAA', 'DDD']); assert.deepEqual(sira('likit', 1)[0], 'FFF'); assert.deepEqual(sira('tepe', -1)[0], 'DDD'); assert.deepEqual(sira('sonuc', -1)[0], 'DDD'); assert.deepEqual(sira('sonuc', 1)[0], 'CCC');
+  assert.deepEqual(sira('sonuc', -1, new Map([['ALPHA_2', { defterFiyat: 20 }]]))[0], 'BBB', 'açık işlem canlı fiyatla sıralanır'); assert.deepEqual(sira('is', 1).map((x) => x[0]).join(''), 'DABEFC'); assert.deepEqual(sira('sure', -1)[0], 'EEE');
+  const bosluklu = [sn({ s: 'X', tepe90: NaN, t: T - SAAT }), sn({ s: 'Y', tepe90: 0.1, t: T - 2 * SAAT }), sn({ s: 'Z', tepe90: 0.2, t: T - 3 * SAAT })];
+  assert.deepEqual(gecmisSirala(bosluklu, ['tepe90', 1]).map((s) => s.s), ['Y', 'Z', 'X']); assert.deepEqual(gecmisSirala(bosluklu, ['tepe90', -1]).map((s) => s.s), ['Z', 'Y', 'X']);
+  // özet: oranlar yalnız SONUÇLANAN işlemler üzerinden
+  const O = ozetle(G, new Map([['ALPHA_1', { defterFiyat: 2.2 }]]));
+  assert.deepEqual({ n: O.n, k1: O.k1, arm: O.arm, acik: O.acik, hedef: O.hedef, stop: O.stop, sure: O.sure, sonuclanan: O.sonuclanan, ince: O.ince, sureArti: O.sureArti, acikArti: O.acikArti }, { n: 6, k1: 5, arm: 1, acik: 2, hedef: 1, stop: 1, sure: 2, sonuclanan: 4, ince: 3, sureArti: 1, acikArti: 2 });
+  assert.equal(O.isabet, 0.25); assert.equal(O.stopOran, 0.25); assert.ok(yakin(O.ortE, (-0.303 + 0.997 + 0.12 - 0.1) / 4)); assert.ok(yakin(O.medE, 0.01)); assert.ok(yakin(O.acikOrt, (0.1 + 0.05) / 2)); assert.equal(O.medLikit, (3000 + 50000) / 2);
+  const bos = ozetle([], null); assert.deepEqual([bos.n, bos.isabet, bos.ortE, bos.medE, bos.acikOrt, bos.medLikit], [0, null, null, null, null, null], 'boş listede oran uydurulmaz');
+  assert.equal(ozetle([G[0]], null).isabet, null, 'yalnız açık işlem varsa isabet oranı yoktur');
+  // menzil: stop solda, hedef sağda, doğrusal; taşan değer uca sıkışır
+  assert.ok(menzilKonum(MENZIL.stop) > 0 && menzilKonum(MENZIL.stop) < 0.06); assert.ok(menzilKonum(MENZIL.hedef) > 0.94 && menzilKonum(MENZIL.hedef) < 1); assert.ok(yakin(menzilKonum(0.35) - menzilKonum(0), menzilKonum(0.7) - menzilKonum(0.35)));
+  assert.equal(menzilKonum(-0.9), 0); assert.equal(menzilKonum(5), 1); assert.equal(menzilKonum(NaN), null); assert.equal(menzilKonum(undefined), null);
+  assert.deepEqual([0, 5, 24, 29, 336, 47.6, NaN].map(sureMetni), ['0 sa', '5 sa', '1 g', '1 g 5 sa', '14 g', '2 g', '–']);
+  assert.deepEqual(dagilimOlcek([0.1, -0.2]), { alt: -0.4, ust: 1.1 }); assert.deepEqual(dagilimOlcek([-0.6, 0.997]), { alt: -0.65, ust: 1.1 }); assert.deepEqual(dagilimOlcek([-3, 9, NaN]), { alt: -1, ust: 1.6 }); assert.deepEqual(dagilimOlcek([]), { alt: -0.4, ust: 1.1 });
+  assert.deepEqual(Object.keys(DURUM_AD).sort(), ['acik', 'bitti', 'hedef', 'stop', 'sure']);
+  // panoya kopya: sekmeli, ondalık virgül; coin adındaki sekme ve satır sonu tabloyu bozmaz
+  const pano = gecmisPano([G[2], sn({ s: 'K\tÖ', ad: 'satır\nsonu' })], new Map(), (t) => 'T' + t).split('\n'), bas = pano[0].split('\t');
+  assert.equal(pano.length, 3); assert.equal(bas.length, 15); assert.deepEqual(pano[1].split('\t'), ['CCC', 'Çınar', 'ALPHA_3', 'K1', 'T' + (T - 29 * SAAT), '2', 'Stop', '-0,303', '-0,4', '0,1', '-0,31', '3000', '0,2', '2', 'yok']); assert.equal(pano[2].split('\t').length, 15); assert.match(pano[2], /^K Ö\tsatır sonu\t/);
 });
 
 // ───────────────────────────── anlık görüntü geçmişi ─────────────────────────────
@@ -244,6 +332,9 @@ test('satır: mumu olmayan, mumu bayat ve yeni listelenen coinler', () => {
   const A = C[0], H = coinHesapla({ id: A.id, bas: A.bas }, A.D, B, KURAL), eski = satirYap(LISTE(), { H, simdi: SON + 60 * SAAT, sonSaat: SON + 49 * SAAT });
   assert.equal(eski.mum, 0); assert.equal(eski.mumEski, 1); assert.equal(eski.mumT, SON); assert.equal(eski.k1, undefined); assert.equal(eski.vk72, undefined); assert.equal(eski.defterFiyat, undefined);
   assert.equal(satirYap(LISTE(), { H, simdi: SON + 60 * SAAT, sonSaat: SON + 48 * SAAT }).mum, 1, 'tam 48 saat: hâlâ gösterilir');
+  // satırdaki "son sinyal" izi (k1T / armT) yalnız son 7 günün sinyalidir; daha eskisi Geçmiş sinyaller bölümündedir
+  const izli = (gun, kod = 'AR-K1') => satirYap(LISTE(), { H: { ...H, sinyal: [{ kod, t: SON - gun * GUN, c: 1.5 }] }, simdi: SON + SAAT, sonSaat: SON });
+  assert.equal(izli(6).k1T, SON - 6 * GUN); assert.equal(izli(6).k1C, 1.5); assert.equal(izli(7).k1T, undefined, 'tam 7 gün: soğuma bitti'); assert.equal(izli(30).k1T, undefined); assert.equal(izli(2, 'AR-M').armT, SON - 2 * GUN); assert.equal(izli(2, 'AR-M').k1T, undefined);
   // 20 günlük coin: evren dışı, nedeni mum ve hacim medyanı
   const D4 = C[3], H4 = coinHesapla({ id: D4.id, bas: D4.bas }, D4.D, B, KURAL), y = satirYap(LISTE({ id: 'ALPHA_4', bas: D4.bas }), { H: H4, simdi: SON + SAAT, sonSaat: SON });
   assert.equal(y.evren, 0); assert.ok(y.evrenEksik.split(',').includes('mum')); assert.equal(y.k1, 0); assert.equal(y.arm, null); assert.equal(y.vk72, null); assert.ok(Number.isFinite(y.tepe90)); assert.ok(yakin(y.yas, 20, 0.01));
@@ -453,6 +544,20 @@ test('Panel: liste → mum planı → hesap → satırlar; saat devri, olaylar, 
     assert.equal(j.ozet.coin, 6); assert.equal(j.ozet.hisse, 1); assert.equal(j.ozet.kapali, 1); assert.equal(j.ozet.k1, 1); assert.equal(j.ozet.mumlu, 5);
     assert.ok(j.sinyaller.length >= 1 && j.sinyaller.every((s, i) => !i || s.t <= j.sinyaller[i - 1].t), 'sinyaller yeniden eskiye'); assert.equal(j.sinyaller.find((s) => s.kod === 'AR-K1').id, 'ALPHA_1');
     assert.deepEqual(j.olaylar, [], 'ilk açılışta geçmişe dönük olay üretilmez'); assert.doesNotMatch(JSON.stringify(j), /NaN|Infinity/);
+    // durumda yalnız YENİ sinyaller (son YENI_SAAT saat); bütün geçmiş sinyallerJson'da, her biri fiyat yoluyla
+    const sj = p.sinyallerJson(), yeniAlt = SON - YENI_SAAT * SAAT; assert.deepEqual([sj.sonSaat, sj.gun, sj.ufukGun, m.kural.sinyalGun, m.kural.ufukGun, m.kural.yeniSaat], [SON, SINYAL_GUN, 14, SINYAL_GUN, 14, YENI_SAAT]); assert.deepEqual(sj.islem, ISLEM); assert.deepEqual(m.kural.islem, ISLEM);
+    assert.ok(j.sinyaller.every((s) => s.t >= yeniAlt && s.yol === undefined)); assert.deepEqual(j.sinyaller.map(sinyalAnahtar), sj.sinyaller.filter((s) => s.t >= yeniAlt).map(sinyalAnahtar));
+    assert.ok(sj.sinyaller.length >= j.sinyaller.length && sj.sinyaller.every((s, i) => !i || s.t <= sj.sinyaller[i - 1].t)); assert.ok(sj.sinyaller.every((s) => s.t >= SON - SINYAL_GUN * GUN)); assert.doesNotMatch(JSON.stringify(sj), /NaN|Infinity/);
+    for (const s of sj.sinyaller) {
+      const c = p.coin.get(s.id), D = c.M.gorunum(), q = c.M.bul(s.t), bit = Math.min(D.say - 1, q + UFUK_SAAT), oran = (k) => +(D.c[k] / D.c[q]).toPrecision(4);
+      assert.ok(q >= 0); assert.equal(s.c, D.c[q]); assert.equal(s.s, c.L.s); assert.equal(s.ad, c.L.ad); assert.equal(s.parite, c.parite); assert.ok(['acik', 'hedef', 'stop', 'sure'].includes(s.is));
+      assert.equal(s.yol[s.giris], 1, 'yolun giriş noktası sinyal mumudur'); assert.ok(s.yol.length >= 2 && s.yol.length <= 67, 'yol ' + s.yol.length + ' nokta'); assert.ok(s.adim >= 1 && s.giris * s.adim <= 24, 'sinyalden en çok 24 saat öncesi');
+      assert.equal(s.yol[0], oran(q - s.giris * s.adim)); assert.equal(s.yol[s.yol.length - 1], oran(bit), 'son nokta ufkun sonu ya da son mum'); for (let k = 0; k < s.yol.length - 1; k++) assert.equal(s.yol[k], oran(q + (k - s.giris) * s.adim));
+    }
+    assert.equal(p.sinyallerJson(), sj, '10 saniye önbellek'); assert.deepEqual(p.coinJson('ALPHA_1').sinyal.map(sinyalAnahtar), sj.sinyaller.filter((s) => s.id === 'ALPHA_1').map(sinyalAnahtar).reverse(), 'coin ayrıntısındaki sinyaller aynı kayıtlar (eskiden yeniye)');
+    // emir defteri kapanan (mumu 48 saatten eski) coinde açık görünen işlem "veri bitti" sayılır; sonuçlanmış işlem değişmez
+    const sahte = (gec) => p._sinyaller({ id: 'ALPHA_1', H: { sinyal: [{ kod: 'AR-K1', t: SON - 400 * SAAT, is: 'stop' }, { kod: 'AR-K1', t: SON - 100 * SAAT, is: 'acik' }] }, M: { sonT: SON - gec * SAAT }, L: { s: 'X', ad: 'x', zincir: 'BSC', kapali: 0 }, parite: 'USDT' }, SON - 200 * SAAT);
+    assert.deepEqual(sahte(49).map((s) => s.is), ['bitti']); assert.deepEqual(sahte(48).map((s) => s.is), ['acik']); assert.deepEqual(p._sinyaller({ id: 'x', H: null }, 0), []);
     assert.equal(m.vadeli.durum, 'bekliyor'); await p.vadeliTur(); assert.equal(p.meta().vadeli.durum, 'yok'); assert.match(p.meta().vadeli.neden, /451/); assert.equal(p.durumJson().satirlar[0].vadeli, null, 'vadeli durumu bilinmiyorsa Var / Yok denmez');
     // ayrıntı uçları
     const cj = p.coinJson('ALPHA_1'); assert.equal(cj.evren, true); assert.equal(cj.kural.length, 2); assert.equal(cj.kural[0].gecti, true); assert.deepEqual(cj.kural[0].kosul.map((k) => k.gecti), [true, true]); assert.equal(cj.kural[1].dokum.length, 26); assert.ok(yakin(cj.kural[1].dokum.reduce((s, d) => s + d.katki, 0), cj.kural[1].p, 1e-9)); assert.deepEqual(cj.pariteler, { USDT: 'TRADING' }); assert.equal(cj.gecmis.mumSay, 2400); assert.equal(cj.vadeli, null);
@@ -502,10 +607,13 @@ test('HTTP: yalnız yerel Host ve GET; kimlik ve yol doğrulanır; null alanlar 
     for (const yol of ['/api/coin?id=ALPHA_999', '/api/coin?id=../../x', '/api/coin', '/api/mum?id=ALPHA_1%27', '/api/bilinmeyen?id=ALPHA_1', '/yok.js', '/..%2Fsunucu.mjs', '/%2e%2e/%2e%2e/package.json', '/../panel.mjs']) assert.equal((await iste(yol)).durum, 404, yol);
     assert.equal((await iste('/api/mum?id=ALPHA_1&aralik=2h')).durum, 400); assert.equal(JSON.parse((await iste('/api/mum?id=ALPHA_1&aralik=1h&adet=99999')).govde).mum.length, 1500);
     assert.equal(JSON.parse((await iste('/api/coin?id=ALPHA_1')).govde).evren, true); assert.equal(JSON.parse((await iste('/api/canli?id=ALPHA_1')).govde).parite, 'USDT'); assert.equal(Object.keys(JSON.parse((await iste('/api/kivilcim')).govde).K).length, 5);
+    const sg = await iste('/api/sinyaller'), sgj = JSON.parse(sg.govde); assert.equal(sg.durum, 200); assert.match(sg.tur, /application\/json/); assert.equal(sgj.gun, SINYAL_GUN); assert.ok(sgj.sinyaller.length >= 1 && Array.isArray(sgj.sinyaller[0].yol) && sgj.sinyaller[0].yol[sgj.sinyaller[0].giris] === 1); assert.doesNotMatch(sg.govde, /:null|NaN/);
+    assert.equal((await iste('/api/sinyaller', { method: 'POST' })).durum, 405); assert.equal((await iste('/api/sinyaller/x')).durum, 404);
     const s = await iste('/'); assert.equal(s.durum, 200); assert.match(s.tur, /text\/html/); assert.match(s.govde, /Alpha Tarama Paneli/); assert.equal(s.baslik['x-content-type-options'], 'nosniff');
-    for (const [f, tur] of [['panel.js', /javascript/], ['kolonlar.js', /javascript/], ['tarama.js', /javascript/], ['grafik.js', /javascript/], ['tema.js', /javascript/], ['panel.css', /text\/css/]]) { const r = await iste('/' + f); assert.equal(r.durum, 200, f); assert.match(r.tur, tur); assert.ok(r.govde.length > 100); }
-    // sayfanın istediği her dosya gerçekten var
+    for (const [f, tur] of [['panel.js', /javascript/], ['kolonlar.js', /javascript/], ['tarama.js', /javascript/], ['grafik.js', /javascript/], ['tema.js', /javascript/], ['dom.js', /javascript/], ['sinyal.js', /javascript/], ['sinyalGor.js', /javascript/], ['panel.css', /text\/css/]]) { const r = await iste('/' + f); assert.equal(r.durum, 200, f); assert.match(r.tur, tur); assert.ok(r.govde.length > 100); }
+    // sayfanın ve modüllerin istediği her dosya gerçekten var
     for (const m of s.govde.matchAll(/(?:src|href)="([^"#:]+)"/g)) assert.equal((await iste('/' + m[1])).durum, 200, m[1]);
+    for (const f of readdirSync(join(PANEL, 'arayuz')).filter((x) => x.endsWith('.js'))) for (const m of readFileSync(join(PANEL, 'arayuz', f), 'utf8').matchAll(/from '\.\/([^']+)'/g)) assert.equal((await iste('/' + m[1])).durum, 200, f + ' → ' + m[1]);
   } finally { p.dur(); await new Promise((c) => sunucu.close(c)); rmSync(kok, { recursive: true, force: true }); }
 });
 
@@ -575,6 +683,24 @@ test('manuel tarama: girdi çözme, koşullar, hazır taramalar, sıralama ve pa
 });
 
 // ───────────────────────────── güvenlik ve sınırlar ─────────────────────────────
+test('arayüz iskeleti: üç bölüm ve gezinme sayfada; kodun aradığı her kimlik ve kullandığı her biçem sınıfı tanımlı', () => {
+  const oku = (f) => readFileSync(join(PANEL, 'arayuz', f), 'utf8'), html = oku('index.html'), css = oku('panel.css'), JS = ['panel.js', 'sinyalGor.js', 'dom.js'].map(oku).join('\n');
+  for (const id of ['gezTarama', 'gezYeni', 'gezGecmis', 'gorTarama', 'gorYeni', 'gorGecmis', 'yeniRozet', 'yeniArac', 'yeniOzet', 'yeniListe', 'gecmisArac', 'gecmisIc', 'gecmisAciklama', 'yanSinyal', 'akis', 'durumlar', 'baglanti']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.deepEqual([...html.matchAll(/data-gorunum="([a-z]+)"/g)].map((m) => m[1]), ['tarama', 'yeni', 'gecmis']); assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
+  assert.match(html, /id="gorTarama">/); assert.match(html, /id="gorYeni" hidden>/); assert.match(html, /id="gorGecmis" hidden>/);
+  const sayfada = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]); assert.equal(new Set(sayfada).size, sayfada.length, 'sayfada yinelenen kimlik yok');
+  const tanimli = new Set([...sayfada, ...[...JS.matchAll(/\bid: '([A-Za-z_]+)'/g)].map((m) => m[1])]), aranan = [...new Set([...JS.matchAll(/\$\('([A-Za-z_]+)'\)/g)].map((m) => m[1]))];
+  assert.ok(aranan.length > 30); assert.deepEqual(aranan.filter((id) => !tanimli.has(id)), [], 'kodun aradığı ama hiçbir yerde tanımlanmayan kimlik');
+  // sinyal bölümlerinin kullandığı her sınıfın biçemi var (yön sınıfları art / eks ve boş birleştirmeler dışında)
+  const sinif = new Set(); for (const f of ['sinyalGor.js', 'dom.js']) for (const m of oku(f).matchAll(/class: '([^']+)'/g)) for (const c of m[1].trim().split(/\s+/)) if (c && !c.endsWith('-')) sinif.add(c);   // 'bc bc-' + g gibi birleştirmelerin yarım parçası sayılmaz
+  for (const g of ['hedef', 'stop', 'sure', 'acik']) for (const on of ['bc-', 'drm-', 'yg-']) sinif.add(on + g);
+  for (const c of ['mz-n', 'yl-sonra', 'yl-son', 'dg-im', 'dg-kilavuz']) sinif.add(c);
+  const eksik = [...sinif].filter((c) => !new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(css)).filter((c) => !['drm-hedef', 'drm-stop', 'drm-acik', 'd1', 'd2', 'd3'].includes(c));
+  assert.deepEqual(eksik, [], 'biçemi olmayan sınıf'); for (const c of ['d1', 'd2', 'd3']) assert.match(css, new RegExp('table\\.gecmis \\.' + c + ' \\{ display: none'));
+  // renk yalnız durumu taşır: "süre doldu" içi boş çizilir (dolu gri, yeşil ve maviyle karışır)
+  assert.match(css, /\.bc-sure path \{ fill: none; stroke: var\(--notr\)/); assert.match(css, /\.yg-sure \{ box-shadow: inset/); for (const tema of [':root {', ':root[data-theme="dark"] {']) assert.match(css.slice(css.indexOf(tema), css.indexOf('}', css.indexOf(tema))), /--notr: #[0-9a-f]{6}/);
+});
+
 test('panel kodu: yalnız okur, yalnız iki resmi Binance adresine gider, yalnız 127.0.0.1 dinler; arayüz güvenilmez metni HTML olarak basmaz', () => {
   const oku = (f) => readFileSync(join(PANEL, f), 'utf8'), sunucuKodu = ['motor.mjs', 'kaynak.mjs', 'depo.mjs', 'panel.mjs', 'sunucu.mjs'], arayuz = readdirSync(join(PANEL, 'arayuz'));
   const adres = (m) => [...m.matchAll(/https?:\/\/[a-z0-9.-]+[^\s'"`)]*/gi)].map((x) => x[0]);
