@@ -12,7 +12,7 @@ import { islemGoren, enCok, degisimDagilimi, tekille, adaylar, k1Esik, acikIslem
 import { bicimSvg } from './sinyalGor.js';
 import { kivilcimSvg } from './grafik.js';
 import { HAZIR_MAP } from './tarama.js';
-import { DERECE_AD, grupAdi, kaliteSatirlari } from './kalite.js';
+import { DERECE_AD, YAN_AD, grupAdi, kaliteSatirlari } from './kalite.js';
 import { kaliteImi, kaliteAnlatim } from './kaliteGor.js';
 
 const yon = (v) => (v > 0 ? 'art' : v < 0 ? 'eks' : '');
@@ -216,19 +216,19 @@ export function ozetBolumu(K) {
       const olc = Math.min(0.6, Math.max(0.2, Math.ceil(10 * Math.max(0, ...R.filter((g) => g.n >= T.enAz && g.alt !== null).map((g) => Math.max(Math.abs(g.alt), Math.abs(g.ust)))) - 1e-9) / 10)), yer = (v) => (50 + 50 * Math.max(-1, Math.min(1, v / olc))).toFixed(1) + '%';
       const aralik = (g) => (g.n < 2 || g.alt === null ? h('span', { class: 'soluk', text: BOS }) : h('span', { class: 'ka' + (g.n < T.enAz ? ' az' : ''), role: 'img', 'aria-label': `Ortalama ${yuzdeYaz(g.ortE)}, güven aralığı ${yuzdeYaz(g.alt)} ile ${yuzdeYaz(g.ust)} arası`, title: `Nokta: ortalama sonuç ${yuzdeYaz(g.ortE)}.\nBant: güven aralığı ${yuzdeYaz(g.alt)} … ${yuzdeYaz(g.ust)} (gerçek ortalamanın büyük olasılıkla bulunduğu yer).\nDikey çizgi: sıfır (başabaş). Bant sıfırın sağındaysa sonuç şansla açıklanamaz.` },
         h('i', { class: 'ka-bant', style: `left:${yer(g.alt)};width:calc(${yer(g.ust)} - ${yer(g.alt)})` }), h('i', { class: 'ka-0' }), h('i', { class: 'ka-n ' + (yon(g.ortE) || 'notr'), style: `left:${yer(g.ortE)}` })));
-      const ad = (g) => (g.tur === 'hepsi' ? 'Bütün sinyaller' : g.tur === 'kural' ? `${KURAL_AD[g.kod] || g.kod} · tamamı` : grupAdi(g));
+      const ad = (g) => (g.tur === 'hepsi' ? 'Bütün sinyaller' : g.tur === 'kural' ? `${KURAL_AD[g.kod] || g.kod} · tamamı` : g.tur === 'yan' ? `${g.kod ? KURAL_AD[g.kod] || g.kod : 'Bütün kurallar'} · hacmi ${YAN_AD[g.yan]}` : grupAdi(g));
       const tablo = h('table', { class: 'kucuk karne kalite', 'aria-label': 'Sinyal kalitesi tablosu' },
         h('thead', {}, h('tr', {}, h('th', { class: 'sol', text: 'Benzer sinyal grubu' }), h('th', { class: 'sol', text: 'Kalite', title: 'İyi: ortalama artıda ve güven aralığı sıfırın üstünde · Orta: ortalama artıda ama aralık sıfırı içeriyor · Zayıf: ortalama sıfır ya da eksi · Veri az: ' + T.enAz + ' sonuçlanmış işlemden az' }),
           h('th', { text: 'Sonuçlanan', title: 'Sonuçlanan kâğıt işlem sayısı (açık işlemler sayılmaz)' }), DURUM_SIRA.slice(0, 3).map(([g, a]) => h('th', { title: a }, h('span', { class: 'th-im' }, bicimSvg(g, 9), a.split(' ')[0]))),
           h('th', { text: 'Kârla biten', title: 'Sonucu artıda olan işlemler: hedefe ulaşanlar ve süresi artıda dolanlar' }), h('th', { text: 'Hedef oranı', title: 'Sonuçlanan işlemlerden +%100 hedefe ulaşanların payı' }), h('th', { text: 'Ort. sonuç', title: 'Sonuçlanan işlemlerin ortalama sonucu (%0,3 maliyet düşülmüş)' }),
           h('th', { class: 'orta', text: `Ortalama ve güven aralığı (ölçek ±${oranYaz(olc)})`, title: 'Nokta ortalama sonuç, bant güven aralığı, dikey çizgi sıfır (başabaş)' }), h('th', { text: 'Açık', title: 'Henüz sonuçlanmamış işlemler (sayılmadı)' }))),
-        h('tbody', {}, R.map((g) => h('tr', { class: g.tur === 'hepsi' ? 'toplam' : g.tur === 'kural' ? 'ara' : null, title: kaliteAnlatim({ ...g, duzey: 2, dar: null }, gun) },
+        h('tbody', {}, R.map((g) => h('tr', { class: g.tur === 'hepsi' ? 'toplam' : g.tur === 'kural' || g.tur === 'yan' ? 'ara' : null, title: kaliteAnlatim({ ...g, duzey: 2, dar: null }, gun) },
           h('td', { class: 'sol', text: ad(g) }), h('td', { class: 'sol' }, h('span', { class: 'kl kl-' + g.derece }, kaliteImi(g.derece), h('b', { text: DERECE_AD[g.derece] }))),
           h('td', { text: String(g.n) }), h('td', { text: String(g.hedef) }), h('td', { text: String(g.stop) }), h('td', { text: String(g.sure) }), h('td', { text: g.n ? `${g.arti} (${oranYaz(g.arti / g.n)})` : BOS }),
           h('td', { text: g.isabet === null ? BOS : oranYaz(g.isabet) }), h('td', { class: 'guclu ' + yon(g.ortE), text: g.ortE === null ? BOS : yuzdeYaz(g.ortE) }), h('td', { class: 'orta' }, aralik(g)), h('td', { class: 'soluk', text: String(g.acik) })))));
       const lejant = h('div', { class: 'gr-lejant kl-lejant' }, [['iyi', 'ortalama artıda ve güven aralığı sıfırın üstünde'], ['orta', 'ortalama artıda ama fark şansla da açıklanabilir'], ['zayif', 'ortalama sıfır ya da eksi'], ['az', `${T.enAz} sonuçlanmış işlemden az`]].map(([d, a]) => h('span', {}, h('span', { class: 'kl kl-' + d }, kaliteImi(d), h('b', { text: DERECE_AD[d] })), a)));
       return [h('div', { class: 'w-tablo' }, tablo), lejant,
-        h('p', { class: 'w-not', text: `Bir sinyalin kalitesi kendi grubunun satırıdır; grupta ${T.enAz} sonuçlanmış işlemden azı varsa kuralın tamamına, o da azsa bütün sinyallere bakılır. Uydurma puan değildir: geriye dönük kâğıt hesaptır (${BOLUM.hedefMetni()} hedef, ${BOLUM.stopMetni()} stop, 14 gün, %0,3 maliyet), emir defteri fiyatlarıyla; geleceği garanti etmez. ${suzgecNotu(meta().borsa)}` })];
+        h('p', { class: 'w-not', text: `Bir sinyalin kalitesi kendi grubunun satırıdır; grupta ${T.enAz} sonuçlanmış işlemden azı varsa önce kuralın, sonra bütün kuralların aynı yandaki (hacmi 10 bin $ üstü ya da altı) sinyallerine bakılır; hacimli sinyale hacimsiz coinlerin sonucuyla derece verilmez. Uydurma puan değildir: geriye dönük kâğıt hesaptır (${BOLUM.hedefMetni()} hedef, ${BOLUM.stopMetni()} stop, 14 gün, %0,3 maliyet), emir defteri fiyatlarıyla; geleceği garanti etmez. ${suzgecNotu(meta().borsa)}` })];
     });
   }
 

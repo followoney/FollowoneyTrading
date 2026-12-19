@@ -240,21 +240,31 @@ test('kalite: benzer sinyallerin gerçekleşen sonucu; hacim bantları, derece k
   assert.equal(derece({ n: 30, ortE: 0.05, alt: -0.01 }), 'orta'); assert.equal(derece({ n: 30, ortE: 0.05, alt: 0.01 }), 'iyi'); assert.equal(derece({ n: 30, ortE: -0.05, alt: -0.1 }), 'zayif'); assert.equal(derece({ n: 0, ortE: null, alt: null }), 'az');
   // güven aralığı: ortalama ± 1,96 × standart hata
   const A = [0.1, -0.1, 0.3, -0.3, 0.5], q = grupOzet(A.map((E) => is('sure', E))), sd = Math.sqrt(A.reduce((t, v) => t + (v - 0.1) ** 2, 0) / 4); assert.equal(GUVEN_Z, 1.96); assert.ok(yakin(q.ust, 0.1 + GUVEN_Z * sd / Math.sqrt(5))); assert.ok(yakin(q.alt, 0.1 - GUVEN_Z * sd / Math.sqrt(5)));
-  // tablo: kural × hacim bandı, kuralın tamamı, bütün sinyaller
+  // tablo: kural × hacim bandı, kuralın hacimli sinyalleri, kuralın tamamı, bütün kuralların hacimli / hacimsiz sinyalleri, hepsi
   const sn = (kod, likit, durum, E) => ({ kod, likit, is: durum, E });
   const G = [...cok(25, (i) => sn('AR-K1', 2e4, i < 2 ? 'hedef' : 'stop', i < 2 ? 0.997 : -0.303)), ...cok(5, () => sn('AR-K1', 3e6, 'hedef', 0.997)), ...cok(6, () => sn('AR-M', 5e4, 'sure', 0.02)), sn('AR-K1', 2e4, 'acik', 0.3)];
-  const T = kaliteTablo(G); assert.equal(T.enAz, EN_AZ); assert.deepEqual(T.bantlar, BANTLAR); assert.deepEqual(Object.keys(T.gruplar).sort(), ['*', 'AR-K1', 'AR-K1|1', 'AR-K1|3', 'AR-M', 'AR-M|1']);
-  const g1 = T.gruplar['AR-K1|1']; assert.deepEqual([g1.n, g1.acik, g1.hedef, g1.stop, g1.kod, g1.bant, g1.anahtar], [25, 1, 2, 23, 'AR-K1', 1, 'AR-K1|1']); assert.equal(T.gruplar['AR-K1'].n, 30); assert.equal(T.gruplar['*'].n, 36); assert.equal(T.gruplar['*'].kod, null); assert.equal(T.gruplar['AR-M'].bant, null);
+  const T = kaliteTablo(G); assert.equal(T.enAz, EN_AZ); assert.deepEqual(T.bantlar, BANTLAR); assert.deepEqual(Object.keys(T.gruplar).sort(), ['*', '*|+', 'AR-K1', 'AR-K1|+', 'AR-K1|1', 'AR-K1|3', 'AR-M', 'AR-M|+', 'AR-M|1']);
+  const g1 = T.gruplar['AR-K1|1']; assert.deepEqual([g1.n, g1.acik, g1.hedef, g1.stop, g1.kod, g1.bant, g1.yan, g1.anahtar], [25, 1, 2, 23, 'AR-K1', 1, '+', 'AR-K1|1']); assert.equal(T.gruplar['AR-K1'].n, 30); assert.equal(T.gruplar['*'].n, 36); assert.equal(T.gruplar['*'].kod, null); assert.equal(T.gruplar['AR-M'].bant, null);
+  assert.deepEqual([T.gruplar['AR-K1|+'].n, T.gruplar['AR-K1|+'].bant, T.gruplar['AR-K1|+'].yan, T.gruplar['*|+'].n, T.gruplar['*|+'].kod, T.gruplar['AR-K1'].yan], [30, null, '+', 36, null, null]);
   // sinyalin kalitesi: en dar YETERLİ grup
   const k1 = kaliteSec(T, 'AR-K1', 5e4); assert.deepEqual([k1.anahtar, k1.duzey, k1.derece, k1.dar.anahtar], ['AR-K1|1', 2, 'zayif', 'AR-K1|1']);
-  const k3 = kaliteSec(T, 'AR-K1', 3e6); assert.deepEqual([k3.anahtar, k3.duzey, k3.n, k3.dar.n, k3.derece], ['AR-K1', 1, 30, 5, 'orta'], 'kendi grubunda 5 işlem var: kuralın tamamına bakılır');
-  const km = kaliteSec(T, 'AR-M', 5e4); assert.deepEqual([km.anahtar, km.duzey, km.n, km.dar.n], ['*', 0, 36, 6], 'kural da yetmiyor: bütün sinyaller');
-  const kb = kaliteSec(T, 'AR-K1', 500); assert.equal(kb.anahtar, 'AR-K1', 'tabloda hiç olmayan hacim grubu'); assert.equal(kb.dar, null); assert.equal(kaliteSec(T, 'AR-K1', NaN).anahtar, 'AR-K1');
-  const az = kaliteSec(kaliteTablo(G.slice(0, 10)), 'AR-K1', 2e4); assert.deepEqual([az.derece, az.anahtar, az.n, az.duzey], ['az', '*', 10, 0], 'hiçbir grup yetmiyor: veri az');
-  assert.equal(kaliteSec(null, 'AR-K1', 1), null); const hic = kaliteSec(kaliteTablo([]), 'AR-K1', 1); assert.equal(hic.derece, 'az'); assert.equal(hic.n, 0);
-  // adlar ve Özet tablosunun satır sırası
+  const k3 = kaliteSec(T, 'AR-K1', 3e6); assert.deepEqual([k3.anahtar, k3.duzey, k3.n, k3.dar.n, k3.derece], ['AR-K1|+', 1, 30, 5, 'orta'], 'kendi grubunda 5 işlem var: kuralın hacimli sinyallerine bakılır');
+  const km = kaliteSec(T, 'AR-M', 5e4); assert.deepEqual([km.anahtar, km.duzey, km.n, km.dar.n], ['*|+', 0, 36, 6], 'kural da yetmiyor: bütün kuralların hacimli sinyalleri');
+  const kn = kaliteSec(T, 'AR-K1', NaN); assert.deepEqual([kn.anahtar, kn.duzey, kn.dar], ['AR-K1', 1, null], 'hacmi bilinmeyen sinyal: kuralın tamamı');
+  const az = kaliteSec(kaliteTablo(G.slice(0, 10)), 'AR-K1', 2e4); assert.deepEqual([az.derece, az.anahtar, az.n, az.duzey], ['az', '*|+', 10, 0], 'hiçbir grup yetmiyor: veri az');
+  assert.equal(kaliteSec(null, 'AR-K1', 1), null); const hic = kaliteSec(kaliteTablo([]), 'AR-K1', 1); assert.deepEqual([hic.derece, hic.n, hic.anahtar, hic.yan], ['az', 0, '*|-', '-']);
+  // hacim çizgisi aşılmaz: hacimsiz coinlerin iyi sonucu hacimli sinyale, hacimlilerin kötü sonucu hacimsiz sinyale derece vermez
+  const G2 = [...cok(40, (i) => sn('AR-M', 500, 'sure', 0.2 + 0.01 * (i % 3))), ...cok(8, () => sn('AR-M', 5e5, 'stop', -0.303)), ...cok(30, () => sn('AR-K1', 5e4, 'stop', -0.303))], T2 = kaliteTablo(G2);
+  assert.equal(T2.gruplar['AR-M'].derece, 'iyi', 'kuralın tamamı hacimsizler yüzünden iyi görünür');
+  const h2 = kaliteSec(T2, 'AR-M', 5e5); assert.deepEqual([h2.anahtar, h2.n, h2.derece, h2.duzey, h2.dar.n], ['*|+', 38, 'zayif', 0, 8], 'hacimli AR-M sinyali: kuralın hacimlisi 8 işlem, bütün kuralların hacimlisine bakılır');
+  const i2 = kaliteSec(T2, 'AR-M', 500); assert.deepEqual([i2.anahtar, i2.derece, i2.duzey, i2.yan], ['AR-M|0', 'iyi', 2, '-']);
+  const j2 = kaliteSec(T2, 'AR-K1', 500); assert.deepEqual([j2.anahtar, j2.n, j2.derece, j2.dar], ['*|-', 40, 'iyi', null], 'hacimsiz K1 sinyali: tabloda kendi grubu yok, bütün kuralların hacimsizlerine bakılır');
+  const T3 = kaliteTablo(G2.slice(40)), j3 = kaliteSec(T3, 'AR-K1', 500); assert.deepEqual([j3.derece, j3.n, j3.anahtar], ['az', 0, '*|-'], 'hacimsiz sinyal yokken hacimlilerin sonucu kullanılmaz');
+  // adlar ve Özet tablosunun satır sırası (aynı sayıyı yineleyen satır konmaz)
   assert.equal(grupAdi(g1), 'K1 · hacim 10–100 bin $'); assert.equal(grupAdi(T.gruplar['AR-M']), 'AR-M sinyallerinin tamamı'); assert.equal(grupAdi(T.gruplar['*']), 'bütün sinyaller'); assert.equal(grupAdi(null), 'bütün sinyaller');
-  assert.deepEqual(kaliteSatirlari(T).map((g) => [g.anahtar, g.tur]), [['AR-K1|1', 'bant'], ['AR-K1|3', 'bant'], ['AR-K1', 'kural'], ['AR-M|1', 'bant'], ['AR-M', 'kural'], ['*', 'hepsi']]); assert.deepEqual(kaliteSatirlari(null), []);
+  assert.equal(grupAdi(T.gruplar['AR-K1|+']), 'K1 · hacmi 10 bin $ üstü'); assert.equal(grupAdi(T.gruplar['*|+']), 'bütün kurallar · hacmi 10 bin $ üstü'); assert.equal(grupAdi(T2.gruplar['*|-']), 'bütün kurallar · hacmi 10 bin $ altı'); assert.equal(grupAdi(T2.gruplar['AR-M|0']), 'AR-M · hacim 10 bin $ altı');
+  assert.deepEqual(kaliteSatirlari(T).map((g) => [g.anahtar, g.tur]), [['AR-K1|1', 'bant'], ['AR-K1|3', 'bant'], ['AR-K1|+', 'yan'], ['AR-M|1', 'bant'], ['*', 'hepsi']]); assert.deepEqual(kaliteSatirlari(null), []);
+  assert.deepEqual(kaliteSatirlari(T2).map((g) => [g.anahtar, g.tur]), [['AR-K1|1', 'bant'], ['AR-M|0', 'bant'], ['AR-M|2', 'bant'], ['AR-M', 'kural'], ['*|-', 'yan'], ['*|+', 'yan'], ['*', 'hepsi']]);
   assert.deepEqual(Object.keys(DERECE_AD).sort(), ['az', 'iyi', 'orta', 'zayif']); assert.deepEqual([DERECE_PUAN.iyi, DERECE_PUAN.orta, DERECE_PUAN.zayif, DERECE_PUAN.az], [3, 2, 1, 0]);
   // geçmiş tablosunda "kalite" sıralaması benzerlerin ortalama sonucuna göre; verisi yetmeyen her yönde sonda
   const S1 = { id: 'a', s: 'A', ad: 'a', kod: 'AR-K1', t: 3 * SAAT, likit: 5e4, is: 'stop', E: -0.3, c: 1, simdi: 1, tepe: 1, dip: 1 }, S2 = { ...S1, id: 'b', s: 'B', likit: 3e6, t: 2 * SAAT }, S3 = { ...S1, id: 'c', s: 'C', kod: 'AR-M', t: SAAT }, S4 = { ...S1, id: 'd', s: 'D', kod: 'YOK' };

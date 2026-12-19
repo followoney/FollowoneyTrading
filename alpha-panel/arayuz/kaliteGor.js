@@ -4,7 +4,7 @@
 // yanındadır. Sayılar metin rengindedir; yalnız ortalama sonuç, panelin her yerindeki gibi artı / eksi rengini alır.
 import { h, svg } from './dom.js';
 import { yuzdeYaz, oranYaz, BOS } from './kolonlar.js';
-import { DERECE_AD, DERECE_PUAN, DERECE_ACIK, BANT_AD, grupAdi, kaliteSec } from './kalite.js';
+import { DERECE_AD, DERECE_PUAN, DERECE_ACIK, BANT_AD, grupAdi, kaliteSec, bantNo } from './kalite.js';
 
 const yon = (v) => (v > 0 ? 'art' : v < 0 ? 'eks' : '');
 const say = (n) => Number(n).toLocaleString('tr-TR');
@@ -26,7 +26,8 @@ export function kaliteAnlatim(q, gun) {
   } else S.push('Sonuçlanmış benzer işlem yok.');
   if (q.acik) S.push(`${q.acik} benzer işlem hâlâ açık; onlar sayılmadı.`);
   if (q.dar && q.duzey < 2 && q.dar.anahtar !== q.anahtar) S.push(`Bu sinyalin kendi grubunda (${grupAdi(q.dar)}) yalnız ${q.dar.n} sonuçlanmış işlem var; karar için az olduğundan daha geniş gruba bakıldı.`);
-  if ((q.dar && q.dar.bant === 0) || q.bant === 0) S.push(`Dikkat: olağan hacmi ${BANT_AD[0]} olan coinlerde ekrandaki fiyattan alınıp satılamayabilir; kâğıttaki sonuç gerçekte tutmayabilir.`);
+  if (!q.dar && q.duzey < 2 && q.yan) S.push('Bu sinyalin kendi grubunda sonuçlanmış işlem yok; daha geniş gruba bakıldı.');
+  if (q.yan === '-') S.push(`Dikkat: olağan hacmi ${BANT_AD[0]} olan coinlerde ekrandaki fiyattan alınıp satılamayabilir; kâğıttaki sonuç gerçekte tutmayabilir.`);
   S.push('Kalite uydurma bir puan değildir: geçmişte gerçekleşen kâğıt işlem sonucudur ve geleceği garanti etmez.');
   return S.join('\n');
 }
@@ -44,8 +45,11 @@ export function kaliteSayilar(q) {
 }
 
 /** kart ve çekmece satırı: "Kalite [▮▯▯ Zayıf] 89 benzer işlem · hedef oranı %4,5 · ort. sonuç −%5,4" */
-export function kaliteSatiri(q, gun) {
-  return h('div', { class: 'kt-kalite', title: kaliteAnlatim(q, gun) }, h('span', { class: 'et', text: 'Kalite' }), kaliteRozet(q, gun), kaliteSayilar(q));
+export function kaliteSatiri(q, gun, ince = false, etiket = 'Kalite') {
+  const K = [h('span', { class: 'et', text: etiket }), kaliteRozet(q, gun), kaliteSayilar(q)];
+  // hacimsiz coinde derece ne olursa olsun görünür uyarı: o sonuç ekrandaki fiyattan alınıp satılabildiği varsayımıyla hesaplanmıştır
+  if (ince) K.push(h('span', { class: 'kl-kagit', text: 'Hacimsiz coin: bu sonuç kâğıt üstündedir, ekrandaki fiyattan alınıp satılamayabilir.' }));
+  return h('div', { class: 'kt-kalite' + (ince ? ' ince' : ''), title: kaliteAnlatim(q, gun) }, ...K);
 }
 
 /** bölümlerin ortak yardımcısı: K = panel bağlamı ({ S }). kalite(s) → sinyalin kalitesi; gun() → pencere */
@@ -55,5 +59,5 @@ export function kaliteYardim(S) {
   const bul = (kod, likit) => kaliteSec(tablo(), kod, likit);
   /** tablonun imzası: değişince kalite gösteren parçalar yeniden çizilir */
   const imza = () => { const T = tablo(); return T ? Object.values(T.gruplar).map((g) => g.anahtar + ':' + g.n + g.derece + g.acik).join() : ''; };
-  return { tablo, gun, imza, kalite: (s) => (s ? bul(s.kod, s.likit) : null), bul, rozet: (s, ek) => kaliteRozet(s ? bul(s.kod, s.likit) : null, gun(), ek), satir: (s) => kaliteSatiri(s ? bul(s.kod, s.likit) : null, gun()) };
+  return { tablo, gun, imza, kalite: (s) => (s ? bul(s.kod, s.likit) : null), bul, rozet: (s, ek) => kaliteRozet(s ? bul(s.kod, s.likit) : null, gun(), ek), satir: (s) => kaliteSatiri(s ? bul(s.kod, s.likit) : null, gun(), !!s && bantNo(s.likit) === 0) };
 }

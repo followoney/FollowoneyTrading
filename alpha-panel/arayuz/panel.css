@@ -442,6 +442,7 @@ svg.gr { display: block; max-width: 100%; } .gr-izgara { stroke: var(--izgara); 
 .kl-sayi b { color: var(--metin); font-weight: 600; font-variant-numeric: tabular-nums; } .kl-sayi b.art { color: var(--art-metin); } .kl-sayi b.eks { color: var(--eks-metin); }
 .kt-kalite { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 9px; border-radius: 8px; background: var(--yuzey-2); border: 1px solid var(--cizgi); }
 .kt-kalite .et { font-size: 10.5px; color: var(--metin-3); white-space: nowrap; }
+.kt-kalite.ince { flex-wrap: wrap; row-gap: 3px; } .kl-kagit { flex-basis: 100%; font-size: 11px; line-height: 1.35; color: var(--uyari-metin); }
 .sk .kt-kalite { background: var(--yuzey); }
 @container (max-width: 372px) { .kt-kalite { flex-wrap: wrap; row-gap: 3px; } }
 table.gecmis td small.kl-alt { white-space: nowrap; }

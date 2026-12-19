@@ -55,8 +55,10 @@ Her AL sinyalinin yanında bir **kalite** derecesi durur. Kalite uydurma bir pua
 - **Benzer sinyal:** aynı kuraldan (K1 ya da AR-M) çıkmış ve sinyal anındaki olağan günlük hacmi aynı grupta olan sinyaller. Hacim grupları:
   10 bin $ altı · 10–100 bin $ · 100 bin–1 Mn $ · 1 Mn $ üstü. Araştırmada sonuçları ayıran tek özellik hacimdi; grup bu yüzden hacme göredir.
 - **Pencere:** son 120 gün (`KARNE_GUN`). Yalnız **sonuçlanan** işlemler sayılır (hedef, stop, süre doldu); açık işlemler ayrı yazılır.
-- **Yeterli sayı:** bir grupta en az 20 sonuçlanmış işlem aranır. Yoksa sırayla kuralın tamamına, o da yetmezse bütün sinyallere bakılır;
-  hangi gruba bakıldığı ipucunda yazar. Hiçbiri 20'ye ulaşmıyorsa derece "Veri az"dır.
+- **Yeterli sayı:** bir grupta en az 20 sonuçlanmış işlem aranır. Yoksa grup genişletilir: önce aynı kuralın, sonra bütün kuralların **aynı
+  yandaki** sinyallerine bakılır. İki yan vardır: hacmi 10 bin $ üstü (hacimli) ve altı (hacimsiz). Bu çizgi aşılmaz: hacimli bir sinyale,
+  kâğıt üstünde iyi görünen hacimsiz coinlerin sonucuyla derece verilmez. Hangi gruba bakıldığı ipucunda yazar; hiçbiri 20'ye ulaşmıyorsa
+  derece "Veri az"dır.
 - **Yanında yazanlar:** benzer işlem sayısı, **hedef oranı** (hedefe ulaşanların payı) ve **ortalama sonuç** (%0,3 maliyet düşülmüş).
 
 | Gösterge | Derece | Ne zaman |
@@ -84,7 +86,8 @@ Tablo, ekrandaki sinyallerle aynı süzgeçten geçer: süzgeç açıkken yalnı
   dar görünebilir. "İyi" derecesi bu yüzden kanıt değil, işarettir.
 - Alpha'da işleme kapatılmış coinlerin sinyalleri de sayılır (işlemi açık kaldıysa "veri bitti" diye süre dolanlara katılır); ama mumu hiç
   indirilemeyen ya da listeden tamamen silinmiş coinler tabloda yoktur. Bu, sonuçları olduğundan iyi gösterebilir.
-- "10 bin $ altı" grubunun sonucu kâğıt üstündedir: o coinlerde ekrandaki fiyattan alım satım yapılamayabilir.
+- "10 bin $ altı" grubunun sonucu kâğıt üstündedir: o coinlerde ekrandaki fiyattan alım satım yapılamayabilir. Böyle bir sinyalin kalite
+  satırında derece ne olursa olsun bu uyarı açıkça yazar.
 - Borsa listesi bugünkü durumdur; geçmiş sinyaller de bugünkü listeyle süzülür.
 - Panel yeni açıldığında coinlerin geçmiş mumları tamamlanana kadar tablo eksik kalır; sayılar birkaç dakika içinde yerine oturur.
 
