@@ -1,6 +1,6 @@
 # Alpha Tarama Paneli
 
-Binance Alpha'daki bütün coinleri anlık gösteren, elle tarama yapmayı sağlayan ve kuralların sinyallerini izleyen yerel pano.
+Binance Alpha'daki bütün coinleri anlık gösteren, kendi taramanızı kurmanızı sağlayan (**Manuel tarama**) ve kuralların sinyallerini izleyen yerel pano.
 **Yalnız okur:** emir, API anahtarı ya da imza yoktur. Mühürlere ve defterlere dokunmaz.
 
 Dört bölümü vardır; üstteki gezinmeden ya da `1` `2` `3` `4` tuşlarıyla geçilir. Panel **Özet** ile açılır:
@@ -10,14 +10,14 @@ Dört bölümü vardır; üstteki gezinmeden ya da `1` `2` `3` `4` tuşlarıyla 
 | **Özet** | Bütün panonun tek sayfası: AL sinyalleri, açık ve son kapanan işlemler, sinyal karnesi, adaylar, piyasanın durumu. |
 | **Yeni sinyaller** | Son saatlerde oluşan AL sinyalleri, kart olarak: giriş, hedef ve stop fiyatı, fiyatın seyri, şu anki durum. |
 | **Geçmiş sinyaller** | Son 45 günün AL sinyalleri ve kâğıt işlem sonuçları: özet, dağılım grafiği, sıralanabilir tablo. |
-| **Tarama** | Bütün coinlerin canlı tablosu, hazır ve elle taramalar, canlı akış. |
+| **Manuel tarama** | Bütün coinlerin canlı tablosu ve kendi taramanız: hazır taramalar, filtreler, açıkta duran koşul satırı, canlı akış. |
 
 **Neyi tarar:** panel varsayılan olarak yalnız büyük borsalarda (Binance, OKX, Bybit) da listeli coinleri tarar ve hacimsiz coine AL
 sinyali vermez. Üstteki **Evren** düğmesi bunu gösterir ve tek tıkla bütün Alpha'ya döndürür. Ayrıntısı: [Evren ve süzgeç](#evren-ve-süzgeç).
 
 ## Sinyal nasıl okunur
 
-Bu tarayıcı **yalnız AL (alım) sinyali** üretir: dibe yakın bekleyen bir coinde hacim uyandığında fiyatın yükselmesi beklenir. SAT (açığa satış)
+Bu panel **yalnız AL (alım) sinyali** üretir: dibe yakın bekleyen bir coinde hacim uyandığında fiyatın yükselmesi beklenir. SAT (açığa satış)
 sinyali yoktur. Her sinyalin yanında dolu yeşil **AL** rozeti durur ve üç fiyat birlikte yazılır:
 
 | Fiyat | Anlamı |
@@ -31,7 +31,8 @@ sinyali yoktur. Her sinyalin yanında dolu yeşil **AL** rozeti durur ve üç fi
 (hedef yeşil, stop kırmızı, açık mavi, süre doldu içi boş gri); biçim, renk ayırt edilemese de okunur.
 
 **Çubuk (stop · hedef arası):** sol uç stop, sağ uç hedef, uzun dikey çizgi giriş fiyatı, nokta şimdiki yer; gri bant sinyalden beri görülen en
-düşük ve en yüksek arasıdır. Aynı anlatım her bölümün üstündeki "Nasıl okunur" satırında durur (✕ ile gizlenir, Sözlük'ten yeniden okunur).
+düşük ve en yüksek arasıdır. Aynı anlatım her bölümün üstündeki "Nasıl okunur" satırında durur (✕ ile gizlenir, Sözlük'ten yeniden okunur). Satır tek satırdır:
+ekran darsa ya da yazı tipi genişse sığmayan madde yarım kesilmez, bütün olarak düşer; "Bu panel SAT sinyali üretmez" notu hep görünür.
 
 **Girişten beri:** açık işlemde emir defterindeki son fiyatın girişe göre değişimidir ve her bölümde aynı sayıdır. İşlem kapanınca yerini kâğıt
 işlemin sonucu alır (%0,3 maliyet düşülmüş).
@@ -42,7 +43,7 @@ geçmiş sinyallerin gerçekleşen sonucudur; ayrıntısı aşağıda, "Sinyal k
 | Rozet | Anlamı |
 | --- | --- |
 | **K1** · **AR-M** | Sinyali veren kural. K1 (Uyanan Alpha): dipte bekleyen coinde hacim uyandı. AR-M (puan modeli): hacim, fiyat ve konum izlerinden hesaplanan puan eşiği aştı. |
-| **Aday** | Henüz sinyal vermemiş, "dipte bekleyen" coin. "1/2 koşul": K1'in fiyat ve hacim koşullarından biri tutuyor. Aday, sinyal değildir. |
+| **Aday** | Henüz sinyal vermemiş, "dipte bekleyen" coin. "K1 1/2": K1'in fiyat ve hacim koşullarından biri tutuyor. Aday, sinyal değildir. |
 | **İNCE** | Coinin olağan günlük hacmi 10 bin doların altında: ekrandaki fiyattan alınıp satılamayabilir. |
 | **FİYAT FARKI** | Liste fiyatı ile emir defteri fiyatı en az %5 ayrışıyor. Sinyal, giriş, hedef, stop ve "girişten beri" emir defteri fiyatıyladır. |
 | **YENİ LİSTE** · **İŞLEME KAPALI** · **VADELİ** | 14 günden yeni listelenmiş · Alpha listesinde kapatılmış · vadeli kontratı var. |
@@ -72,7 +73,7 @@ Kural bilerek sıkıdır: bir sinyal türü "İyi" sayılmak için kendini kanı
 sanılmasın diye): üç basamak eşit boydadır, dolu basamak sayısı dereceyi verir ve yanında adı yazar.
 
 **Nerede görünür:** Yeni sinyaller kartında (derece ve sayılar), Geçmiş sinyaller tablosunda (**Kalite** sütunu; başlığına tıklamak
-benzerlerin ortalama sonucuna göre sıralar), Tarama tablosunun Sinyal hücresinde ve Özet'in sinyal listelerinde (yalnız gösterge; üstüne
+benzerlerin ortalama sonucuna göre sıralar), Manuel tarama tablosunun Sinyal hücresinde ve Özet'in sinyal listelerinde (yalnız gösterge; üstüne
 gelince açıklama), coin ayrıntısında (açık AL işleminin kalitesi; aday coinde "Şimdi AL verse kalitesi") ve Özet'teki **Sinyal kalitesi**
 tablosunda (her grubun sayıları, ortalaması ve güven aralığı).
 
@@ -140,16 +141,20 @@ son 7 günde patlayan coin sayısı. Kutucuğa tıklamak ilgili bölümü açar.
 | Şu an hareketli · En çok işlem görenler · Yeni listelenenler · Canlı akış | Son dakikaların öne çıkanları, hacim sıralaması, son 90 günün listelemeleri, olay günlüğü. |
 
 Her kutunun sağ üstündeki bağlantı ilgili bölümü ya da hazır taramayı açar; bir satıra tıklamak coinin ayrıntısını açar. Özet'teki sayılar
-öteki bölümlerle aynı kaynaktan hesaplanır (açık işlem sayısı, karne ve adaylar Geçmiş sinyaller ve Tarama ile aynıdır).
+öteki bölümlerle aynı kaynaktan hesaplanır (açık işlem sayısı, karne ve adaylar Geçmiş sinyaller ve Manuel tarama ile aynıdır).
 
-### Tarama
+### Manuel tarama
+
+Dördüncü sekme (kısayol `4`). Bölüm yukarıdan aşağıya okunur: üç adlı satırla tarama kurulur, altındaki çubuk sonucu söyler, tablo gösterir.
 
 | Parça | İçerik |
 | --- | --- |
-| Hazır taramalar | Tümü · AL işlemi açık · Adaylar · Şu an hareketli · Hacmi uyanan · Dipte sıkışan · Hacimli yükselenler · Hacimli düşenler · Yeni listelenen · K1 koşulu tutan · AR-M eşiği üstü · İzleme listem. Yanlarındaki sayı o an uyan coin sayısıdır. |
-| Süzgeç satırı | Arama (coin, ad, sözleşme adresi), zincir, tür, vadeli, sinyal, kapalıları göster, **+ Koşul ekle**. |
-| Tablo | 68 sütunluk katalogdan seçilen sütunlar; açılışta 13 sade sütun, başlıkları gruplu (Fiyat · Hacim · Konum). Başlığa tıklamak sıralar; başlığın üstünde durmak sütunun tanımını gösterir. |
-| Sinyal sütunu | Coinin sinyal durumu: **AL açık** (girişten beri değişimle), **AL yeni** (son kapanan saatte), son 7 günde biten işlem (✓ hedef · ✕ stop · □ süre doldu), **Aday** (kaç koşul tutuyor) ya da boş. |
+| Hazır tarama | Tümü · AL işlemi açık · Adaylar · Şu an hareketli · Hacmi uyanan · Dipte sıkışan · Hacimli yükselenler · Hacimli düşenler · Yeni listelenen · K1 koşulu tutan · AR-M eşiği üstü · İzleme listem. Yanlarındaki sayı o an uyan coin sayısıdır. Seçili olanın üstüne filtre ya da koşul eklerseniz adı "Tümü + 2 koşul" gibi olur ve sayı o anki sonucu gösterir. |
+| Filtre | Arama (coin, ad, sözleşme adresi), zincir, tür, vadeli, sinyal, işleme kapalı coinleri göster. |
+| Koşul ekle | Sayfada açıkta durur: **sütun** · **≥ en az / ≤ en çok** · **değer** · **Ekle** (değer kutusunda Enter da olur). Yanındaki satır seçilen sütunun ne olduğunu ve şu anki değerlerin nerede toplandığını söyler ("coinlerin yarısında ×0,16 ile ×1,75 arasında; tipik değer ×0,60"): eşik seçmeye yarar. Eklenen koşullar altta kaldırılabilir etiketler olarak durur. |
+| Sonuç çubuğu | Tablonun hemen üstünde: **kaç coin uyuyor**, taramanın adı ve düz Türkçe tanımı. Sağında **Sıfırla** (bütün filtre ve koşulları kaldırır), **Taramayı kaydet**, **Sesli bildir**; ayraçtan sonra tablonun araçları: **Tabloyu duraklat**, **Sütunlar**, **Canlı akış**, **Tabloyu kopyala**. |
+| Tablo | 68 sütunluk katalogdan seçilen sütunlar; açılışta 13 sade sütun, başlıkları gruplu (Fiyat · Hacim · Konum). Başlığa tıklamak sıralar; başlığın üstünde durmak sütunun tanımını gösterir. Koşul eklediğiniz sütun tabloda gizliyse kendiliğinden açılır. |
+| Sinyal sütunu | Coinin sinyal durumu: **AL açık** (girişten beri değişimle), **AL yeni** (son kapanan saatte), son 7 günde biten işlem (✓ hedef · ✕ stop · □ süre doldu), **Aday** (yanında "K1 1/2": K1'in iki koşulundan kaçı tutuyor) ya da boş. |
 | Canlı akış | **Canlı akış** düğmesiyle sağda açılır: yeni AL sinyalleri, ani hacim ve fiyat hareketleri, listeye giren ve kapanan coinler. |
 
 ### Yeni sinyaller
@@ -157,7 +162,7 @@ Her kutunun sağ üstündeki bağlantı ilgili bölümü ya da hazır taramayı 
 Bir **sinyal**, bir kuralın bir coinin saatlik mumu *kapandığında* sağlanmasıdır. Aynı coin aynı kuraldan 7 gün içinde yeniden sinyal vermez
 (soğuma); bu yüzden "koşulu şu an tutan" coin sayısı yeni sinyal sayısından büyüktür. Bütün sinyaller AL yönündedir.
 
-- Pencere: **Bu saat** (yalnız son kapanan mum) · Son 6 · 24 · 72 saat. Kural: Tümü · K1 · AR-M.
+- Dönem: **Bu saat** (yalnız son kapanan mum) · Son 6 · 24 · 72 saat. Kural: Tümü · K1 · AR-M.
 - Üstteki kutular: bu saatin ve son 24 saatin sinyal sayısı, koşulu şu an tutan coinler (kaçı son 7 günde AL verdiği için yeniden vermez), sonraki mum kapanışına geri sayım.
 - Her kart: **AL** rozeti, coin ve kural, sinyalin ne zaman oluştuğu, **kalite** (derece, benzer işlem sayısı, hedef oranı, ortalama sonuç), dört kutu (**Girişten beri · Giriş · Hedef · Stop**, fiyatlarıyla),
   **stop · hedef çubuğu**, fiyatın seyri (sinyalden 24 saat öncesinden bugüne; kesikli çizgi giriş, halka sinyal anı), en yüksek ve en düşük
@@ -170,14 +175,14 @@ Bir **sinyal**, bir kuralın bir coinin saatlik mumu *kapandığında* sağlanma
 Her sinyal için araştırmadaki **kâğıt işlem** hesaplanır: sinyal mumunun kapanışından giriş, **+%100 hedef**, **−%30 stop** (aynı mumda ikisi de
 görülürse stop sayılır), 14 gün sonunda son kapanıştan çıkış, %0,3 maliyet. Bu hesap depodaki `islemE` ile aynı sonucu verir; gerçek emir değildir.
 
-- Süzgeçler: dönem (7 · 14 · 30 · 45 gün; açılışta Özet ile aynı, 45 gün), kural, durum (açık · hedef · stop · süre doldu), vadeli, "olağan hacim ≥ $10.000", coin arama.
+- Filtreler: dönem (7 · 14 · 30 · 45 gün; açılışta Özet ile aynı, 45 gün), kural, durum (açık · hedef · stop · süre doldu), vadeli, "olağan hacim ≥ $10.000", coin arama.
 - **Özet:** sinyal sayısı, sonuç dağılımı, hedefe ulaşanların payı, ortalama ve medyan sonuç, açık işlemler, olağan hacmin medyanı.
   Oranlar yalnız **sonuçlanan** işlemler üzerinden hesaplanır; açık işlemler ayrı sayılır.
 - **Dağılım grafiği:** her işaret bir sinyaldir; yatayda sinyal zamanı, dikeyde sonuç. Üstüne gelince ayrıntı, tıklayınca coin açılır.
   Dikey kesikli çizgiden (14 gün) yeni sinyallerin işlemi hâlâ açık olabilir.
 - **Tablo:** AL rozeti ve coin, giriş fiyatı (altında hedef ve stop fiyatı), durum, sonuç (açık işlemde girişten beri değişim), **kalite**
   (derece ve benzerlerin ortalama sonucu), coinin bugünkü
-  yeri, en yüksek, en düşük, stop · hedef çubuğu, seyir, sinyal anındaki olağan hacim. Başlığa tıklamak sıralar;
+  yeri, en yüksek, en düşük, stop · hedef çubuğu, seyir, sinyal anındaki olağan günlük hacim, zirveye oran ve 3 günlük hacim artışı. Başlığa tıklamak sıralar;
   **Kopyala** görünen sinyalleri (kalite sütunlarıyla) Excel'e yapıştırılacak biçimde panoya alır. Dar ekranda tablo yana taşmasın diye
   ikincil sütunlar sırayla gizlenir.
 - Durum imleri: ✓ hedef · ✕ stop · □ süre doldu · ● açık. Renk yalnız durumu taşır; biçim, renk ayırt edilemese de okunur.
@@ -186,16 +191,22 @@ görülürse stop sayılır), 14 gün sonunda son kapanıştan çıkış, %0,3 m
 **Dürüstlük notu:** bu bölüm geriye dönük hesaptır ve kuralların geliştirildiği dönemi de içerir; ileriye dönük kanıt değildir. Fiyatlar Alpha emir
 defterindendir; sinyallerin çoğu İNCE coinlerdedir ve o fiyatlardan alım satım yapılamayabilir. Bu liste mühürlü gölge defterin kendisi değildir.
 
-### Elle tarama
+### Kendi taramanı kurmak (adım adım)
 
-1. Bir hazır taramayla başlayın ya da "Tümü"nde kalın.
-2. **+ Koşul ekle** ile istediğiniz sütuna alt ya da üst sınır koyun (örnek: `24 sa hacim katı ≥ 3`, `Dibe uzaklık ≤ %20`, `24 sa hacim ≥ 10.000`).
-   Koşullar VE ile birleşir. Yüzdeler ekranda göründüğü gibi yazılır (`5` = %5); `10k`, `2,5m`, `10.000` gibi yazımlar anlaşılır.
-3. **Taramayı kaydet** süzgeçleri adıyla saklar (bu tarayıcıda kalır). **Bildir** açıkken taramaya yeni bir coin girince ses ve bildirim gelir.
-4. **Sütunlar** ile tabloyu kurun, **Kopyala** ile görünen satırları Excel'e yapıştırılacak biçimde panoya alın.
-5. Satırın başındaki yıldız coini izleme listesine ekler; izlenen ve ayrıntısı açık coinlerin mumları dakikada bir tazelenir.
+1. **Manuel tarama** sekmesini açın. Bir hazır taramayla başlayın ya da "Tümü"nde kalın.
+2. **Filtre** satırından daraltın (örnek: Vadeli = "Vadelisi yok").
+3. **Koşul ekle** satırında sütunu seçin, "≥ en az" ya da "≤ en çok" deyin, değeri yazın, **Ekle**'ye basın
+   (örnek: `Hacim artışı 24 sa ≥ 3`, `Dibe uzaklık ≤ 20`, `24 sa hacim ≥ 10 bin`). Koşulların hepsi birlikte uygulanır (VE).
+   Yüzdeler ekranda göründüğü gibi yazılır (`5` = %5); `10 bin`, `10k`, `2,5 Mn`, `10.000` gibi yazımlar anlaşılır. Sayı olmayan bir değer
+   yazarsanız satırın yanında kırmızı bir uyarı çıkar, tablo değişmez. Koşulda ve tabloda sütunun adı aynıdır; fiyat değişimi sütunları
+   koşulda "Değişim 24 sa" gibi yazılır (tablo başlığı yalnız "24 sa"dır).
+4. Tablonun üstündeki çubuk kaç coinin uyduğunu söyler. **Taramayı kaydet** filtreleri ve koşulları adıyla saklar (bu web tarayıcısında kalır,
+   hazır taramaların yanında görünür). **Sesli bildir** açıkken taramaya yeni bir coin girince ses ve bildirim gelir. **Sıfırla** baştaki hale döner.
+5. **Sütunlar** ile tabloyu kurun, **Tabloyu kopyala** ile görünen satırları Excel'e yapıştırılacak biçimde panoya alın. **Tabloyu duraklat**
+   satırların yer değiştirmesini durdurur (veri arkada akmaya devam eder).
+6. Satırın başındaki yıldız coini izleme listesine ekler; izlenen ve ayrıntısı açık coinlerin mumları dakikada bir tazelenir.
 
-Kısayollar: `1` `2` `3` `4` bölüm değiştirir (Özet · Yeni · Geçmiş · Tarama), `/` Tarama'daki aramaya gider, `Esc` ayrıntıyı kapatır; grafikte `←` `→` mum seçer, `+` `−` yakınlaştırır.
+Kısayollar: `1` `2` `3` `4` bölüm değiştirir (Özet · Yeni sinyaller · Geçmiş sinyaller · Manuel tarama), `/` Manuel tarama'daki aramaya gider, `Esc` ayrıntıyı kapatır; grafikte `←` `→` mum seçer, `+` `−` yakınlaştırır.
 Adres çubuğu bulunduğunuz yeri taşır (`#yeni`, `#gecmis`, `#tarama`, `#gecmis:ALPHA_12`; boş adres Özet'tir); tarayıcının Geri tuşu önceki bölüme döner.
 
 ## Evren ve süzgeç
@@ -230,7 +241,7 @@ Bu yüzden panel iki şart uygular. İkisi birlikte açılıp kapanır; üstteki
 | Kaynak | Uç | Tazelik |
 | --- | --- | --- |
 | Coin listesi: fiyat, 24 saatlik değişim, hacim, işlem sayısı, likidite, piyasa değeri, tutan sayısı | `www.binance.com/bapi/defi/v1/public` · Alpha token listesi | Binance bu listeyi yaklaşık 60 saniyede bir yeniler; panel 20 saniyede bir sorar. Verinin gerçek yaşı alt çubukta yazar. |
-| Saatlik mumlar (tarayıcının izleri ve kuralları) | aynı adres · `alpha-trade/klines` | Hacimde öndeki 30 coin, kural sağlayanlar, hareketliler ve izlenenler 60 saniyede; ötekiler 10 dakikada bir. Saat başında herkes yenilenir. |
+| Saatlik mumlar (panelin izleri ve kuralları) | aynı adres · `alpha-trade/klines` | Hacimde öndeki 30 coin, kural sağlayanlar, hareketliler ve izlenenler 60 saniyede; ötekiler 10 dakikada bir. Saat başında herkes yenilenir. |
 | Seçili coinin emir defteri özeti, en iyi alış / satış, son işlemler, kısa aralıklı mumlar | aynı adres · `ticker`, `book-ticker`, `agg-trades`, `klines` | Ayrıntı açıkken 4 saniyede bir (grafik 15 saniyede bir). |
 | Vadeli bağlam: kontrat var mı, fonlama, baz, BTC izleri | `fapi.binance.com` (resmi uç) | Dakikada bir. |
 | Borsa listeleri: coin OKX ya da Bybit'te de işlem görüyor mu, oradaki fiyatı ve 24 saatlik hacmi | `www.okx.com/api/v5/market/tickers` · `api.bybit.com/v5/market/tickers` (herkese açık, anahtarsız) | 5 dakikada bir, borsa başına iki istek. |
@@ -314,6 +325,6 @@ kadar ince coinlerdedir. Sayılar her gün değişir; güncelini Özet'teki karn
 | `arayuz/sinyal.js` · `sinyalGor.js` | Sinyal bölümlerinin saf mantığı (süzme, sıralama, özet, düzeyler, satırın sinyal durumu) ve çizimi (AL rozeti, kartlar, grafik, tablo). |
 | `arayuz/kalite.js` · `kaliteGor.js` | Sinyal kalitesinin saf mantığı (hacim grupları, grup özeti, derece kuralı, bir sinyalin grubunu seçme; sunucu da aynı dosyayı kullanır) ve çizimi (gösterge, rozet, açıklama). |
 | `arayuz/ozet.js` · `ozetGor.js` | Özet bölümünün saf mantığı (sıralı listeler, piyasa genişliği, adaylar, karne, son kapananlar) ve çizimi (kutular, küçük grafikler). |
-| `arayuz/kolonlar.js` · `tarama.js` · `grafik.js` · `dom.js` | Sütun kataloğu ve sayı yazımı, elle tarama, mum grafiği, öğe kurucular (dış kütüphane yok). |
+| `arayuz/kolonlar.js` · `tarama.js` · `grafik.js` · `dom.js` | Sütun kataloğu ve sayı yazımı, manuel taramanın saf mantığı, mum grafiği, öğe kurucular (dış kütüphane yok). |
 
 Testler: `node --test testler/alpha_panel.test.mjs` (ağ kullanmaz).

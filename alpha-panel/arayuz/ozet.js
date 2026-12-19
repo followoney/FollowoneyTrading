@@ -1,6 +1,6 @@
 // ALPHA PANELİ · ÖZET — "Özet" bölümündeki kutuların saf mantığı (DOM yok; testler/alpha_panel.test.mjs). Çizim ozetGor.js'tedir.
 // Girdi olarak tablo satırlarını (motor.mjs → satirYap) ve sinyal kayıtlarını (sinyal.js'in başındaki biçim) alır; yeni bir veri
-// kaynağı yoktur: buradaki her sayı Tarama tablosundaki ya da sinyal bölümlerindeki sayıların sıralanmış ya da sayılmış hâlidir.
+// kaynağı yoktur: buradaki her sayı Manuel tarama tablosundaki ya da sinyal bölümlerindeki sayıların sıralanmış ya da sayılmış hâlidir.
 import { acikMi, canliGetiri, grup, kapanisAni, ozetle } from './sinyal.js';
 
 const GUN = 86400;

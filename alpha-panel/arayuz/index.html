@@ -24,14 +24,13 @@
       <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Yeni sinyaller<span class="sayi-rozet" id="yeniRozet" hidden></span></button>
     <button type="button" id="gezGecmis" data-gorunum="gecmis" title="Geçmiş AL sinyalleri ve kâğıt işlem sonuçları (kısayol: 3)">
       <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.6 8a5.4 5.4 0 1 0 1.7-3.9M2.2 2.2v2.6h2.6M8 5v3.2l2.1 1.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Geçmiş sinyaller</button>
-    <button type="button" id="gezTarama" data-gorunum="tarama" title="Bütün coinlerin canlı tablosu ve manuel tarama (kısayol: 4)">
-      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 3.5h12M4 8h8M6.5 12.5h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Tarama</button>
+    <button type="button" id="gezTarama" data-gorunum="tarama" title="Manuel tarama: bütün coinlerin canlı tablosu; hazır taramalar, süzgeçler ve kendi koşulların (kısayol: 4)">
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 3.5h12M4 8h8M6.5 12.5h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Manuel tarama</button>
   </nav>
   <div class="ust-sag">
     <button type="button" class="evren-dugme" id="evrenDugme" aria-pressed="true" hidden></button>
     <span class="baglanti-durum" id="baglanti" role="status" aria-live="polite"></span>
     <div class="saat" id="saat" title="Yerel saat ve UTC"></div>
-    <button class="dugme yalniz-tarama" id="dugmeDuraklat" type="button" aria-pressed="false" title="Tablonun yenilenmesini durdurur; veri arkada akmaya devam eder">Duraklat</button>
     <button class="dugme" id="dugmeSozluk" type="button" title="Kurallar, sütunlar ve veri kaynakları">Sözlük</button>
     <button class="dugme simge" id="dugmeTema" type="button" aria-label="Açık ya da koyu tema" title="Tema"></button>
   </div>
@@ -67,29 +66,50 @@
   <div class="kaydir" id="gecmisIc" tabindex="-1"></div>
 </div>
 
-<!-- ───────── 4 · TARAMA: bütün coinlerin canlı tablosu ve manuel tarama ───────── -->
+<!-- ───────── 4 · MANUEL TARAMA: bütün coinlerin canlı tablosu; hazır taramalar, süzgeçler ve kullanıcının kendi koşulları ───────── -->
 <div class="gorunum" id="gorTarama" hidden>
-<section class="arac" aria-label="Tarama">
-  <div class="hazir" id="hazir" role="tablist" aria-label="Hazır taramalar"></div>
-  <div class="suzgec">
-    <label class="ara"><span class="gizli">Coin ara</span><input id="ara" type="search" placeholder="Coin, ad ya da sözleşme ara" autocomplete="off" spellcheck="false"></label>
-    <label class="secim"><span>Zincir</span><select id="zincir"><option value="">Tümü</option></select></label>
-    <label class="secim"><span>Tür</span><select id="tur"><option value="kripto">Kripto</option><option value="hisse">Hisse tokenı</option><option value="hepsi">Tümü</option></select></label>
-    <label class="secim"><span>Vadeli</span><select id="vadeli"><option value="hepsi">Tümü</option><option value="yok">Vadelisi yok</option><option value="var">Vadelisi var</option></select></label>
-    <label class="secim"><span>Sinyal</span><select id="sinyal"><option value="hepsi">Tümü</option><option value="al">AL işlemi açık</option><option value="son7">Son 7 günde AL verdi</option><option value="k1">K1 koşulu sağlanıyor</option><option value="arm">AR-M eşiği üstü</option><option value="evren">Aday (dipte bekleyen)</option></select></label>
-    <label class="kutu"><input id="kapali" type="checkbox"><span>Kapalıları göster</span></label>
-    <button class="dugme vurgulu" id="dugmeKosul" type="button">+ Koşul ekle</button>
-    <div class="kosullar" id="kosullar" aria-label="Etkin koşullar"></div>
-    <div class="bosluk"></div>
-    <span class="sayac" id="sayac" role="status" aria-live="polite"></span>
-    <button class="dugme" id="dugmeKaydet" type="button" title="Bu süzgeçleri adıyla sakla">Taramayı kaydet</button>
-    <button class="dugme" id="dugmeBildir" type="button" aria-pressed="false" title="Bu taramaya yeni bir coin girince sesle ve bildirimle haber verir">Bildir</button>
-    <button class="dugme" id="dugmeSutun" type="button" title="Tabloda görünen sütunları seç">Sütunlar</button>
-    <button class="dugme" id="dugmeYan" type="button" aria-pressed="false" title="Sağda canlı akış sütununu gösterir ya da gizler">Canlı akış</button>
-    <button class="dugme" id="dugmeKopyala" type="button" title="Görünen satırları panoya kopyalar (Excel'e yapıştırılabilir)">Kopyala</button>
+<section class="bolum-ust tarama-ust" aria-label="Manuel tarama">
+  <div class="baslik"><h2>Manuel tarama</h2><p>Kendi taramanı kur: hazır bir taramayla başla, filtreyle daralt, istediğin koşulu ekle. Alttaki tablo anında süzülür.</p></div>
+  <div class="kur">
+    <span class="kur-et" id="etHazir">Hazır tarama</span>
+    <div class="hazir" id="hazir" role="tablist" aria-labelledby="etHazir"></div>
+    <span class="kur-et" id="etSuzgec">Filtre</span>
+    <div class="suzgec" role="group" aria-labelledby="etSuzgec">
+      <label class="ara"><span class="gizli">Coin ara</span><input id="ara" type="search" placeholder="Coin, ad ya da sözleşme ara" autocomplete="off" spellcheck="false"></label>
+      <label class="secim"><span>Zincir</span><select id="zincir"><option value="">Tümü</option></select></label>
+      <label class="secim"><span>Tür</span><select id="tur"><option value="kripto">Kripto</option><option value="hisse">Hisse tokenı</option><option value="hepsi">Tümü</option></select></label>
+      <label class="secim"><span>Vadeli</span><select id="vadeli"><option value="hepsi">Tümü</option><option value="yok">Vadelisi yok</option><option value="var">Vadelisi var</option></select></label>
+      <label class="secim"><span>Sinyal</span><select id="sinyal"><option value="hepsi">Tümü</option><option value="al">AL işlemi açık</option><option value="son7">Son 7 günde AL verdi</option><option value="k1">K1 koşulu sağlanıyor</option><option value="arm">AR-M eşiği üstü</option><option value="evren">Aday (dipte bekleyen)</option></select></label>
+      <label class="kutu" title="Binance Alpha listesinde işleme kapatılmış coinler de tabloda görünür"><input id="kapali" type="checkbox"><span>İşleme kapalı coinleri göster</span></label>
+    </div>
+    <span class="kur-et" id="etKosul">Koşul ekle</span>
+    <div class="kosul-satir" role="group" aria-labelledby="etKosul">
+      <div class="kosul-kur">
+        <select id="kAlan" aria-label="Koşulun bakacağı sütun"></select>
+        <select id="kIslec" aria-label="Karşılaştırma"></select>
+        <span class="kosul-deger"><input id="kDeger" type="text" inputmode="decimal" autocomplete="off" aria-label="Değer" aria-describedby="kosulIpucu"><span id="kBirim" aria-hidden="true"></span></span>
+        <button class="dugme vurgulu" id="dugmeKosul" type="button" title="Koşulu taramaya ekler (değer kutusunda Enter da olur)">Ekle</button>
+      </div>
+      <p class="kosul-ipucu" id="kosulIpucu" aria-live="polite"></p>
+      <div class="kosullar" id="kosullar" aria-label="Etkin koşullar"></div>
+    </div>
   </div>
-  <p class="aciklama" id="aciklama"></p>
 </section>
+<!-- sonuç çubuğu: taramaya uyan coin sayısı, taramanın adı ve tanımı; sağda tablonun araçları -->
+<div class="sonuc" role="group" aria-label="Tarama sonucu">
+  <span class="sayac" id="sayac" role="status" aria-live="polite"></span>
+  <p class="aciklama" id="aciklama"></p>
+  <div class="sonuc-arac">
+    <button class="dugme" id="dugmeSifirla" type="button" title="Bütün filtreleri ve koşulları kaldırır: Tümü taramasına döner" hidden>Sıfırla</button>
+    <button class="dugme" id="dugmeKaydet" type="button" title="Bu filtreleri ve koşulları adıyla sakla; hazır taramaların yanında görünür">Taramayı kaydet</button>
+    <button class="dugme" id="dugmeBildir" type="button" aria-pressed="false" title="Açıkken bu taramaya yeni bir coin girince sesle ve bildirimle haber verir">Sesli bildir</button>
+    <span class="arac-ayrac" aria-hidden="true"></span>
+    <button class="dugme" id="dugmeDuraklat" type="button" aria-pressed="false" title="Tablonun yenilenmesini durdurur (satırlar yer değiştirmez); veri arkada akmaya devam eder">Tabloyu duraklat</button>
+    <button class="dugme" id="dugmeSutun" type="button" title="Tabloda görünen sütunları seç">Sütunlar</button>
+    <button class="dugme" id="dugmeYan" type="button" aria-pressed="false" title="Sağda canlı akış sütununu (olay günlüğü) gösterir ya da gizler">Canlı akış</button>
+    <button class="dugme" id="dugmeKopyala" type="button" title="Görünen satırları panoya kopyalar (Excel'e yapıştırılabilir)">Tabloyu kopyala</button>
+  </div>
+</div>
 
 <main class="govde">
   <div class="tablo-kap" id="tabloKap" tabindex="-1">

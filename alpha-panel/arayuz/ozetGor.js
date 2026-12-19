@@ -6,7 +6,7 @@
 // kırmızı, açık işlem: mavi, "süre doldu": gri ve içi boş); tek serili grafikler (patlama günleri, hacim çubukları) yansız gridir.
 // Her grafiğin üstüne gelince ayrıntısı, "Tablo" düğmesiyle de sayıları görünür; sütunlar klavyeyle de gezilir.
 import { $, h, svg, bosalt, bolmeli, odakKoru } from './dom.js';
-import { fiyatYaz, yuzdeYaz, usdYaz, katYaz, oranYaz, sayiYaz, gunYaz, dakikaMetni, saatMetni, gunSaatMetni, onceMetni, BOS } from './kolonlar.js';
+import { fiyatYaz, yuzdeYaz, usdYaz, katYaz, oranYaz, sayiYaz, gunYaz, dakikaMetni, saatMetni, gunSaatMetni, onceMetni, bolunmez, BOS } from './kolonlar.js';
 import { INCE_USD, KURAL_AD, DURUM_UZUN, ISLEM_BOS, suzgecNotu, sinyalAnahtar, kapanisAni, grup, acikMi, yeniSuz, buSaat, ozetle, duzeyler, sureMetni, kalanSaat } from './sinyal.js';
 import { islemGoren, enCok, degisimDagilimi, tekille, adaylar, k1Esik, acikIslemler, haftalik, kuralKarne, pompaGunleri, akisBirlestir, sonKapananlar, eksen } from './ozet.js';
 import { bicimSvg } from './sinyalGor.js';
@@ -54,7 +54,7 @@ export function ozetBolumu(K) {
     if (w.basImza !== bi) {
       w.basImza = bi;
       odakKoru(w.ust, () => bosalt(w.ust).append(
-        h('div', { class: 'w-bas' }, h('h3', {}, bas.baslik, bas.sayi !== undefined && bas.sayi !== null ? h('span', { class: 'w-say', text: bas.sayi }) : null), h('p', { text: bas.alt })),
+        h('div', { class: 'w-bas' }, h('h3', {}, bas.baslik, bas.sayi !== undefined && bas.sayi !== null ? h('span', { class: 'w-say', text: bas.sayi }) : null), h('p', { text: bolunmez(bas.alt) })),
         h('div', { class: 'w-arac' }, bas.arac ? bas.arac() : null, bas.eylem ? h('button', { class: 'baglanti', type: 'button', 'data-k': k + ':eylem', title: bas.eylem[2] || null, onclick: bas.eylem[1] }, bas.eylem[0], h('span', { 'aria-hidden': 'true', text: ' →' })) : null)));
     }
     if (w.imza !== imza) { w.imza = imza; odakKoru(w.ic, () => bosalt(w.ic).append(...[].concat(kur(w.ic)).flat(3).filter((x) => x !== null && x !== undefined && x !== false))); }
@@ -94,8 +94,8 @@ export function ozetBolumu(K) {
         h('span', { class: 'et', text: O ? `Biten ${O.sonuclanan} işlemin sonucu (${gun} gün)` : `Biten işlemlerin sonucu (${gun} gün)` }),
         O && O.ortE !== null ? h('span', { class: 'cift-ic' }, h('span', {}, h('b', { class: yon(O.ortE), text: yuzdeYaz(O.ortE) }), h('small', { text: 'ort.' })), h('span', {}, h('b', { class: yon(O.medE), text: yuzdeYaz(O.medE) }), h('small', { text: 'medyan' }))) : h('span', { class: 'dg', text: BOS }),
         h('span', { class: 'alt', text: O ? (O.ortE === null ? 'sonuçlanan işlem yok' : `${O.hedef} hedef · ${O.stop} stop · ${O.sure} süre doldu`) : bekle })),
-      kutucuk('Yükselen / düşen coin', `${o.yukselen} / ${o.dusen}`, [h('span', { class: 'denge', 'aria-hidden': 'true' }, h('i', { class: 'a', style: `width:${(100 * o.yukselen / top).toFixed(1)}%` }), h('i', { class: 'e', style: `width:${(100 * o.dusen / top).toFixed(1)}%` })), 'medyan ' + yuzdeYaz(o.medyan24)], '24 saatlik değişimi artı ve eksi olan coin sayısı; medyan değişim. Tıkla: bütün coinler.', '', () => K.taramaAc('tumu')),
-      kutucuk('24 saatlik hacim', usdYaz(o.hacim24), `${sayiYaz(o.coin)} coin işlem görüyor`, 'İşlem gören kripto coinlerin Binance Alpha listesindeki 24 saatlik hacimlerinin toplamı. Tıkla: bütün coinler.', '', () => K.taramaAc('tumu')),
+      kutucuk('Yükselen / düşen coin', `${o.yukselen} / ${o.dusen}`, [h('span', { class: 'denge', 'aria-hidden': 'true' }, h('i', { class: 'a', style: `width:${(100 * o.yukselen / top).toFixed(1)}%` }), h('i', { class: 'e', style: `width:${(100 * o.dusen / top).toFixed(1)}%` })), 'medyan ' + yuzdeYaz(o.medyan24)], '24 saatlik değişimi artı ve eksi olan coin sayısı; medyan değişim. Tıkla: bütün coinler (Manuel tarama).', '', () => K.taramaAc('tumu')),
+      kutucuk('24 saatlik hacim', usdYaz(o.hacim24), `${sayiYaz(o.coin)} coin işlem görüyor`, 'İşlem gören kripto coinlerin Binance Alpha listesindeki 24 saatlik hacimlerinin toplamı. Tıkla: bütün coinler (Manuel tarama).', '', () => K.taramaAc('tumu')),
       kutucuk('Son 7 günde patlayan coin', sayiYaz(m.baglam.pompa7g), 'fiyatı dibinin 2 katına çıkanlar', 'Son 7 günde kapanışı 14 günlük dibinin 2 katına ilk kez çıkan Alpha coini sayısı: piyasanın ne kadar hareketli olduğunu gösterir. Ayrıntısı "Son patlamalar" kutusunda.'),
     );
   }
@@ -115,21 +115,21 @@ export function ozetBolumu(K) {
   function acikCiz() {
     const V = S.sinyal.veri, m = meta(), su = K.simdi();
     const A = V ? acikIslemler(V.sinyaller, satir(), DURUM.acikSira === 'kaybeden' ? 1 : -1) : null; if (A && DURUM.acikSira === 'biten') A.sort((a, b) => a.s.t - b.s.t);
-    const gor = A ? tekille(A, (x) => x.s).slice(0, 9).map((t) => ({ ...t.x, kodlar: t.kodlar })) : [], O = A ? { n: A.length, arti: A.filter((x) => x.getiri > 0).length, ort: A.length ? A.reduce((t, x) => t + x.getiri, 0) / A.length : null } : null;
+    const gor = A ? tekille(A, (x) => x.s).slice(0, 10).map((t) => ({ ...t.x, kodlar: t.kodlar })) : [], O = A ? { n: A.length, arti: A.filter((x) => x.getiri > 0).length, ort: A.length ? A.reduce((t, x) => t + x.getiri, 0) / A.length : null } : null;
     const imza = JSON.stringify([!!V, S.sinyal.hata, DURUM.acikSira, gor.map((x) => [sinyalAnahtar(x.s), x.kodlar.join(), yuzdeYaz(x.getiri), x.s.tepe, x.s.dip]), O && [O.n, O.arti, yuzdeYaz(O.ort)], Math.floor(su / 300), BOLUM.kalite.imza()]);
     kutu('acik', 'g4', { baslik: 'Açık AL işlemleri', sayi: O ? O.n : null, alt: O && O.n ? `${new Set(A.map((x) => x.s.id)).size} coinde ${O.n} işlem · ${O.arti} artıda, ${O.n - O.arti} ekside · ortalama ${yuzdeYaz(O.ort)}` : 'AL verilmiş, henüz sonuçlanmamış kâğıt işlemler', aracImza: DURUM.acikSira,
       arac: () => bolmeli([['kazanan', 'En iyi', 'Şu anki getirisi en yüksek olanlar'], ['kaybeden', 'En kötü', 'Şu anki getirisi en düşük olanlar'], ['biten', 'Süresi dolan', '14 günlük süresinin dolmasına en az kalanlar']], DURUM.acikSira, (v) => { DURUM.acikSira = v; ciz(); }, 'Açık işlemleri sırala'),
       eylem: ['Tümü', () => K.gecmisAc({ durum: 'acik' }), 'Açık işlemlerin hepsini Geçmiş sinyaller bölümünde listele'] }, imza, () => {
       if (!V) return bosNot(S.sinyal.hata ? 'Sinyal geçmişi alınamadı' : 'Sinyal geçmişi yükleniyor…', S.sinyal.hata ? 'Kendiliğinden yeniden denenir.' : null);
       if (!gor.length) return bosNot('Açık AL işlemi yok', !m.mum.ilkHesap ? 'Mum izleri iniyor; hesap bitince dolacak.' : 'Verilen bütün sinyaller sonuçlandı.');
-      return [basliklar('c-acik', 'Coin', 'Açıldı', 'Giriş', 'Şimdi', 'Girişten beri', 'Stop · hedef arası', 'Kalan süre'),
-        gor.map(({ s, getiri, kodlar }) => { const r = satir().get(s.id), D = duzeyler(s, islem()); return h('button', { class: 'cs c-acik', type: 'button', 'data-k': 'acik:' + sinyalAnahtar(s), onclick: () => K.cekmeceAc(s.id), title: `AL · giriş ${fiyatYaz(D.giris)} · hedef ${fiyatYaz(D.hedef)} · stop ${fiyatYaz(D.stop)}\n${gunSaatMetni(kapanisAni(s))} kapanışında açıldı (${kodlar.map((k) => KURAL_AD[k] || k).join(' ve ')}).`, 'aria-label': `${s.s}: AL işlemi açık, giriş ${fiyatYaz(D.giris)}, şimdi ${yuzdeYaz(getiri)}, hedef ${fiyatYaz(D.hedef)}, stop ${fiyatYaz(D.stop)}. Ayrıntıyı aç.` },
-          h('span', { class: 'cs-ad' }, h('b', { text: s.s }), BOLUM.kalite.rozet(s, 'im'), s.likit < INCE_USD ? h('span', { class: 'rz i', text: 'İNCE', title: `Sinyal anında olağan günlük hacim ${usdYaz(s.likit)}: bu fiyattan alınıp satılamayabilir.` }) : null, h('small', { text: s.ad || '' })),
-          hc('soluk', onceMetni(su - kapanisAni(s))), hc('sayi', fiyatYaz(D.giris)), hc('sayi', fiyatYaz(BOLUM.simdiFiyat(s, r))), hc('sayi guclu ' + yon(getiri), yuzdeYaz(getiri)), hc('orta', BOLUM.menzil(s, getiri)), hc('soluk', sureMetni(kalanSaat(s, (kural().ufukGun || 14) * 24)))); })];
+      return [basliklar('c-acik', 'Coin · kalite', 'Giriş', 'Şimdi', 'Girişten beri', 'Stop · hedef arası', 'Kalan süre'),
+        gor.map(({ s, getiri, kodlar }) => { const r = satir().get(s.id), D = duzeyler(s, islem()); return h('button', { class: 'cs c-acik', type: 'button', 'data-k': 'acik:' + sinyalAnahtar(s), onclick: () => K.cekmeceAc(s.id), title: `${s.s}${s.ad && s.ad !== s.s ? ' · ' + s.ad : ''}\nAL · giriş ${fiyatYaz(D.giris)} · hedef ${fiyatYaz(D.hedef)} · stop ${fiyatYaz(D.stop)}\n${gunSaatMetni(kapanisAni(s))} kapanışında açıldı, ${onceMetni(su - kapanisAni(s))} önce (${kodlar.map((k) => KURAL_AD[k] || k).join(' ve ')}).`, 'aria-label': `${s.s}: AL işlemi açık, giriş ${fiyatYaz(D.giris)}, şimdi ${yuzdeYaz(getiri)}, hedef ${fiyatYaz(D.hedef)}, stop ${fiyatYaz(D.stop)}. Ayrıntıyı aç.` },
+          h('span', { class: 'cs-ad' }, h('b', { text: s.s }), BOLUM.kalite.rozet(s, 'kucuk'), s.likit < INCE_USD ? h('span', { class: 'rz i', text: 'İNCE', title: `Sinyal anında olağan günlük hacim ${usdYaz(s.likit)}: bu fiyattan alınıp satılamayabilir.` }) : null),
+          hc('sayi', fiyatYaz(D.giris)), hc('sayi', fiyatYaz(BOLUM.simdiFiyat(s, r))), hc('sayi guclu ' + yon(getiri), yuzdeYaz(getiri)), hc('orta', BOLUM.menzil(s, getiri)), hc('soluk', sureMetni(kalanSaat(s, (kural().ufukGun || 14) * 24)))); })];
     });
   }
 
-  // ───────────── canlı akış (Özet kutusu ve Tarama bölümünün yan sütunu) ─────────────
+  // ───────────── canlı akış (Özet kutusu ve Manuel tarama bölümünün yan sütunu) ─────────────
   function akisCiz(kap, n = 120) {
     const m = meta(), su = K.simdi(), O = akisBirlestir(S.veri.olaylar, S.yerelOlay, yeniSuz(S.veri.sinyaller, { saat: 24, kural: 'hepsi' }, m.sonSaat), n);
     const imza = O.length + ':' + (O[0] ? (O[0].no || O[0].anahtar || 'y' + O[0].yerel) + ':' + O[0].an : '') + ':' + Math.floor(su / 3600);
@@ -152,7 +152,7 @@ export function ozetBolumu(K) {
 
   // ───────────── son kapanan işlemler ─────────────
   function kapananCiz() {
-    const V = S.sinyal.veri, su = K.simdi(), L = V ? sonKapananlar(V.sinyaller, 9) : null;
+    const V = S.sinyal.veri, su = K.simdi(), L = V ? sonKapananlar(V.sinyaller, 10) : null;
     const son7 = V ? V.sinyaller.filter((s) => !acikMi(s) && Number.isFinite(s.isSaat) && kapanisAni(s) + s.isSaat * 3600 > su - 7 * 86400) : [], say = (g) => son7.filter((s) => grup(s) === g).length;
     const imza = JSON.stringify([!!V, S.sinyal.hata, L && L.map((x) => [sinyalAnahtar(x.s), x.s.is, x.s.E]), son7.length, Math.floor(su / 600)]);
     kutu('kapanan', 'g3', { baslik: 'Son kapanan işlemler', sayi: V ? son7.length : null, alt: V ? `Son 7 günde biten ${son7.length} işlem: ${say('hedef')} hedef · ${say('stop')} stop · ${say('sure')} süre doldu` : 'Hedefe, stopa ya da süre sonuna ulaşan kâğıt işlemler', eylem: ['Tümü', () => K.gecmisAc({}), 'Bütün sinyalleri Geçmiş sinyaller bölümünde gör'] }, imza, () => {
@@ -236,10 +236,10 @@ export function ozetBolumu(K) {
   function adayCiz() {
     const E = k1Esik(kural().k1), A = adaylar(S.veri.satirlar, 8, E), toplam = S.veri.ozet.evren;
     const imza = JSON.stringify([A.map((a) => [a.r.id, oranYaz(a.r.tepe90), katYaz(a.r.vk72), yuzdeYaz(a.r.d24)]), toplam, E]);
-    const olcer = (oran, tamam, metin) => h('span', { class: 'olc2' + (tamam ? ' tamam' : '') }, h('span', { class: 'olc2-iz', 'aria-hidden': 'true' }, h('i', { style: `width:${(100 * oran).toFixed(1)}%` })), h('span', { class: 'olc2-dg' }, metin, tamam ? h('span', { class: 'im-ok', 'aria-label': 'koşul tutuyor', text: ' ✓' }) : null));
-    kutu('aday', 'g4', { baslik: "AL'a en yakın adaylar", sayi: toplam || null, alt: `Dipte bekleyen ${toplam} coinden K1 kuralına en yakın olanlar · iki koşul da tutunca AL verir`, eylem: ['Tüm adaylar', () => K.taramaAc('evren'), 'Dipte bekleyen coinleri Tarama bölümünde listele'] }, imza, () => {
+    const olcer = (oran, tamam, metin) => h('span', { class: 'olc2' + (tamam ? ' tamam' : '') }, h('span', { class: 'olc2-iz', 'aria-hidden': 'true' }, h('i', { style: `width:${(100 * oran).toFixed(1)}%` })), h('span', { class: 'olc2-dg' }, metin), h('span', { class: 'im-ok', 'aria-label': tamam ? 'koşul tutuyor' : null, 'aria-hidden': tamam ? null : 'true', text: tamam ? '✓' : '' }));
+    kutu('aday', 'g4', { baslik: "AL'a en yakın adaylar", sayi: toplam || null, alt: `Dipte bekleyen ${toplam} coinden K1 kuralına en yakın olanlar · iki koşul da tutunca AL verir`, eylem: ['Tüm adaylar', () => K.taramaAc('evren'), 'Dipte bekleyen coinleri Manuel tarama bölümünde listele'] }, imza, () => {
       if (!A.length) return bosNot('Şu an aday yok', !meta().mum.ilkHesap ? 'Mum izleri iniyor; hesap bitince dolacak.' : 'Dipte bekleyen ve henüz sinyal vermemiş coin yok.');
-      return [basliklar('c-aday', 'Coin', `Fiyat koşulu: zirveye oran en çok ${oranYaz(E.tepe)}`, `Hacim koşulu: olağanın en az ${katYaz(E.hacim).replace('×', '')} katı`, '24 sa'),
+      return [basliklar('c-aday', 'Coin', `Fiyat: zirveye oran ≤ ${oranYaz(E.tepe)}`, `Hacim: olağanın ≥ ${katYaz(E.hacim).replace('×', '')} katı`, '24 sa'),
         A.map((a) => cs('aday', a.r, 'c-aday', [hc('', olcer(a.fiyat, a.fiyatTamam, oranYaz(a.r.tepe90))), hc('', olcer(a.hacim, a.hacimTamam, katYaz(a.r.vk72))), hc('sayi ' + yon(a.r.d24), yuzdeYaz(a.r.d24))], `${a.r.s}: aday. Fiyatı 90 günlük zirvesinin ${oranYaz(a.r.tepe90)}'i (${a.fiyatTamam ? 'koşul tutuyor' : 'koşul tutmuyor'}), 72 saatlik hacmi olağanın ${katYaz(a.r.vk72)} katı (${a.hacimTamam ? 'koşul tutuyor' : 'koşul tutmuyor'}).`)),
         h('p', { class: 'w-not', text: 'Çubuk dolunca o koşul tutar (✓). Aday, sinyal değildir: iki koşul da tutup saatlik mum kapanınca AL sinyali oluşur.' })];
     });
@@ -248,7 +248,7 @@ export function ozetBolumu(K) {
   // ───────────── son patlamalar ─────────────
   function patlamaCiz() {
     const m = meta(), P = m.baglam.pompalar || [], gun = m.baglam.pompaGun || 14, G = pompaGunleri(P, K.simdi(), gun, yerelGunBasi), su = K.simdi();
-    const son = P.slice(0, 6), imza = JSON.stringify([G.map((g) => g.n), son.map(([id, t]) => { const r = satir().get(id); return [id, t, r && yuzdeYaz(r.d24)]; }), Math.floor(su / 3600), TABLO.patlama, S.en]);
+    const gorulen = new Set(), son = P.filter(([id]) => !gorulen.has(id) && gorulen.add(id)).slice(0, 6), imza = JSON.stringify([G.map((g) => g.n), son.map(([id, t]) => { const r = satir().get(id); return [id, t, r && yuzdeYaz(r.d24)]; }), Math.floor(su / 3600), TABLO.patlama, S.en]);
     const adlar = (idler) => idler.slice(0, 8).map((id) => (satir().get(id) || {}).s || id).join(', ') + (idler.length > 8 ? ` +${idler.length - 8}` : '');
     kutu('patlama', 'g3', { baslik: 'Son patlamalar', sayi: P.length || null, alt: `Kapanışı 14 günlük dibinin 2 katına çıkan coinler · son ${gun} gün`, aracImza: TABLO.patlama, arac: () => tabloDugme('patlama') }, imza, (kap) => {
       if (!P.length) return bosNot(`Son ${gun} günde patlama yok`, !m.mum.ilkHesap ? 'Mum izleri iniyor; hesap bitince dolacak.' : null);

@@ -18,7 +18,7 @@ import { Panel, YENI_SAAT } from '../alpha-panel/panel.mjs';
 import { Borsalar, okxCoz, bybitCoz, borsaDizin, borsaEsle, BORSALAR, FIYAT_PAYI } from '../alpha-panel/borsa.mjs';
 import { istekIsle, kurallariOku } from '../alpha-panel/sunucu.mjs';
 import { KOLONLAR, KOLON, GRUPLAR, fiyatYaz, yuzdeYaz, usdYaz, katYaz, sayiYaz, zYaz, oranYaz, gunYaz, saatYaz, fonYaz, kisaYaz, hucreYaz, sayisal, gunSaatMetni, onceMetni, zincirKisa, BOS } from '../alpha-panel/arayuz/kolonlar.js';
-import { HAZIR, hazirTarama, uygula, sirala, girdiCoz, kosulTutar, kosulMetni, degismis, panoMetni, KOSUL_ALANLARI, HIZLI_BOS } from '../alpha-panel/arayuz/tarama.js';
+import { HAZIR, hazirTarama, uygula, sirala, girdiCoz, kosulTutar, kosulMetni, degismis, panoMetni, KOSUL_ALANLARI, HIZLI_BOS, ornekDeger, tanimKisa, dagilim, kosulAdi, taramaAdi } from '../alpha-panel/arayuz/tarama.js';
 import { YON, KURAL_AD, KURAL_UZUN, KURAL_ACIK, duzeyler, duzeyYuzde, satirDurum, YENI_SECENEK, GECMIS_SECENEK, YENI_BOS, GECMIS_BOS, INCE_USD, DURUM_AD, sinyalAnahtar, kapanisAni, grup, acikMi, canliGetiri, sonuc, kalanSaat, yeniSuz, buSaat, gecmisSuz, gecmisSirala, ozetle, MENZIL, menzilKonum, sureMetni, dagilimOlcek, gecmisPano } from '../alpha-panel/arayuz/sinyal.js';
 import { EN_AZ, GUVEN_Z, BANTLAR, BANT_AD, DERECE_AD, DERECE_PUAN, bantNo, derece, grupOzet, kaliteTablo, kaliteSec, grupAdi, kaliteSatirlari } from '../alpha-panel/arayuz/kalite.js';
 import { islemGoren, enCok, degisimDagilimi, tekille, adaylar, k1Esik, acikIslemler, haftalik, kuralKarne, pompaGunleri, akisBirlestir, sonKapananlar, eksen } from '../alpha-panel/arayuz/ozet.js';
@@ -931,7 +931,7 @@ test('manuel tarama: girdi çözme, koşullar, hazır taramalar, sıralama ve pa
   assert.equal(say(hazirTarama('k1')), '1'); assert.equal(say(hazirTarama('arm')), '3'); assert.equal(say(hazirTarama('evren')), '12', '72 saatlik hacim katına göre; boş olan sona'); assert.equal(say(hazirTarama('hareket')), '26', 'ivme ≥ 3 ya da 5 dakikada ≥ %2');
   assert.equal(say(hazirTarama('uyanan')), '1'); assert.equal(say(hazirTarama('sikisma')), '1'); assert.equal(say(hazirTarama('yukselen')), '6', '24 saatlik hacmi 10 bin doların altındakiler girmez'); assert.equal(say(hazirTarama('dusen')), ''); assert.equal(say(hazirTarama('yeni')), '2');
   assert.equal(say(hazirTarama('izleme')), ''); assert.equal(say(hazirTarama('izleme'), new Set(['ALPHA_3', 'ALPHA_1', 'ALPHA_4'])), '31');
-  const T = hazirTarama('tumu'); assert.equal(degismis(T), false); T.kosul.push({ k: 'd24', op: '>=', v: 0.05 }); assert.equal(degismis(T), true); assert.equal(say(T), '61'); assert.equal(kosulMetni(T.kosul[0]), '24 sa ≥ +%5,00');
+  const T = hazirTarama('tumu'); assert.equal(degismis(T), false); T.kosul.push({ k: 'd24', op: '>=', v: 0.05 }); assert.equal(degismis(T), true); assert.equal(say(T), '61'); assert.equal(kosulMetni(T.kosul[0]), 'Değişim 24 sa ≥ +%5,00', 'fiyat değişimi sütununun adı tablonun dışında "Değişim" ile başlar');
   T.kosul.push({ k: 'dipOran', op: '<=', v: 0.2 }); assert.equal(say(T), '1', 'koşullar VE ile; dibe uzaklık ekrandaki yüzdeyle karşılaştırılır; alanı boş olan satır koşulu sağlamaz'); assert.equal(kosulMetni(T.kosul[1]), 'Dibe uzaklık ≤ +%20,0');
   assert.equal(kosulTutar(S[0], { k: 'yok', op: '>=', v: 1 }), true, 'bilinmeyen alan (eski kayıtlı tarama) satırı elemez'); assert.equal(hazirTarama('tumu').kosul.length, 0, 'hazır tarama her seferinde temiz kopya');
   const H = (h) => ({ ...hazirTarama('tumu'), hizli: { ...HIZLI_BOS, ...h } });
@@ -945,6 +945,20 @@ test('manuel tarama: girdi çözme, koşullar, hazır taramalar, sıralama ve pa
   assert.equal(pano[0], 'Coin\tAd\tKimlik\tFiyat (USD)\t24 saatlik değişim (Binance)\tSinyal durumu\tEmir defteri fiyatının 30 günlük dibe uzaklığı'); assert.equal(pano.length, 5);
   assert.equal(pano[4], 'S1\tAd 1\tALPHA_1\t\t0,1\tK1 evren\t0,1', 'ondalık virgül; dibe uzaklık oran − 1'); assert.ok(pano.every((x) => x.split('\t').length === 7));
   assert.doesNotMatch(panoMetni([r({ n: 9, s: 'A\tB\nC' })], [C('fiyat')]).split('\n')[1], /\t.*\t.*\t.*\t.*\t/, 'coin adındaki sekme ve satır sonu temizlenir');
+  // koşul satırının ipucu: sütunun kısa tanımı (iz adı jargonu olmadan), örnek değer ve değerlerin nerede toplandığı
+  assert.deepEqual(dagilim(C('vk24'), [1, 2, 3, 4, 5, 6, 7, 8].map((v) => r({ n: v, vk24: v })).concat([r({ n: 9, vk24: 100, kapali: 1 }), r({ n: 10 })])), { n: 8, alt: 3, orta: 5, ust: 7 }, 'kapalı ve alanı boş coin sayılmaz');
+  assert.deepEqual(dagilim(C('vk24'), []), { n: 0, alt: null, orta: null, ust: null }); assert.deepEqual(dagilim(C('dipOran'), [r({ n: 1, dipOran: 1.25 })]), { n: 1, alt: 0.25, orta: 0.25, ust: 0.25 }, 'dibe uzaklık ekrandaki yüzdeyle (oran − 1)');
+  assert.deepEqual(['d24', 'hacim24', 'vk24', 'yas', 'tabanSaat', 'islem24'].map((k) => ornekDeger(C(k))), ['5', '10 bin', '3', '30', '24', '1']); for (const c of KOSUL_ALANLARI) assert.notEqual(girdiCoz(c, ornekDeger(c)), null, c.k + ': örnek değer geçerli bir girdi');
+  assert.equal(tanimKisa(C('vk24')), 'Son 24 saatin hacmi ÷ olağan günlük hacim.'); assert.equal(tanimKisa(C('r72')), 'Son kapanış ÷ 72 saat önceki kapanış − 1.'); assert.equal(tanimKisa({}), '');
+  // koşulda ve koşul seçiminde sütunun adı tablo başlığındaki addır (seçilen ile eklenen aynı adı taşır); fiyat değişimlerinde başına "Değişim" gelir
+  assert.equal(kosulAdi(C('vk24')), 'Hacim artışı 24 sa'); assert.equal(kosulAdi(C('medHacim')), C('medHacim').ad); assert.equal(kosulAdi(C('d24')), 'Değişim 24 sa'); assert.equal(kosulAdi(C('saatIci')), 'Değişim bu saat'); assert.equal(kosulAdi(C('fark')), 'Defter farkı'); assert.equal(kosulAdi(C('fiyat')), 'Fiyat'); assert.equal(kosulAdi(C('konum24')), '24 sa konum');
+  assert.equal(new Set(KOSUL_ALANLARI.map(kosulAdi)).size, KOSUL_ALANLARI.length, 'koşul adları birbirinden ayırt edilir'); assert.equal(kosulMetni({ k: 'vk24', op: '>=', v: 3 }), 'Hacim artışı 24 sa ≥ ×3,00');
+  // etkin taramanın adı: hazır tarama düğmesinde ve sonuç çubuğunda aynı
+  const TA = hazirTarama('tumu'); assert.equal(taramaAdi(TA), 'Tümü'); TA.kosul.push({ k: 'vk24', op: '>=', v: 3 }); assert.equal(taramaAdi(TA), 'Tümü + 1 koşul'); TA.kosul.push({ k: 'yas', op: '<=', v: 90 }); assert.equal(taramaAdi(TA), 'Tümü + 2 koşul');
+  TA.hizli.vadeli = 'yok'; assert.equal(taramaAdi(TA), 'Tümü + filtre ve 2 koşul'); TA.kosul = []; assert.equal(taramaAdi(TA), 'Tümü + filtre'); TA.hizli.vadeli = 'hepsi'; TA.hizli.ara = 'btc'; assert.equal(taramaAdi(TA), 'Tümü + filtre', 'arama da bir filtredir');
+  const TU = hazirTarama('uyanan'); assert.equal(taramaAdi(TU), 'Hacmi uyanan'); TU.kosul.push({ k: 'yas', op: '<=', v: 90 }); assert.equal(taramaAdi(TU), 'Hacmi uyanan + 1 koşul'); TU.kosul.shift(); assert.equal(taramaAdi(TU), 'Hacmi uyanan + koşul değişikliği', 'hazır taramanın kendi koşulu kalkınca sayı verilmez');
+  assert.equal(taramaAdi({ hazir: null, hizli: { ...HIZLI_BOS }, kosul: [], sirala: ['hacim24', -1] }), 'Kendi taraman'); for (const h of HAZIR) assert.equal(taramaAdi(hazirTarama(h.id)), h.ad, h.id);
+  for (const c of KOSUL_ALANLARI) { const t = tanimKisa(c); assert.ok(t.length > 8 && t.length <= c.tanim.length, c.k); assert.doesNotMatch(t, /tarayıcının|\bizi\b|PRO izleri/, c.k + ': ipucunda iz adı jargonu yok'); }
 });
 
 // ───────────────────────────── güvenlik ve sınırlar ─────────────────────────────
@@ -959,9 +973,20 @@ test('arayüz iskeleti: dört bölüm ve gezinme sayfada; kodun aradığı her k
   // sinyal bölümlerinin kullandığı her sınıfın biçemi var (yön sınıfları art / eks ve boş birleştirmeler dışında)
   const sinif = new Set(); for (const f of ['sinyalGor.js', 'ozetGor.js', 'kaliteGor.js', 'dom.js']) for (const m of oku(f).matchAll(/class: '([^']+)'/g)) for (const c of m[1].trim().split(/\s+/)) if (c && !c.endsWith('-')) sinif.add(c);   // 'bc bc-' + g gibi birleştirmelerin yarım parçası sayılmaz
   for (const g of ['hedef', 'stop', 'sure', 'acik']) for (const on of ['bc-', 'drm-', 'yg-']) sinif.add(on + g);
+  for (const c of ['rh-ic', 'rh-not', 'rh-bas', 'kur', 'kur-et', 'tarama-ust', 'kosul-satir', 'kosul-kur', 'kosul-deger', 'kosul-ipucu', 'kosul-et', 'ki-dagilim', 'sonuc', 'sonuc-arac', 'sayac-not']) sinif.add(c);   // panel.js ve index.html'in manuel tarama ve rehber sınıfları
   for (const c of ['mz-n', 'yl-sonra', 'yl-son', 'dg-im', 'dg-kilavuz', 'kl', 'kl-im', 'kl-iyi', 'kl-orta', 'kl-zayif', 'kl-az', 'ka-n', 'ka-bant', 'ka-0', 'g12']) sinif.add(c);
   const eksik = [...sinif].filter((c) => !new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(css)).filter((c) => !['drm-hedef', 'drm-stop', 'drm-acik', 'd1', 'd2', 'd3'].includes(c));
   assert.deepEqual(eksik, [], 'biçemi olmayan sınıf'); for (const c of ['d1', 'd2', 'd3']) assert.match(css, new RegExp('table\\.gecmis \\.' + c + ' \\{ display: none'));
+  // manuel tarama: sekmenin ve bölümün adı açık; koşul satırı sayfada açıkta durur (bir pencerenin arkasında değil); tablonun üstünde sonuç çubuğu var
+  assert.match(html, />Manuel tarama<\/button>/); assert.match(html, /<h2>Manuel tarama<\/h2>/); for (const et of ['Hazır tarama', 'Filtre', 'Koşul ekle']) assert.match(html, new RegExp(`class="kur-et"[^>]*>${et}<`), et);
+  for (const id of ['hazir', 'ara', 'zincir', 'tur', 'vadeli', 'sinyal', 'kapali', 'kAlan', 'kIslec', 'kDeger', 'kBirim', 'dugmeKosul', 'kosulIpucu', 'kosullar', 'sayac', 'aciklama', 'dugmeSifirla', 'dugmeDuraklat', 'dugmeKaydet', 'dugmeBildir', 'dugmeSutun', 'dugmeYan', 'dugmeKopyala']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.doesNotMatch(oku('panel.js') + html, /Bu tarayıcı (SAT|yalnız AL)/, '"tarayıcı" günlük dilde web tarayıcısıdır: panel kendine "panel" der'); assert.match(oku('panel.js'), /Bu panel SAT sinyali üretmez\./);
+  const yer = (m) => html.indexOf(m); assert.ok(yer('id="gorTarama"') < yer('id="hazir"') && yer('id="hazir"') < yer('id="ara"') && yer('id="ara"') < yer('id="kAlan"') && yer('id="kAlan"') < yer('id="sayac"') && yer('id="sayac"') < yer('<main class="govde">'), 'sıra: hazır tarama, süzgeç, koşul, sonuç çubuğu, tablo');
+  assert.doesNotMatch(oku('panel.js'), /pencereAc\('Koşul ekle'/, 'koşul ekleme ayrı pencerede değil'); assert.match(oku('panel.js'), /tarama: 'Manuel tarama'/);
+  // sinyal rehberi tek satırdır: maddeler kendi kabında sarar, kap taşanı gizler (madde yarım kesilmez, bütün düşer); SAT notu ve kapatma düğmesi kabın dışında, sağda
+  assert.match(css, /\.rh-ic \{[^}]*flex-wrap: wrap;[^}]*max-height: var\(--rh\);[^}]*overflow: hidden;/); assert.doesNotMatch(css.match(/\n\.rehber \{[^}]*\}/)[0], /flex-wrap/); assert.match(oku('panel.js'), /h\('div', \{ class: 'rh-ic' \},/);
+  // üst çubuk: 1150 px altında bölümler ikinci satıra iner; sekmeler sağdaki düğmelerin altına girmez
+  assert.match(css, /@media \(max-width: 1150px\) \{ \.ust \{[^}]*flex-wrap: wrap;/);
   // renk yalnız durumu taşır: "süre doldu" içi boş çizilir (dolu gri, yeşil ve maviyle karışır)
   assert.match(css, /\.bc path \{ fill: none; stroke: var\(--notr\)/); assert.doesNotMatch(css, /\.bc-sure path \{[^}]*fill:/, 'süre doldu imi boş kalır'); assert.match(css, /\.bc-hedef path \{ stroke: var\(--art\)/); assert.match(css, /\.bc-stop path \{ stroke: var\(--eks\)/); assert.match(css, /\.yg-sure \{ box-shadow: inset/); for (const tema of [':root {', ':root[data-theme="dark"] {']) assert.match(css.slice(css.indexOf(tema), css.indexOf('}', css.indexOf(tema))), /--notr: #[0-9a-f]{6}/);
 });

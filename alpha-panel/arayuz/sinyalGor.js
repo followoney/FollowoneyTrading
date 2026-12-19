@@ -7,7 +7,7 @@
 // ok YOKTUR: ok yön (al / sat) sanılır. "Süre doldu" yansızdır: gri ve içi boş çizilir (dolu gri, yeşil ve maviyle renk körlüğü
 // benzetiminde karışıyor). Her grafiğin tablo karşılığı aynı sayfadadır.
 import { $, h, svg, bosalt, bolmeli, odakKoru } from './dom.js';
-import { fiyatYaz, yuzdeYaz, usdYaz, katYaz, oranYaz, zYaz, sayiYaz, gunSaatMetni, dakikaMetni, onceMetni, zincirKisa, BOS } from './kolonlar.js';
+import { fiyatYaz, yuzdeYaz, usdYaz, katYaz, oranYaz, zYaz, sayiYaz, gunSaatMetni, dakikaMetni, onceMetni, zincirKisa, bolunmez, BOS } from './kolonlar.js';
 import { YENI_SECENEK, GECMIS_SECENEK, INCE_USD, suzgecNotu, DURUM_AD, DURUM_UZUN, KURAL_AD, KURAL_UZUN, KURAL_ACIK, duzeyYuzde, YON, ISLEM_BOS, MENZIL, sinyalAnahtar, kapanisAni, grup, acikMi, canliGetiri, sonuc, kalanSaat, duzeyler, yeniSuz, buSaat, gecmisSuz, gecmisSirala, ozetle, menzilKonum, sureMetni, dagilimOlcek, gecmisPano } from './sinyal.js';
 import { DERECE_AD } from './kalite.js';
 import { kaliteYardim } from './kaliteGor.js';
@@ -109,7 +109,7 @@ export function sinyalBolumleri(K) {
     const arac = $('yeniArac'), aImza = JSON.stringify([F, S.ayar.sinyalBildir]);
     if (arac.dataset.imza !== aImza) {
       arac.dataset.imza = aImza; odakKoru(arac, () => bosalt(arac).append(
-        h('span', { class: 'et', text: 'Pencere' }), bolmeli(YENI_SECENEK.map((v) => [v, v === 1 ? 'Bu saat' : `Son ${v} sa`, v === 1 ? 'Yalnız son kapanan saatlik mumda oluşan sinyaller' : null]), F.saat, (v) => { F.saat = v; K.ayarYaz(); yeniCiz(); }, 'Zaman penceresi'),
+        h('span', { class: 'et', text: 'Dönem' }), bolmeli(YENI_SECENEK.map((v) => [v, v === 1 ? 'Bu saat' : `Son ${v} sa`, v === 1 ? 'Yalnız son kapanan saatlik mumda oluşan sinyaller' : null]), F.saat, (v) => { F.saat = v; K.ayarYaz(); yeniCiz(); }, 'Zaman penceresi'),
         h('span', { class: 'et', text: 'Kural' }), bolmeli([['hepsi', 'Tümü'], ['AR-K1', 'K1'], ['AR-M', 'AR-M']], F.kural, (v) => { F.kural = v; K.ayarYaz(); yeniCiz(); }, 'Kural'),
         h('span', { class: 'bosluk' }),
         h('button', { class: 'dugme', type: 'button', 'data-k': 'sesli', 'aria-pressed': S.ayar.sinyalBildir ? 'true' : 'false', title: 'Yeni bir sinyal oluşunca sesle ve tarayıcı bildirimiyle haber verir', onclick: K.sinyalBildirDegistir }, 'Sesli bildir')));
@@ -123,7 +123,7 @@ export function sinyalBolumleri(K) {
       bosalt(ozet).append(
         kutucuk('Bu saat AL sinyali', sayiYaz(bu.length), `${dakikaMetni(m.sonSaat + 3600)} kapanışında oluşan`, 'Son kapanan saatlik mumda oluşan AL sinyali sayısı.', bu.length ? 'art' : ''),
         kutucuk('Son 24 saatte AL sinyali', sayiYaz(g24.length), `K1 ${g24.filter((s) => s.kod === 'AR-K1').length} · AR-M ${g24.filter((s) => s.kod === 'AR-M').length}`, 'Son 24 saatte kapanan mumlarda oluşan AL sinyalleri.'),
-        kutucuk('Koşulu şu an tutan coin', sayiYaz(tutan.length), tutan.length ? (bekleyen === tutan.length ? 'hepsi son 7 günde AL verdi: yeniden vermez' : `${bekleyen} tanesi son 7 günde AL verdi · ${tutan.length - bekleyen} tanesi sıradaki kapanışta verebilir`) : 'şu an koşulu tutan coin yok', `Kural koşulu son kapanan saatte tutan coin sayısı (K1 ${o.k1}, AR-M ${o.arm}). Bir coin aynı kuraldan 7 gün içinde yeniden AL sinyali vermez; o yüzden bu sayı yeni sinyal sayısından büyüktür. Tıkla: bu coinleri Tarama bölümünde listele.`, '', () => K.taramaAc('k1')),
+        kutucuk('Koşulu şu an tutan coin', sayiYaz(tutan.length), tutan.length ? (bekleyen === tutan.length ? 'hepsi son 7 günde AL verdi: yeniden vermez' : `${bekleyen} tanesi son 7 günde AL verdi · ${tutan.length - bekleyen} tanesi sıradaki kapanışta verebilir`) : 'şu an koşulu tutan coin yok', `Kural koşulu son kapanan saatte tutan coin sayısı (K1 ${o.k1}, AR-M ${o.arm}). Bir coin aynı kuraldan 7 gün içinde yeniden AL sinyali vermez; o yüzden bu sayı yeni sinyal sayısından büyüktür. Tıkla: bu coinleri Manuel tarama bölümünde listele.`, '', () => K.taramaAc('k1')),
         kutucuk('Sonraki kapanış', kalanEl, mumEksik > 3 ? `mumlar iniyor: ${m.mum.guncel}/${m.mum.ciftli}` : `${dakikaMetni(m.sonSaat + 7200)} · sinyaller 2–3 dk içinde belirir`, 'Sinyaller saatlik mum kapandığında oluşur. Kapanıştan sonra bütün coinlerin yeni mumu 2–3 dakikada iner.'));
       ozet._kalan = kalanEl;
     }
@@ -154,7 +154,7 @@ export function sinyalBolumleri(K) {
     ['kalite', 'Kalite', 'Sinyale benzeyen (aynı kural, aynı olağan hacim grubu) geçmiş sinyallerin gerçekleşen sonucu: derece ve benzerlerin ortalama sonucu. Sıralama ortalama sonuca göredir; verisi yetmeyenler sonda kalır.', 'sol d3'],
     ['simdi', 'Coin şimdi', 'Coinin girişe göre bugünkü yeri: emir defterindeki son fiyat ÷ giriş − 1 (işlem kapanmış olsa da)', 'd1b'], ['tepe', 'En yüksek', '14 gün içinde görülen en yüksek ÷ giriş − 1', 'd1b'], ['dip', 'En düşük', '14 gün içinde görülen en düşük ÷ giriş − 1', 'd1b'],
     [null, 'Stop · hedef arası', 'Sol uç stop (−%30), sağ uç hedef (+%100), dikey çizgi giriş; gri bant görülen aralık, nokta sonuç', 'orta'], [null, 'Seyir', 'Sinyalden 24 saat öncesinden 14 günün sonuna kadar kapanışlar; kesikli çizgi giriş, halka sinyal anı', 'orta d2'],
-    ['likit', 'Olağan hacim', 'Sinyal anında olağan günlük emir defteri hacmi. 10 bin doların altı: alınabilirlik düşük', 'd3'], ['tepe90', 'Zirveye oran', 'Sinyal anında kapanış ÷ 90 günlük zirve', 'd1'], ['vk72', '72 sa hacim', 'Sinyal anında 72 saatlik hacim ÷ olağan', 'd1'],
+    ['likit', 'Olağan günlük hacim', 'Sinyal anında olağan günlük emir defteri hacmi. 10 bin doların altı: alınabilirlik düşük', 'd3'], ['tepe90', 'Zirveye oran', 'Sinyal anında kapanış ÷ 90 günlük zirve', 'd1'], ['vk72', 'Hacim artışı 3 gün', 'Sinyal anında 72 saatlik hacim ÷ olağan', 'd1'],
     ['sure', 'Süre', 'Sonuca kadar geçen süre; açık işlemde girişten bu yana', 'd2'],
   ];
   const SINIF = SUTUN.map((x) => x[3]);
@@ -200,7 +200,7 @@ export function sinyalBolumleri(K) {
         h('label', { class: 'ara' }, ara), h('span', { class: 'bosluk' }), h('span', { class: 'sayac', id: 'gecmisSayac', role: 'status' }),
         h('button', { class: 'dugme', type: 'button', title: 'Görünen sinyalleri panoya kopyalar (Excel’e yapıştırılabilir)', onclick: async () => { const metin = gecmisPano(S.gecmisGorunen || [], satir(), gunSaatMetni, islem(), KL.kalite, DERECE_AD); try { await navigator.clipboard.writeText(metin); K.bildirim(`${(S.gecmisGorunen || []).length} sinyal panoya kopyalandı.`); } catch (e) { K.bildirim('Panoya yazılamadı. Tarayıcı izin vermedi.', 6000); } } }, 'Kopyala')));
     }
-    $('gecmisAciklama').textContent = `Son ${F.gun} günde verilen AL sinyalleri ve kâğıt işlem sonuçları: ${hedefMetni()} hedef, ${stopMetni()} stop, 14 gün. Satıra tıkla: coinin ayrıntısı açılır.`;
+    $('gecmisAciklama').textContent = bolunmez(`Son ${F.gun} günde verilen AL sinyalleri ve kâğıt işlem sonuçları: ${hedefMetni()} hedef, ${stopMetni()} stop, 14 gün. Satıra tıkla: coinin ayrıntısı açılır.`);
     if (!V) { const durum = S.sinyal.hata ? 'hata' : 'bekle'; if (ic.dataset.bos !== durum) { ic.dataset.bos = durum; delete ic.dataset.imza; bosalt(ic).append(h('div', { class: 'bos-kutu' }, h('b', { text: S.sinyal.hata ? 'Sinyal geçmişi alınamadı' : 'Sinyal geçmişi yükleniyor…' }), S.sinyal.hata ? `Panel sunucusu yanıt vermedi (${S.sinyal.hata}). Kendiliğinden yeniden denenir.` : 'Mum izleri indikçe sinyaller burada listelenir.')); } return; }
     const G0 = gecmisSuz(V.sinyaller, F, V.sonSaat), G = gecmisSirala(G0, F.sirala, satir(), KL.kalite), imza = JSON.stringify([F, V.an, G.length, Math.floor(su / 20), S.ayar.tema, KL.imza()]);
     if (!zorla && ic.dataset.imza === imza) return; ic.dataset.imza = imza; delete ic.dataset.bos; S.gecmisGorunen = G;
@@ -217,7 +217,7 @@ export function sinyalBolumleri(K) {
       kutucuk('Hedefe ulaşan', O.isabet === null ? BOS : oranYaz(O.isabet), O.sonuclanan ? `${O.hedef} / ${O.sonuclanan} sonuçlanan işlem` : 'sonuçlanan işlem yok', 'Sonuçlanan kâğıt işlemlerden +%100 hedefe ulaşanların payı. Açık işlemler paydada yoktur.'),
       kutucuk('Ortalama sonuç', O.ortE === null ? BOS : yuzdeYaz(O.ortE), O.medE === null ? '' : `medyan ${yuzdeYaz(O.medE)} · stop ${oranYaz(O.stopOran)}`, 'Sonuçlanan kâğıt işlemlerin ortalama sonucu (%0,3 maliyet düşülmüş). Emir defteri fiyatlarıyla; ince coinlerde bu fiyatlar bulunamayabilir.', yon(O.ortE)),
       kutucuk('Açık işlemler', sayiYaz(O.acik), O.acik ? `${O.acikArti} artıda · ${O.acik - O.acikArti} ekside · ort. ${yuzdeYaz(O.acikOrt)}` : 'hepsi sonuçlandı', 'Henüz hedefe, stopa ya da 14 günlük süreye ulaşmamış işlemler ve şu anki ortalama getirileri.'),
-      kutucuk('Olağan hacim', O.medLikit === null ? BOS : usdYaz(O.medLikit) + '/gün', `${O.n ? Math.round(100 * O.ince / O.n) : 0}%'i 10 bin doların altında`.replace(/^(\d+)%/, '%$1'), 'Sinyal anındaki olağan günlük emir defteri hacminin medyanı. Araştırmada kâğıttaki kazancın tamamı günde 10 bin doların altında işlem gören coinlerden geldi: o coinlerde bu fiyatlardan alım satım yapılamayabilir.', O.medLikit < INCE_USD ? 'dikkat' : '')));
+      kutucuk('Olağan hacim', O.medLikit === null ? BOS : usdYaz(O.medLikit) + '/gün', `10 bin doların altında: %${O.n ? Math.round(100 * O.ince / O.n) : 0}`, 'Sinyal anındaki olağan günlük emir defteri hacminin medyanı. Araştırmada kâğıttaki kazancın tamamı günde 10 bin doların altında işlem gören coinlerden geldi: o coinlerde bu fiyatlardan alım satım yapılamayabilir.', O.medLikit < INCE_USD ? 'dikkat' : '')));
     // dağılım grafiği
     const grKap = h('div', { class: 'dg-kap' });
     ic.append(h('section', { class: 'panel-kutu' }, h('div', { class: 'pk-ust' }, h('h3', {}, 'Sinyal zamanına göre sonuç', h('small', { text: 'her işaret bir sinyal · üstüne gel: ayrıntı · tıkla: coini aç' })), h('span', { class: 'yg-lejant' }, [['hedef', 'Hedefe ulaştı'], ['stop', 'Stop oldu'], ['sure', 'Süre doldu'], ['acik', 'Açık (şu anki değer)']].map(([g, ad]) => h('span', {}, bicimSvg(g, 9), ad)))), grKap));
