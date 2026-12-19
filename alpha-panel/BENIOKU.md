@@ -78,6 +78,12 @@ tablosunda (her grubun sayıları, ortalaması ve güven aralığı).
 
 Tablo, ekrandaki sinyallerle aynı süzgeçten geçer: süzgeç açıkken yalnız borsada listeli ve hacimli coinlerin sinyalleri sayılır.
 
+Ölçüm (2026-12-19, son 120 gün, canlı Binance, OKX ve Bybit listeleriyle, süzgeç açık): sonuçlanan 182 işlemin 15'i hedefe ulaştı
+(%8,2), ortalama **−%0,74**: Zayıf. K1: 141 işlem, hedef oranı %5,7, ortalama −%2,33: Zayıf (10–100 bin $ grubunda 70 işlem, −%1,23;
+100 bin–1 Mn $ grubunda 60 işlem, −%4,12). AR-M: 41 işlem, hedef oranı %17,1, ortalama +%4,74, güven aralığı −%10,0 … +%19,5: Orta.
+Süzgeç kapalıyken hacmi 10 bin doların altındaki 281 işlemin ortalaması +%10,9 (kâğıt üstünde), üstündeki 223 işlemin ortalaması −%2,30.
+Sayılar her gün değişir; güncelini Özet'teki tablo gösterir.
+
 **Kalitenin sınırları (bilerek okuyun):**
 
 - Geriye dönük **kâğıt** hesaptır; geleceği garanti etmez ve kuralların geliştirildiği dönemi de içerir.
