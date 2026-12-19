@@ -134,10 +134,17 @@ export class Binance {
     const [a, b] = await Promise.all([this._vadeli('/fapi/v1/premiumIndex'), this._vadeli('/fapi/v1/ticker/24hr')]);
     if (!a.ok && !b.ok) return a; return { ok: true, ozet: vadeliOzetCoz(a.ok ? a.veri : [], b.ok ? b.veri : []) };
   }
-  /** BTCUSDT vadeli saatlik mumları (btc72 ve btcTepe30 izleri için ≥ 792 kapanmış mum gerekir) */
-  async btcMum() {
-    const su = this.simdi(), r = await this._vadeli('/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=1000'); if (!r.ok) return r;
-    const { kapali } = mumCoz(r.veri, su); return kapali.length >= 792 ? { ok: true, kapali } : { ok: false, hata: 'BTC mumları eksik geldi (' + kapali.length + ')' };
+  /** BTCUSDT vadeli saatlik mumları (btc72 ve btcTepe30 izleri için ≥ 792 kapanmış mum gerekir). sayfa > 1: yeniden eskiye o kadar
+   *  istek (her biri 1500 mum ≈ 62 gün); kalite penceresindeki eski sinyallerin BTC izleri için. Eski bir sayfa gelmezse eldekiyle yetinilir. */
+  async btcMum(sayfa = 1) {
+    const su = this.simdi(); let K = [], bit = 0;
+    for (let p = 0; p < Math.max(1, sayfa); p++) {
+      const r = await this._vadeli('/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=' + (sayfa > 1 ? 1500 : 1000) + (bit ? '&endTime=' + bit : ''));
+      if (!r.ok) { if (!p) return r; break; }
+      const { kapali } = mumCoz(r.veri, su), eski = K.length ? kapali.filter((m) => m[0] < K[0][0]) : kapali; if (!eski.length) break;
+      K = eski.concat(K); bit = K[0][0] * 1000 - 1;
+    }
+    return K.length >= 792 ? { ok: true, kapali: K } : { ok: false, hata: 'BTC mumları eksik geldi (' + K.length + ')' };
   }
 }
 export const ARALIK_SN = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };

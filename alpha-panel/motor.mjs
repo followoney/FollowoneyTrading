@@ -13,6 +13,9 @@ import { kuralBak, sinyalSonucu } from '../tarama/ileri_alpha_radar.mjs';
 
 /** SINYAL_GUN: geçmiş sinyallerin tutulduğu pencere (gün). Sonuç ufku 14 gün (UFUK_SAAT) olduğundan 14 günden eski sinyallerin sonucu kesindir. */
 export const GUN = 86400, SAAT = 3600, SOGUMA = 7 * GUN, SINYAL_GUN = 45, UFUK_SAAT = 336;
+/** KARNE_GUN: sinyal kalitesinin (benzer sinyallerin gerçekleşen sonucu; arayuz/kalite.js) ölçüldüğü pencere (gün). Ekranda listelenen
+ *  sinyaller SINYAL_GUN günlüktür; kalite için daha uzun geçmiş gerekir, yoksa gruplarda sayılacak işlem kalmaz. */
+export const KARNE_GUN = 120;
 /** Kâğıt işlemin sayıları: depodaki islemE ile aynı (tarama/dipten_oz.mjs): +%100 hedef, −%30 stop, 14 gün, %0,3 maliyet */
 export const ISLEM = { hedef: 1, stop: -0.3, maliyet: 0.003 };
 /** "İnce" (hacimsiz) eşiği: olağan günlük emir defteri hacmi bunun altındaki coinde ekrandaki fiyattan alınıp satılamayabilir (USD) */
@@ -206,12 +209,14 @@ export function kagitIslem(D, i) {
  *  Dönüş: { g: izlerGenel (son mum), evren, x: depodaki evren satırı (evrendeyse), kural: { kod: { gecti, p } } (son mum, soğumasız),
  *           sinyal: son SINYAL_GUN günün sinyalleri (kural başına 7 gün soğuma; gölge defterle aynı sıra ve aynı sonuç hesabı). Her biri:
  *             { kod, t, c: giriş (sinyal mumunun kapanışı), p: model puanı, tepe, dip, simdi: girişe oran (14 günlük ufukta), saat, bitti,
- *               is: kâğıt işlemin durumu, E: kâğıt sonuç, isSaat, tepe90 / vk72 / likit: sinyal anındaki zirveye oran, hacim katı, olağan günlük hacim } } */
+ *               is: kâğıt işlemin durumu, E: kâğıt sonuç, isSaat, tepe90 / vk72 / likit: sinyal anındaki zirveye oran, hacim katı, olağan günlük hacim }
+ *           karne: son KARNE_GUN günün sinyalleri (sinyal'in üst kümesi, aynı kayıtlar): kalite ölçüsü bundan hesaplanır.
+ *  Soğuma zinciri KARNE_GUN + 7 gün geriden başlar: zincir ne kadar geriden kurulursa gölge defterin sırasına o kadar yakın olur. } */
 export function coinHesapla(meta, D, B, KURAL) {
   const i = D.say - 1; if (i < 1) return null;
-  const g = izlerGenel(D, i, meta.bas, B, meta.id), R = { g, evren: false, x: null, kural: {}, sinyal: [] };
+  const g = izlerGenel(D, i, meta.bas, B, meta.id), R = { g, evren: false, x: null, kural: {}, sinyal: [], karne: [] };
   if (i < EVREN.mum) return R;
-  const m = { s: meta.id, bas: meta.bas || D.t[0], etiket: ['Alpha'] }, basT = D.t[i] - SINYAL_GUN * GUN, sog = KURAL.map(() => -Infinity);
+  const m = { s: meta.id, bas: meta.bas || D.t[0], etiket: ['Alpha'] }, basT = D.t[i] - SINYAL_GUN * GUN, basK = D.t[i] - KARNE_GUN * GUN, sog = KURAL.map(() => -Infinity);
   diptenSatirlar(m, D, B, (q, x) => {
     const t = D.t[q];
     if (q === i) { R.evren = true; R.x = x; }
@@ -219,12 +224,13 @@ export function coinHesapla(meta, D, B, KURAL) {
       const { gecti, p } = kuralBak(kr.K, x);
       if (q === i) R.kural[kr.kod] = { gecti, p: son(p) };
       if (!gecti || t - sog[j] < SOGUMA) return;
-      sog[j] = t; if (t < basT) return;
+      sog[j] = t; if (t < basK) return;
       const s = sinyalSonucu(D, q, false), a = s.acik || { tepe: s.sonuc.kat, dip: s.sonuc.dip, simdi: D.c[i] / D.c[q], saat: i - q }, k = kagitIslem(D, q);
-      R.sinyal.push({ kod: kr.kod, t, c: D.c[q], p: son(p), tepe: a.tepe, dip: a.dip, simdi: a.simdi, saat: a.saat, bitti: s.sonuc ? 1 : 0,
-        is: k.durum, E: yuvarla(k.E, 5), isSaat: k.saat, tepe90: yuvarla(x.tepe90, 4), vk72: yuvarla(Math.exp(x.lv3g), 4), likit: yuvarla(Math.exp(x.llik), 5) });
+      const kayit = { kod: kr.kod, t, c: D.c[q], p: son(p), tepe: a.tepe, dip: a.dip, simdi: a.simdi, saat: a.saat, bitti: s.sonuc ? 1 : 0,
+        is: k.durum, E: yuvarla(k.E, 5), isSaat: k.saat, tepe90: yuvarla(x.tepe90, 4), vk72: yuvarla(Math.exp(x.lv3g), 4), likit: yuvarla(Math.exp(x.llik), 5) };
+      R.karne.push(kayit); if (t >= basT) R.sinyal.push(kayit);
     });
-  }, (t) => t >= basT - SOGUMA);
+  }, (t) => t >= basK - SOGUMA);
   return R;
 }
 /** AR-M puanının döküm tablosu: iz başına ham değer, ölçeklenmiş değer ve puana katkısı (ağırlık × ölçekli). Toplam = puan. */
@@ -313,13 +319,13 @@ export function satirYap(L, o) {
   const s1 = sonSinyal('AR-K1'), sm = sonSinyal('AR-M');
   if (s1) { R.k1T = s1.t; R.k1C = s1.c; }
   if (sm) { R.armT = sm.t; R.armC = sm.c; }
-  // sT / sKod / sC / sIs / sE: coinin satırda gösterilen sinyali ve kâğıt işleminin durumu. Açık işlem varsa en yenisi; yoksa en son
+  // sT / sKod / sC / sIs / sE / sL: coinin satırda gösterilen sinyali, kâğıt işleminin durumu ve sinyal anındaki olağan hacim (kalite için). Açık işlem varsa en yenisi; yoksa en son
   // sinyal (hangi kuraldan olursa olsun; aynı mumda ikisi de varsa ilki). Kâğıt işlem hâlâ açıksa ya da sinyal son 7 gündeyse satırda
   // görünür: tablodaki "AL" rozeti ve işlemin durumu bundan okunur. sAcik: coinin açık kâğıt işlem sayısı.
   let ss = null, sAcik = 0;
   for (const s of H.sinyal) { const a = s.is === 'acik'; if (a) sAcik++; if (!ss || (a && ss.is !== 'acik') || (a === (ss.is === 'acik') && s.t > ss.t)) ss = s; }
   if (sAcik) R.sAcik = sAcik;
-  if (ss && (ss.is === 'acik' || g.t - ss.t < SOGUMA)) { R.sT = ss.t; R.sKod = ss.kod; R.sC = ss.c; R.sIs = ss.is; R.sE = ss.E; }
+  if (ss && (ss.is === 'acik' || g.t - ss.t < SOGUMA)) { R.sT = ss.t; R.sKod = ss.kod; R.sC = ss.c; R.sIs = ss.is; R.sE = ss.E; R.sL = ss.likit; }
   return R;
 }
 

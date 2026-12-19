@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { diptenSatirlar, islemE } from '../tarama/dipten_oz.mjs';
 import { pompaZamanlari } from '../tarama/alpha_evren.mjs';
 import { kuralBak, modelPuanla, sinyalSonucu } from '../tarama/ileri_alpha_radar.mjs';
-import { MumDizi, mumGecerli, mumCoz, listeCoz, pariteCoz, pariteSec, coinAdi, baglamKur, izlerGenel, coinHesapla, modelDokum, Halka, satirYap, olayUret, ozetYap, kivilcim, medyan, OLAY_ESIK, GUN, SAAT, SOGUMA, SINYAL_GUN, UFUK_SAAT, ISLEM, kagitIslem } from '../alpha-panel/motor.mjs';
+import { MumDizi, mumGecerli, mumCoz, listeCoz, pariteCoz, pariteSec, coinAdi, baglamKur, izlerGenel, coinHesapla, modelDokum, Halka, satirYap, olayUret, ozetYap, kivilcim, medyan, OLAY_ESIK, GUN, SAAT, SOGUMA, SINYAL_GUN, KARNE_GUN, UFUK_SAAT, ISLEM, kagitIslem } from '../alpha-panel/motor.mjs';
 import { Kuyruk, Binance, ALPHA, VADELI, vadeliListeCoz, vadeliYerelCoz, vadeliOzetCoz } from '../alpha-panel/kaynak.mjs';
 import { Depo, binCoz, binYap } from '../alpha-panel/depo.mjs';
 import { Panel, YENI_SAAT } from '../alpha-panel/panel.mjs';
@@ -20,6 +20,7 @@ import { istekIsle, kurallariOku } from '../alpha-panel/sunucu.mjs';
 import { KOLONLAR, KOLON, GRUPLAR, fiyatYaz, yuzdeYaz, usdYaz, katYaz, sayiYaz, zYaz, oranYaz, gunYaz, saatYaz, fonYaz, kisaYaz, hucreYaz, sayisal, gunSaatMetni, onceMetni, zincirKisa, BOS } from '../alpha-panel/arayuz/kolonlar.js';
 import { HAZIR, hazirTarama, uygula, sirala, girdiCoz, kosulTutar, kosulMetni, degismis, panoMetni, KOSUL_ALANLARI, HIZLI_BOS } from '../alpha-panel/arayuz/tarama.js';
 import { YON, KURAL_AD, KURAL_UZUN, KURAL_ACIK, duzeyler, duzeyYuzde, satirDurum, YENI_SECENEK, GECMIS_SECENEK, YENI_BOS, GECMIS_BOS, INCE_USD, DURUM_AD, sinyalAnahtar, kapanisAni, grup, acikMi, canliGetiri, sonuc, kalanSaat, yeniSuz, buSaat, gecmisSuz, gecmisSirala, ozetle, MENZIL, menzilKonum, sureMetni, dagilimOlcek, gecmisPano } from '../alpha-panel/arayuz/sinyal.js';
+import { EN_AZ, GUVEN_Z, BANTLAR, BANT_AD, DERECE_AD, DERECE_PUAN, bantNo, derece, grupOzet, kaliteTablo, kaliteSec, grupAdi, kaliteSatirlari } from '../alpha-panel/arayuz/kalite.js';
 import { islemGoren, enCok, degisimDagilimi, tekille, adaylar, k1Esik, acikIslemler, haftalik, kuralKarne, pompaGunleri, akisBirlestir, sonKapananlar, eksen } from '../alpha-panel/arayuz/ozet.js';
 
 const KOK = join(dirname(fileURLToPath(import.meta.url)), '..'), PANEL = join(KOK, 'alpha-panel');
@@ -207,6 +208,60 @@ test('coinHesapla: evren ve kurallar depodaki fonksiyonlarla; sinyaller son SINY
 // ───────────────────────────── kâğıt işlem ve sinyal bölümleri ─────────────────────────────
 /** elle kurulmuş mumlardan D: [açılış, yüksek, düşük, kapanış] satırları; son mum SON'da açılır */
 const elD = (F) => dizi(F.map(([o, h, l, c], i) => [SON - (F.length - 1 - i) * SAAT, o, h, l, c, 1000, 10])).gorunum();
+
+test('kalite penceresi: karne son KARNE_GUN günün sinyalleridir; sinyal onun son SINYAL_GUN günlük alt kümesidir (aynı kayıtlar), soğuma karne boyunca geçerli', () => {
+  const C = evrenUret(), B = baglamKur(C, null, SON - (KARNE_GUN + 21) * GUN); let n = 0;
+  assert.ok(KARNE_GUN > SINYAL_GUN, 'kalite, listelenen sinyallerden daha uzun bir geçmişe bakar');
+  for (const c of C) {
+    const H = coinHesapla({ id: c.id, bas: c.bas }, c.D, B, KURAL); if (!H) continue; const T = c.D.t[c.D.say - 1];
+    assert.ok(Array.isArray(H.karne)); assert.ok(H.karne.every((k) => k.t >= T - KARNE_GUN * GUN && k.t <= T));
+    assert.deepEqual(H.sinyal, H.karne.filter((k) => k.t >= T - SINYAL_GUN * GUN)); assert.ok(H.sinyal.every((x) => H.karne.includes(x)), 'aynı kayıtlar: sayılar iki yerde ayrışamaz');
+    for (const kod of ['AR-K1', 'AR-M']) { const Z = H.karne.filter((k) => k.kod === kod).map((k) => k.t); for (let i = 1; i < Z.length; i++) assert.ok(Z[i] - Z[i - 1] >= SOGUMA, 'aynı kuraldan 7 gün içinde ikinci sinyal yok'); }
+    for (const k of H.karne) { assert.ok(['acik', 'hedef', 'stop', 'sure'].includes(k.is)); assert.ok(Number.isFinite(k.E) && k.likit > 0); }
+    n += H.karne.length;
+  }
+  assert.ok(n >= 1, 'yapay evrende en az bir sinyal var');
+});
+
+test('kalite: benzer sinyallerin gerçekleşen sonucu; hacim bantları, derece kuralı; veri yetmezse daha geniş gruba bakılır; sıralama ve kopya', () => {
+  assert.deepEqual([0, 9999.9, 1e4, 99999, 1e5, 999999, 1e6, 5e9].map(bantNo), [0, 0, 1, 1, 2, 2, 3, 3]); assert.equal(bantNo(NaN), null); assert.equal(bantNo(undefined), null); assert.equal(BANT_AD.length, BANTLAR.length + 1);
+  const is = (durum, E) => ({ is: durum, E }), cok = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  // sayım: açık işlemler paydada yok; 'bitti' (veri bitti) süre dolmuş sayılır; sonucu olmayan kayıt sayılmaz
+  const o = grupOzet([is('hedef', 0.997), is('stop', -0.303), is('sure', 0.05), is('bitti', -0.02), is('acik', 0.4), is('sure', null)]);
+  assert.deepEqual([o.n, o.acik, o.hedef, o.stop, o.sure, o.arti], [4, 1, 1, 1, 2, 2]); assert.ok(yakin(o.isabet, 0.25)); assert.ok(yakin(o.ortE, (0.997 - 0.303 + 0.05 - 0.02) / 4)); assert.equal(o.derece, 'az', 'EN_AZ işlemden az');
+  assert.ok(o.alt < o.ortE && o.ust > o.ortE); assert.ok(yakin(o.ust - o.ortE, o.ortE - o.alt));
+  const bos = grupOzet([]); assert.deepEqual([bos.n, bos.isabet, bos.ortE, bos.alt, bos.derece], [0, null, null, null, 'az']);
+  // derece: ortalama ≤ 0 zayıf · artıda ama aralık sıfırı içeriyor orta · aralık sıfırın üstünde iyi · az veriyle karar verilmez
+  assert.equal(grupOzet(cok(EN_AZ, () => is('stop', -0.303))).derece, 'zayif');
+  assert.equal(grupOzet(cok(EN_AZ, (i) => is('sure', i % 2 ? 0.1 : -0.1))).derece, 'zayif', 'ortalama sıfır: kazandırmadı');
+  assert.equal(grupOzet(cok(EN_AZ - 1, () => is('hedef', 0.997))).derece, 'az', 'hepsi hedefe ulaşsa da az veriyle "iyi" denmez');
+  const orta = grupOzet(cok(40, (i) => (i % 5 === 0 ? is('hedef', 0.997) : is('stop', -0.2)))); assert.ok(orta.ortE > 0 && orta.alt <= 0); assert.equal(orta.derece, 'orta');
+  const iyi = grupOzet(cok(40, (i) => is('sure', 0.1 + 0.01 * (i % 3)))); assert.ok(iyi.alt > 0); assert.equal(iyi.derece, 'iyi');
+  assert.equal(derece({ n: 30, ortE: 0.05, alt: -0.01 }), 'orta'); assert.equal(derece({ n: 30, ortE: 0.05, alt: 0.01 }), 'iyi'); assert.equal(derece({ n: 30, ortE: -0.05, alt: -0.1 }), 'zayif'); assert.equal(derece({ n: 0, ortE: null, alt: null }), 'az');
+  // güven aralığı: ortalama ± 1,96 × standart hata
+  const A = [0.1, -0.1, 0.3, -0.3, 0.5], q = grupOzet(A.map((E) => is('sure', E))), sd = Math.sqrt(A.reduce((t, v) => t + (v - 0.1) ** 2, 0) / 4); assert.equal(GUVEN_Z, 1.96); assert.ok(yakin(q.ust, 0.1 + GUVEN_Z * sd / Math.sqrt(5))); assert.ok(yakin(q.alt, 0.1 - GUVEN_Z * sd / Math.sqrt(5)));
+  // tablo: kural × hacim bandı, kuralın tamamı, bütün sinyaller
+  const sn = (kod, likit, durum, E) => ({ kod, likit, is: durum, E });
+  const G = [...cok(25, (i) => sn('AR-K1', 2e4, i < 2 ? 'hedef' : 'stop', i < 2 ? 0.997 : -0.303)), ...cok(5, () => sn('AR-K1', 3e6, 'hedef', 0.997)), ...cok(6, () => sn('AR-M', 5e4, 'sure', 0.02)), sn('AR-K1', 2e4, 'acik', 0.3)];
+  const T = kaliteTablo(G); assert.equal(T.enAz, EN_AZ); assert.deepEqual(T.bantlar, BANTLAR); assert.deepEqual(Object.keys(T.gruplar).sort(), ['*', 'AR-K1', 'AR-K1|1', 'AR-K1|3', 'AR-M', 'AR-M|1']);
+  const g1 = T.gruplar['AR-K1|1']; assert.deepEqual([g1.n, g1.acik, g1.hedef, g1.stop, g1.kod, g1.bant, g1.anahtar], [25, 1, 2, 23, 'AR-K1', 1, 'AR-K1|1']); assert.equal(T.gruplar['AR-K1'].n, 30); assert.equal(T.gruplar['*'].n, 36); assert.equal(T.gruplar['*'].kod, null); assert.equal(T.gruplar['AR-M'].bant, null);
+  // sinyalin kalitesi: en dar YETERLİ grup
+  const k1 = kaliteSec(T, 'AR-K1', 5e4); assert.deepEqual([k1.anahtar, k1.duzey, k1.derece, k1.dar.anahtar], ['AR-K1|1', 2, 'zayif', 'AR-K1|1']);
+  const k3 = kaliteSec(T, 'AR-K1', 3e6); assert.deepEqual([k3.anahtar, k3.duzey, k3.n, k3.dar.n, k3.derece], ['AR-K1', 1, 30, 5, 'orta'], 'kendi grubunda 5 işlem var: kuralın tamamına bakılır');
+  const km = kaliteSec(T, 'AR-M', 5e4); assert.deepEqual([km.anahtar, km.duzey, km.n, km.dar.n], ['*', 0, 36, 6], 'kural da yetmiyor: bütün sinyaller');
+  const kb = kaliteSec(T, 'AR-K1', 500); assert.equal(kb.anahtar, 'AR-K1', 'tabloda hiç olmayan hacim grubu'); assert.equal(kb.dar, null); assert.equal(kaliteSec(T, 'AR-K1', NaN).anahtar, 'AR-K1');
+  const az = kaliteSec(kaliteTablo(G.slice(0, 10)), 'AR-K1', 2e4); assert.deepEqual([az.derece, az.anahtar, az.n, az.duzey], ['az', '*', 10, 0], 'hiçbir grup yetmiyor: veri az');
+  assert.equal(kaliteSec(null, 'AR-K1', 1), null); const hic = kaliteSec(kaliteTablo([]), 'AR-K1', 1); assert.equal(hic.derece, 'az'); assert.equal(hic.n, 0);
+  // adlar ve Özet tablosunun satır sırası
+  assert.equal(grupAdi(g1), 'K1 · hacim 10–100 bin $'); assert.equal(grupAdi(T.gruplar['AR-M']), 'AR-M sinyallerinin tamamı'); assert.equal(grupAdi(T.gruplar['*']), 'bütün sinyaller'); assert.equal(grupAdi(null), 'bütün sinyaller');
+  assert.deepEqual(kaliteSatirlari(T).map((g) => [g.anahtar, g.tur]), [['AR-K1|1', 'bant'], ['AR-K1|3', 'bant'], ['AR-K1', 'kural'], ['AR-M|1', 'bant'], ['AR-M', 'kural'], ['*', 'hepsi']]); assert.deepEqual(kaliteSatirlari(null), []);
+  assert.deepEqual(Object.keys(DERECE_AD).sort(), ['az', 'iyi', 'orta', 'zayif']); assert.deepEqual([DERECE_PUAN.iyi, DERECE_PUAN.orta, DERECE_PUAN.zayif, DERECE_PUAN.az], [3, 2, 1, 0]);
+  // geçmiş tablosunda "kalite" sıralaması benzerlerin ortalama sonucuna göre; verisi yetmeyen her yönde sonda
+  const S1 = { id: 'a', s: 'A', ad: 'a', kod: 'AR-K1', t: 3 * SAAT, likit: 5e4, is: 'stop', E: -0.3, c: 1, simdi: 1, tepe: 1, dip: 1 }, S2 = { ...S1, id: 'b', s: 'B', likit: 3e6, t: 2 * SAAT }, S3 = { ...S1, id: 'c', s: 'C', kod: 'AR-M', t: SAAT }, S4 = { ...S1, id: 'd', s: 'D', kod: 'YOK' };
+  const Tz = { ...T, gruplar: { ...T.gruplar, YOK: { ...T.gruplar['AR-M|1'], anahtar: 'YOK', kod: 'YOK', bant: null } } }, kal = (x) => (x.kod === 'YOK' ? { ...Tz.gruplar.YOK, derece: 'az' } : kaliteSec(T, x.kod, x.likit));
+  assert.deepEqual(gecmisSirala([S1, S2, S3, S4], ['kalite', -1], null, kal).map((x) => x.s), ['C', 'B', 'A', 'D']); assert.deepEqual(gecmisSirala([S4, S3, S2, S1], ['kalite', 1], null, kal).map((x) => x.s), ['A', 'B', 'C', 'D']);
+  const pano = gecmisPano([S1], new Map(), (t) => 'T' + t, undefined, kal, DERECE_AD).split('\n').map((x) => x.split('\t')); assert.equal(pano[0].length, 22); assert.deepEqual(pano[0].slice(18), ['Kalite', 'Benzer sonuçlanan işlem', 'Benzerlerin hedef oranı', 'Benzerlerin ortalama sonucu']); assert.deepEqual(pano[1].slice(18), ['Zayıf', '25', '0,08', '-0,199']);
+});
 
 test('kâğıt işlem: araştırmadaki islemE ile aynı sonuç; hedef, stop, aynı mumda ikisi, boşluklu açılış, süre ve açık işlem', () => {
   for (const c of evrenUret()) for (let q = 0; q < c.D.say; q += 7) assert.equal(kagitIslem(c.D, q).E, islemE(c.D, q), c.id + ' @' + q);
@@ -517,6 +572,14 @@ test('vadeli: resmi uç 451 verince başka adres denenmez; kontrat süzgeci depo
   const acik = sahteGetir((url) => (url.includes('exchangeInfo') ? { govde: bilgi } : url.includes('klines') ? { govde: Array.from({ length: 800 }, (_, i) => kl(SON - (799 - i) * SAAT)) } : { govde: [] }));
   const b2 = new Binance({ getir: acik.getir, simdi: () => (SON + SAAT + 5) * 1000 }); assert.equal((await b2.vadeliListe()).kontratlar.size, 2); const btc = await b2.btcMum(); assert.equal(btc.ok, true); assert.equal(btc.kapali.length, 800);
   const b3 = new Binance({ getir: sahteGetir(() => ({ govde: [kl(SON)] })).getir, simdi: () => (SON + SAAT + 5) * 1000 }); assert.equal((await b3.btcMum()).ok, false);
+  // kalite penceresi için BTC geçmişi sayfa sayfa (yeniden eskiye, endTime ile) iner; sayfalar sıralı ve boşluksuz birleşir
+  const sayfa = (url) => { const lim = +/limit=(\d+)/.exec(url)[1], m = /endTime=(\d+)/.exec(url), son = m ? Math.floor(+m[1] / 1000 / SAAT) * SAAT : SON; return { govde: Array.from({ length: lim }, (_, i) => kl(son - (lim - 1 - i) * SAAT)) }; };
+  const sayfali = sahteGetir(sayfa), b4 = new Binance({ getir: sayfali.getir, simdi: () => (SON + SAAT + 5) * 1000 }), uc = await b4.btcMum(3);
+  assert.equal(uc.ok, true); assert.equal(uc.kapali.length, 4500); assert.equal(uc.kapali[4499][0], SON); assert.ok(uc.kapali.every((m, i) => !i || m[0] - uc.kapali[i - 1][0] === SAAT), 'artan ve boşluksuz');
+  assert.deepEqual(sayfali.cagri.map((c) => /endTime=(\d+)/.exec(c.url)?.[1] ?? null), [null, String((SON - 1499 * SAAT) * 1000 - 1), String((SON - 2999 * SAAT) * 1000 - 1)]); assert.ok(sayfali.cagri.every((c) => c.url.startsWith(VADELI + '/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=1500')));
+  // eski bir sayfa gelmezse eldekiyle yetinilir; tek sayfa isteği eskisi gibi 1000 mumdur
+  const yarim = sahteGetir((url) => (url.includes('endTime') ? { durum: 503, govde: {} } : sayfa(url))), b5 = new Binance({ getir: yarim.getir, simdi: () => (SON + SAAT + 5) * 1000 }), bir = await b5.btcMum(3); assert.equal(bir.ok, true); assert.equal(bir.kapali.length, 1500);
+  const tek = sahteGetir(sayfa); assert.equal((await new Binance({ getir: tek.getir, simdi: () => (SON + SAAT + 5) * 1000 }).btcMum()).kapali.length, 1000); assert.equal(tek.cagri.length, 1);
 });
 
 // ───────────────────────────── disk önbelleği ─────────────────────────────
@@ -773,6 +836,40 @@ test('süzgeç: yalnız borsada listeli coinler taranır; hacimsiz coine AL siny
   } finally { rmSync(kok, { recursive: true, force: true }); }
 });
 
+test('kalite sunucuda: tablo ekrandaki sinyallerle aynı süzgeçten geçer ve aynı sayım kuralını kullanır; satırda sinyal anındaki hacim; BTC geçmişi ilk açılışta sayfalı iner', async () => {
+  const kok = gecici(), saat = { ms: (SON + SAAT + 25 * 60) * 1000 }, { bn } = sahteBinance(saat);
+  const btcIstek = [], btcEski = bn.btcMum.bind(bn); bn.btcMum = async (sayfa) => { btcIstek.push(sayfa); return btcEski(); };
+  const sahte = { dizin: new Map(), kuyruk: {}, durum: () => [], tur: async () => true };
+  try {
+    const p = new Panel({ bn, depo: new Depo(join(kok, 'p'), null), kurallar: KURAL, simdi: () => saat.ms, borsalar: sahte }); await p.pariteTur(); await p.listeTur(); await calistir(p, saat);
+    saat.ms += SAAT * 1000; bn.etiket++; await p.listeTur(); await calistir(p, saat);
+    // tablo = görünen coinlerin karne sinyalleri; süzgeç kapalıyken hepsi. Sayım: [sonuçlanan, açık]; mumu bitmiş coinde açık işlem "veri bitti" sayılır
+    const say = (f) => { let n = 0, a = 0; for (const c of p.coin.values()) for (const k of (c.H && c.H.karne) || []) if (f(c, k)) { if (k.is === 'acik' && !(p.sonSaat - c.M.sonT > 48 * SAAT)) a++; else n++; } return [n, a]; };
+    const tum = (K) => (K.gruplar['*'] ? [K.gruplar['*'].n, K.gruplar['*'].acik] : [0, 0]), listeli = (c) => !!(c.borsa && c.borsa.kodlar.length);
+    let K = p.meta().kalite; assert.equal(K.gun, KARNE_GUN); assert.equal(K.enAz, EN_AZ); assert.deepEqual(K.bantlar, BANTLAR);
+    const hepsi = say(() => true); assert.ok(hepsi[0] + hepsi[1] >= 1); assert.deepEqual(tum(K), hepsi);
+    assert.equal(p.meta().kalite, K, 'sürüm değişmedikçe tablo yeniden kurulmaz'); assert.deepEqual(p.durumJson().meta.kalite, K);
+    // karneyle tutar: son SINYAL_GUN günün sinyalleri /api/sinyaller ile aynı sayılır
+    const T45 = p.sinyallerJson().sinyaller, o45 = grupOzet(T45), k45 = say((c, k) => k.t >= p.sonSaat - SINYAL_GUN * GUN); assert.deepEqual([o45.n, o45.acik], k45);
+    // satır: gösterilen sinyalin sinyal anındaki olağan hacmi (kalite grubu bundan bulunur)
+    const rS = p.durumJson().satirlar.filter((r) => r.sT); assert.ok(rS.length >= 1); for (const r of rS) { const k = p.coin.get(r.id).H.sinyal.find((x) => x.t === r.sT && x.kod === r.sKod); assert.equal(r.sL, k.likit); assert.equal(kaliteSec(K, r.sKod, r.sL).derece, 'az', 'yapay evrende karar verecek kadar işlem yok'); }
+    // hacim şartı: hacimsiz sinyaller tabloya da girmez
+    p.suzgecAyarla({ ince: true }); K = p.meta().kalite; assert.deepEqual(tum(K), say((c, k) => k.likit >= INCE_USD));
+    assert.ok(Object.keys(K.gruplar).every((a) => !a.endsWith('|0')), 'hacimsiz bant yok');
+    // borsa şartı: yalnız listeli coinlerin sinyalleri. Vadeli ucu kapalı ve OKX / Bybit listesi boşken hiçbir coin listeli değildir
+    assert.ok([...p.coin.values()].every((c) => !listeli(c)));
+    p.suzgecAyarla({ ince: false, borsa: true }); assert.deepEqual(p.meta().kalite.gruplar, {}, 'kimse listeli değilken tablo boş'); assert.equal(kaliteSec(p.meta().kalite, 'AR-K1', 5e4).derece, 'az', 'boş tabloda derece "veri az"');
+    const A = [...p.coin.values()].find((c) => c.H && c.H.karne.length).id, L = p.coin.get(A).L; sahte.dizin = borsaDizin({ OKX: [{ ad: L.s.toUpperCase(), tur: 'spot', fiyat: L.fiyat, hacim: 1e6 }] }); await p.borsaTur();
+    assert.ok(listeli(p.coin.get(A)), 'OKX eşleşmesi coini listeli yapar'); const yalnizA = say((c) => c.id === A); assert.ok(yalnizA[0] + yalnizA[1] >= 1); assert.deepEqual(tum(p.meta().kalite), yalnizA, 'listeye giren coinin sinyalleri tabloya girer');
+    p.suzgecAyarla({ borsa: false }); assert.deepEqual(tum(p.meta().kalite), hepsi);
+    // BTC: vadeli ucu açılınca ilk istek kalite penceresini kapsayacak kadar sayfadır; saat devrinde yalnız son sayfa istenir ve sona eklenir
+    assert.equal(btcIstek.length, 0, 'vadeli ucu kapalıyken BTC mumu istenmez'); assert.equal(p.meta().btc.var, false);
+    bn.vadeliAcik = true; p.vadeli.an = 0; await p.vadeliTur(); assert.ok(btcIstek[0] >= 3, 'ilk istek ' + btcIstek[0] + ' sayfa'); const btcSay = p.btc.D.say; assert.equal(p.meta().btc.ilkT, p.btc.D.t[0]); assert.equal(p.meta().btc.sonT, p.btc.sonT);
+    saat.ms += SAAT * 1000; bn.etiket++; await p.listeTur(); p.btc.an = 0; await p.vadeliTur(); assert.equal(btcIstek[btcIstek.length - 1], 1); assert.equal(p.btc.D.say, btcSay + 1, 'yeni kapanan mum sona eklenir, geçmiş korunur');
+    p.dur();
+  } finally { rmSync(kok, { recursive: true, force: true }); }
+});
+
 test('kurallar: mühürlenmemiş öneri dosyası salt okunur kullanılır; dosya yoksa yalnız K1', () => {
   const K = kurallariOku(); assert.deepEqual(K.kurallar, KURAL); assert.match(K.durum, /^ÖNERİ — MÜHÜRLENMEMİŞ/);
   const bos = gecici(); try { const y = kurallariOku(bos); assert.deepEqual(y.kurallar.map((k) => k.kod), ['AR-K1']); assert.deepEqual(y.kurallar[0].K.k, [['tepe90', '<=', 0.25], ['lv3g', '>=', Math.log(1.5)]]); } finally { rmSync(bos, { recursive: true, force: true }); }
@@ -842,7 +939,7 @@ test('manuel tarama: girdi çözme, koşullar, hazır taramalar, sıralama ve pa
 
 // ───────────────────────────── güvenlik ve sınırlar ─────────────────────────────
 test('arayüz iskeleti: dört bölüm ve gezinme sayfada; kodun aradığı her kimlik ve kullandığı her biçem sınıfı tanımlı', () => {
-  const oku = (f) => readFileSync(join(PANEL, 'arayuz', f), 'utf8'), html = oku('index.html'), css = oku('panel.css'), JS = ['panel.js', 'sinyalGor.js', 'ozetGor.js', 'dom.js'].map(oku).join('\n');
+  const oku = (f) => readFileSync(join(PANEL, 'arayuz', f), 'utf8'), html = oku('index.html'), css = oku('panel.css'), JS = ['panel.js', 'sinyalGor.js', 'ozetGor.js', 'kaliteGor.js', 'dom.js'].map(oku).join('\n');
   for (const id of ['gezOzet', 'gezYeni', 'gezGecmis', 'gezTarama', 'gorOzet', 'gorYeni', 'gorGecmis', 'gorTarama', 'rehber', 'ozetSerit', 'ozetIc', 'ipucu', 'grupBaslik', 'yeniRozet', 'yeniArac', 'yeniOzet', 'yeniListe', 'gecmisArac', 'gecmisIc', 'gecmisAciklama', 'akis', 'durumlar', 'baglanti']) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.deepEqual([...html.matchAll(/data-gorunum="([a-z]+)"/g)].map((m) => m[1]), ['ozet', 'yeni', 'gecmis', 'tarama'], 'açılış bölümü Özet'); assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
   assert.match(html, /id="gorOzet">/); assert.match(html, /id="gorTarama" hidden>/); assert.match(html, /id="gorYeni" hidden>/); assert.match(html, /id="gorGecmis" hidden>/);
@@ -850,9 +947,9 @@ test('arayüz iskeleti: dört bölüm ve gezinme sayfada; kodun aradığı her k
   const tanimli = new Set([...sayfada, ...[...JS.matchAll(/\bid: '([A-Za-z_]+)'/g)].map((m) => m[1])]), aranan = [...new Set([...JS.matchAll(/\$\('([A-Za-z_]+)'\)/g)].map((m) => m[1]))];
   assert.ok(aranan.length > 30); assert.deepEqual(aranan.filter((id) => !tanimli.has(id)), [], 'kodun aradığı ama hiçbir yerde tanımlanmayan kimlik');
   // sinyal bölümlerinin kullandığı her sınıfın biçemi var (yön sınıfları art / eks ve boş birleştirmeler dışında)
-  const sinif = new Set(); for (const f of ['sinyalGor.js', 'ozetGor.js', 'dom.js']) for (const m of oku(f).matchAll(/class: '([^']+)'/g)) for (const c of m[1].trim().split(/\s+/)) if (c && !c.endsWith('-')) sinif.add(c);   // 'bc bc-' + g gibi birleştirmelerin yarım parçası sayılmaz
+  const sinif = new Set(); for (const f of ['sinyalGor.js', 'ozetGor.js', 'kaliteGor.js', 'dom.js']) for (const m of oku(f).matchAll(/class: '([^']+)'/g)) for (const c of m[1].trim().split(/\s+/)) if (c && !c.endsWith('-')) sinif.add(c);   // 'bc bc-' + g gibi birleştirmelerin yarım parçası sayılmaz
   for (const g of ['hedef', 'stop', 'sure', 'acik']) for (const on of ['bc-', 'drm-', 'yg-']) sinif.add(on + g);
-  for (const c of ['mz-n', 'yl-sonra', 'yl-son', 'dg-im', 'dg-kilavuz']) sinif.add(c);
+  for (const c of ['mz-n', 'yl-sonra', 'yl-son', 'dg-im', 'dg-kilavuz', 'kl', 'kl-im', 'kl-iyi', 'kl-orta', 'kl-zayif', 'kl-az', 'ka-n', 'ka-bant', 'ka-0', 'g12']) sinif.add(c);
   const eksik = [...sinif].filter((c) => !new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(css)).filter((c) => !['drm-hedef', 'drm-stop', 'drm-acik', 'd1', 'd2', 'd3'].includes(c));
   assert.deepEqual(eksik, [], 'biçemi olmayan sınıf'); for (const c of ['d1', 'd2', 'd3']) assert.match(css, new RegExp('table\\.gecmis \\.' + c + ' \\{ display: none'));
   // renk yalnız durumu taşır: "süre doldu" içi boş çizilir (dolu gri, yeşil ve maviyle karışır)

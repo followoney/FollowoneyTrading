@@ -36,6 +36,9 @@ düşük ve en yüksek arasıdır. Aynı anlatım her bölümün üstündeki "Na
 **Girişten beri:** açık işlemde emir defterindeki son fiyatın girişe göre değişimidir ve her bölümde aynı sayıdır. İşlem kapanınca yerini kâğıt
 işlemin sonucu alır (%0,3 maliyet düşülmüş).
 
+**Kalite:** her AL sinyalinin yanında üç basamaklı bir gösterge ve derecesi durur: ▮▮▮ İyi · ▮▮▯ Orta · ▮▯▯ Zayıf · ▯▯▯ Veri az. Sinyale benzeyen
+geçmiş sinyallerin gerçekleşen sonucudur; ayrıntısı aşağıda, "Sinyal kalitesi" başlığında.
+
 | Rozet | Anlamı |
 | --- | --- |
 | **K1** · **AR-M** | Sinyali veren kural. K1 (Uyanan Alpha): dipte bekleyen coinde hacim uyandı. AR-M (puan modeli): hacim, fiyat ve konum izlerinden hesaplanan puan eşiği aştı. |
@@ -43,6 +46,47 @@ işlemin sonucu alır (%0,3 maliyet düşülmüş).
 | **İNCE** | Coinin olağan günlük hacmi 10 bin doların altında: ekrandaki fiyattan alınıp satılamayabilir. |
 | **FİYAT FARKI** | Liste fiyatı ile emir defteri fiyatı en az %5 ayrışıyor. Sinyal, giriş, hedef, stop ve "girişten beri" emir defteri fiyatıyladır. |
 | **YENİ LİSTE** · **İŞLEME KAPALI** · **VADELİ** | 14 günden yeni listelenmiş · Alpha listesinde kapatılmış · vadeli kontratı var. |
+
+## Sinyal kalitesi
+
+Her AL sinyalinin yanında bir **kalite** derecesi durur. Kalite uydurma bir puan değildir: o sinyale **benzeyen** geçmiş sinyallerin kâğıt
+üstünde gerçekte nasıl sonuçlandığıdır. Tarayıcı SAT sinyali üretmediği için kalite yalnız AL sinyallerinde vardır.
+
+- **Benzer sinyal:** aynı kuraldan (K1 ya da AR-M) çıkmış ve sinyal anındaki olağan günlük hacmi aynı grupta olan sinyaller. Hacim grupları:
+  10 bin $ altı · 10–100 bin $ · 100 bin–1 Mn $ · 1 Mn $ üstü. Araştırmada sonuçları ayıran tek özellik hacimdi; grup bu yüzden hacme göredir.
+- **Pencere:** son 120 gün (`KARNE_GUN`). Yalnız **sonuçlanan** işlemler sayılır (hedef, stop, süre doldu); açık işlemler ayrı yazılır.
+- **Yeterli sayı:** bir grupta en az 20 sonuçlanmış işlem aranır. Yoksa sırayla kuralın tamamına, o da yetmezse bütün sinyallere bakılır;
+  hangi gruba bakıldığı ipucunda yazar. Hiçbiri 20'ye ulaşmıyorsa derece "Veri az"dır.
+- **Yanında yazanlar:** benzer işlem sayısı, **hedef oranı** (hedefe ulaşanların payı) ve **ortalama sonuç** (%0,3 maliyet düşülmüş).
+
+| Gösterge | Derece | Ne zaman |
+| --- | --- | --- |
+| ▮▮▮ | **İyi** | Benzerlerin ortalama sonucu artıda ve %95 güven aralığının alt ucu da sıfırın üstünde. |
+| ▮▮▯ | **Orta** | Ortalama artıda, ama güven aralığı sıfırı içine alıyor: fark şansla da açıklanabilir. |
+| ▮▯▯ | **Zayıf** | Ortalama sıfır ya da ekside: benzer sinyaller ortalamada kazandırmadı. |
+| ▯▯▯ | **Veri az** | Karar verecek kadar (20) sonuçlanmış benzer işlem yok. |
+
+Kural bilerek sıkıdır: bir sinyal türü "İyi" sayılmak için kendini kanıtlamak zorundadır. Göstergede ok ya da yükselen çubuk yoktur (yön
+sanılmasın diye): üç basamak eşit boydadır, dolu basamak sayısı dereceyi verir ve yanında adı yazar.
+
+**Nerede görünür:** Yeni sinyaller kartında (derece ve sayılar), Geçmiş sinyaller tablosunda (**Kalite** sütunu; başlığına tıklamak
+benzerlerin ortalama sonucuna göre sıralar), Tarama tablosunun Sinyal hücresinde ve Özet'in sinyal listelerinde (yalnız gösterge; üstüne
+gelince açıklama), coin ayrıntısında (açık AL işleminin kalitesi; aday coinde "Şimdi AL verse kalitesi") ve Özet'teki **Sinyal kalitesi**
+tablosunda (her grubun sayıları, ortalaması ve güven aralığı).
+
+Tablo, ekrandaki sinyallerle aynı süzgeçten geçer: süzgeç açıkken yalnız borsada listeli ve hacimli coinlerin sinyalleri sayılır.
+
+**Kalitenin sınırları (bilerek okuyun):**
+
+- Geriye dönük **kâğıt** hesaptır; geleceği garanti etmez ve kuralların geliştirildiği dönemi de içerir.
+- Bugünkü tabloyla okunur: eski bir sinyalin yanındaki kalite, o gün bilinen değil **bugün** bilinen sonuçlara dayanır.
+- Aynı günlerde verilen sinyaller birbirinden bağımsız değildir (piyasa birlikte hareket eder); güven aralığı bunu hesaba katmaz ve olduğundan
+  dar görünebilir. "İyi" derecesi bu yüzden kanıt değil, işarettir.
+- Alpha'da işleme kapatılmış coinlerin sinyalleri de sayılır (işlemi açık kaldıysa "veri bitti" diye süre dolanlara katılır); ama mumu hiç
+  indirilemeyen ya da listeden tamamen silinmiş coinler tabloda yoktur. Bu, sonuçları olduğundan iyi gösterebilir.
+- "10 bin $ altı" grubunun sonucu kâğıt üstündedir: o coinlerde ekrandaki fiyattan alım satım yapılamayabilir.
+- Borsa listesi bugünkü durumdur; geçmiş sinyaller de bugünkü listeyle süzülür.
+- Panel yeni açıldığında coinlerin geçmiş mumları tamamlanana kadar tablo eksik kalır; sayılar birkaç dakika içinde yerine oturur.
 
 ## Başlatma
 
@@ -79,6 +123,7 @@ son 7 günde patlayan coin sayısı. Kutucuğa tıklamak ilgili bölümü açar.
 | Açık AL işlemleri | Henüz sonuçlanmamış kâğıt işlemler. Sıralama: en iyi · en kötü · süresi dolan. |
 | Son kapanan işlemler | Hedefe, stopa ya da süre sonuna en son ulaşanlar ve sonuçları; son 7 günün dökümü. |
 | Sinyal karnesi | Haftalara göre AL sinyali sayısı ve sonuçları (yığılmış sütun) ile kural başına tablo. **Tablo** düğmesi grafiğin sayılarını verir. |
+| Sinyal kalitesi | Benzer sinyal gruplarının (kural × hacim) son 120 gündeki gerçek sonucu: derece, sonuçlanan işlem sayısı, hedef oranı, ortalama sonuç ve güven aralığı. Ayrıntı: "Sinyal kalitesi" başlığı. |
 | AL'a en yakın adaylar | Dipte bekleyen coinlerden K1'e en yakın olanlar; iki çubuk iki koşulu gösterir, dolan çubuk tutan koşuldur. |
 | Son patlamalar | Kapanışı 14 günlük dibinin 2 katına çıkan coinler: günlük sütunlar ve son başlayanlar. |
 | En çok yükselenler · En çok düşenler · Hacmi en çok artanlar | 24 saatlik sıralı listeler (hacmi çok düşük coinler dışarıda). Açık AL işlemi olan coinde küçük AL rozeti durur. |
@@ -105,7 +150,7 @@ Bir **sinyal**, bir kuralın bir coinin saatlik mumu *kapandığında* sağlanma
 
 - Pencere: **Bu saat** (yalnız son kapanan mum) · Son 6 · 24 · 72 saat. Kural: Tümü · K1 · AR-M.
 - Üstteki kutular: bu saatin ve son 24 saatin sinyal sayısı, koşulu şu an tutan coinler (kaçı son 7 günde AL verdiği için yeniden vermez), sonraki mum kapanışına geri sayım.
-- Her kart: **AL** rozeti, coin ve kural, sinyalin ne zaman oluştuğu, dört kutu (**Girişten beri · Giriş · Hedef · Stop**, fiyatlarıyla),
+- Her kart: **AL** rozeti, coin ve kural, sinyalin ne zaman oluştuğu, **kalite** (derece, benzer işlem sayısı, hedef oranı, ortalama sonuç), dört kutu (**Girişten beri · Giriş · Hedef · Stop**, fiyatlarıyla),
   **stop · hedef çubuğu**, fiyatın seyri (sinyalden 24 saat öncesinden bugüne; kesikli çizgi giriş, halka sinyal anı), en yüksek ve en düşük
   (girişe göre), kalan süre, olağan günlük hacim ve bir satırlık **Neden AL** (kuralın düz anlatımı ve sinyal anındaki sayıları).
 - **Sesli bildir** açıkken yeni bir sinyal oluşunca ses ve tarayıcı bildirimi gelir; kapalıyken de ekranın altında kısa bir ileti çıkar.
@@ -121,9 +166,11 @@ görülürse stop sayılır), 14 gün sonunda son kapanıştan çıkış, %0,3 m
   Oranlar yalnız **sonuçlanan** işlemler üzerinden hesaplanır; açık işlemler ayrı sayılır.
 - **Dağılım grafiği:** her işaret bir sinyaldir; yatayda sinyal zamanı, dikeyde sonuç. Üstüne gelince ayrıntı, tıklayınca coin açılır.
   Dikey kesikli çizgiden (14 gün) yeni sinyallerin işlemi hâlâ açık olabilir.
-- **Tablo:** AL rozeti ve coin, giriş fiyatı (altında hedef ve stop fiyatı), durum, sonuç (açık işlemde girişten beri değişim), coinin bugünkü
+- **Tablo:** AL rozeti ve coin, giriş fiyatı (altında hedef ve stop fiyatı), durum, sonuç (açık işlemde girişten beri değişim), **kalite**
+  (derece ve benzerlerin ortalama sonucu), coinin bugünkü
   yeri, en yüksek, en düşük, stop · hedef çubuğu, seyir, sinyal anındaki olağan hacim. Başlığa tıklamak sıralar;
-  **Kopyala** görünen sinyalleri Excel'e yapıştırılacak biçimde panoya alır.
+  **Kopyala** görünen sinyalleri (kalite sütunlarıyla) Excel'e yapıştırılacak biçimde panoya alır. Dar ekranda tablo yana taşmasın diye
+  ikincil sütunlar sırayla gizlenir.
 - Durum imleri: ✓ hedef · ✕ stop · □ süre doldu · ● açık. Renk yalnız durumu taşır; biçim, renk ayırt edilemese de okunur.
 - Mumu 48 saatten eski (emir defteri kapanmış) coinde açık görünen işlem "veri bitti" sayılır ve süre dolanlarla birlikte gösterilir.
 
@@ -225,7 +272,10 @@ kadar ince coinlerdedir. Sayılar her gün değişir; güncelini Özet'teki karn
 - **Emir defteri kapanmış coinler** "DEFTER YOK" rozetiyle görünür; bayat mumlardan iz, kural ya da çizgi üretilmez.
 - Dakikalık değişimler (1, 5, 15, 60 dk) panel açıldıktan sonra birikir: 60 dakikalık değişim için panelin bir saattir açık olması gerekir.
 - Alpha uçları son işlemlerde alıcı / satıcı yönünü vermez; panel de göstermez.
-- Sinyal geçmişi 45 gündür ve mum önbelleğinden her açılışta yeniden hesaplanır; panelin ayrı bir sinyal defteri yoktur.
+- Sinyal geçmişi 45 gündür, kalite tablosu 120 gündür; ikisi de mum önbelleğinden her açılışta yeniden hesaplanır; panelin ayrı bir sinyal
+  defteri yoktur. 7 günlük soğuma zinciri kalite penceresinin başından (127 gün önce) başlatılır.
+- AR-M'in BTC izleri için BTC'nin saatlik mumları ilk açılışta kalite penceresini kapsayacak kadar (yaklaşık 6 ay) indirilir. Vadeli ucu
+  kapalıysa bu izler boş kalır ve AR-M sinyalleri de kalite tablosu da yaklaşık olur.
 - AR-M puanındaki iki piyasa izi (Alpha ısısı, dipteki coin payı) panelde bütün coinlerin Alpha mumlarından hesaplanır; bu yüzden AR-M sinyalleri
   araştırmadakiyle yaklaşık, K1 sinyalleri birebir aynıdır.
 - Panel yalnız bu bilgisayardan açılır (`127.0.0.1`); ağdaki başka cihazlara kapalıdır.
@@ -253,6 +303,7 @@ kadar ince coinlerdedir. Sayılar her gün değişir; güncelini Özet'teki karn
 | `depo.mjs` | Mumların disk önbelleği. |
 | `arayuz/panel.js` | Sayfanın ana kodu: veri çekme, bölümler arası gezinme, tarama tablosu, coin ayrıntısı, sözlük. |
 | `arayuz/sinyal.js` · `sinyalGor.js` | Sinyal bölümlerinin saf mantığı (süzme, sıralama, özet, düzeyler, satırın sinyal durumu) ve çizimi (AL rozeti, kartlar, grafik, tablo). |
+| `arayuz/kalite.js` · `kaliteGor.js` | Sinyal kalitesinin saf mantığı (hacim grupları, grup özeti, derece kuralı, bir sinyalin grubunu seçme; sunucu da aynı dosyayı kullanır) ve çizimi (gösterge, rozet, açıklama). |
 | `arayuz/ozet.js` · `ozetGor.js` | Özet bölümünün saf mantığı (sıralı listeler, piyasa genişliği, adaylar, karne, son kapananlar) ve çizimi (kutular, küçük grafikler). |
 | `arayuz/kolonlar.js` · `tarama.js` · `grafik.js` · `dom.js` | Sütun kataloğu ve sayı yazımı, elle tarama, mum grafiği, öğe kurucular (dış kütüphane yok). |
 

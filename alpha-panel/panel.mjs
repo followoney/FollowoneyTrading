@@ -4,18 +4,23 @@
 // Mum planı (öncelik sırasıyla; Binance'e giden istek hızı kaynak.mjs'te sınırlıdır):
 //   1) mumu hiç olmayan açık coin → son 1500 saat          4) dönemsel tazeleme: sıcak coinler 60 sn, ötekiler 10 dk (yalnız panel açıkken)
 //   2) saat devri: yeni kapanan mumu eksik olan coin        5) geçmişi listelemeye kadar tamamlama (AR-M'in "önceki pompa" izleri için)
-//   3) 3000 saate (≈ 125 gün) tamamlama: 90 günlük zirve    6) kapalı coinler: son mumu 35 günden yeniyse bağlam için indirilir
+//   3) 3000 saate (≈ 125 gün) tamamlama: 90 günlük zirve    6) kapalı coinler: son mumu kalite penceresinin (KARNE_GUN) içindeyse geçmişi
+//                                                              tamamlanır (bağlam ve kalite tablosu: kapanan coinin sinyali de sayılsın)
 import { pompaZamanlari } from '../tarama/alpha_evren.mjs';
-import { MumDizi, Halka, baglamKur, coinHesapla, modelDokum, satirYap, olayUret, ozetYap, kivilcim, pariteSec, GUN, SAAT, SINYAL_GUN, UFUK_SAAT, ISLEM, EVREN, INCE_USD } from './motor.mjs';
+import { MumDizi, Halka, baglamKur, coinHesapla, modelDokum, satirYap, olayUret, ozetYap, kivilcim, pariteSec, GUN, SAAT, SINYAL_GUN, KARNE_GUN, UFUK_SAAT, ISLEM, EVREN, INCE_USD } from './motor.mjs';
 import { ARALIK_SN } from './kaynak.mjs';
 import { borsaEsle, BORSALAR, FIYAT_PAYI } from './borsa.mjs';
+import { kaliteTablo } from './arayuz/kalite.js';
 
 const SAYFA = 1500, PENCERE = 3000;
+/** BTC mumlarının ilk indirilişindeki sayfa sayısı (1500 saatlik): kalite penceresinin en eski sinyalinde de btc72 ve btcTepe30 (30 günlük
+ *  zirve) tam hesaplansın diye KARNE_GUN + soğuma + bağlam payı + 30 gün + 3 gün kadar geçmiş gerekir. */
+const BTC_SAYFA = Math.ceil(((KARNE_GUN + 7 + 14 + 30 + 3) * 24) / 1500);
 /** "yeni sinyal" penceresi (saat): durum yanıtı bu kadar geriye bakar; arayüz 1 / 6 / 24 / 72 saat seçenekleri sunar */
 export const YENI_SAAT = 72;
 /** "Son patlamalar" kutusunun penceresi (gün) */
 export const POMPA_GUN = 14;
-export const VARSAYILAN = { sicakSn: 60, ilikSn: 600, sicakAdet: 30, istemciSn: 90, baglamMs: 20000, olayAdet: 300, kapaliGun: 35 };
+export const VARSAYILAN = { sicakSn: 60, ilikSn: 600, sicakAdet: 30, istemciSn: 90, baglamMs: 20000, olayAdet: 300, kapaliGun: KARNE_GUN };
 
 export class Panel {
   /** o = { bn: Binance, depo: Depo, kurallar: [...], oneriDurum, simdi?, ayar?, vadeliYerel?: () => Map | null, borsalar?: Borsalar, suzgec?: { borsa, ince } }
@@ -92,8 +97,9 @@ export class Panel {
     }
     if (V.durum === 'canli' && su - V.ozetAn > 240) { const r = await this.bn.vadeliOzet(); V.ozetAn = su; if (r.ok) { V.ozet = r.ozet; for (const c of this.coin.values()) if (this._vadeli(c.L).var) this.satirGuncelle(c); this.surum++; } }
     if (V.durum === 'canli' && this.btc.sonT < this.sonSaat && su - this.btc.an > 120) {
-      const r = await this.bn.btcMum(); this.btc.an = su;
-      if (r.ok) { const M = new MumDizi(r.kapali.length + 8); M.ekle(r.kapali); this.btc.D = M.gorunum(); this.btc.sonT = M.sonT; this.baglamKirli = true; }
+      // elde yakın geçmiş varsa yalnız son sayfa istenir ve sona eklenir; yoksa (ilk açılış, uzun kesinti) bütün sayfalar indirilir
+      const surer = !!this.btc.M && this.btc.M.sonT >= this.sonSaat - 900 * SAAT, r = await this.bn.btcMum(surer ? 1 : BTC_SAYFA); this.btc.an = su;
+      if (r.ok) { const M = surer ? this.btc.M : new MumDizi(r.kapali.length + 64); M.ekle(r.kapali); this.btc.M = M; this.btc.D = M.gorunum(); this.btc.sonT = M.sonT; this.baglamKirli = true; }
     }
   }
   // ───────────── borsa listeleri ve süzgeç ─────────────
@@ -122,6 +128,21 @@ export class Panel {
     const H = c.H, suz = this.suzgec; if (!H || (!suz.borsa && !suz.ince)) return H;
     if (suz.borsa && !(c.borsa && c.borsa.kodlar.length)) return { ...H, sinyal: [] };
     return suz.ince ? { ...H, sinyal: H.sinyal.filter((s) => s.likit >= INCE_USD) } : H;
+  }
+  /** Kalite tablosu (arayuz/kalite.js): son KARNE_GUN günün sinyallerinin, kural ve olağan hacim grubuna göre gerçekleşen sonucu.
+   *  Ekrandaki sinyallerle AYNI süzgeçten geçer (borsa listesi, hacim) ve aynı sayım kuralını kullanır (mumu biten coinde açık görünen
+   *  işlem "veri bitti" sayılır), böylece sayılar karneyle tutar. Sürüm değişince yeniden kurulur. */
+  _kalite() {
+    if (this._kal && this._kal.surum === this.surum) return this._kal.T;
+    const G = [], suz = this.suzgec, tAlt = this.sonSaat - KARNE_GUN * GUN;
+    for (const c of this.coin.values()) {
+      const H = c.H; if (!H || !H.karne || !H.karne.length || !c.M) continue;
+      if (suz.borsa && !(c.borsa && c.borsa.kodlar.length)) continue;
+      const bayat = this.sonSaat - c.M.sonT > 48 * SAAT;
+      for (const k of H.karne) { if (k.t < tAlt || (suz.ince && !(k.likit >= INCE_USD))) continue; G.push({ kod: k.kod, likit: k.likit, E: k.E, is: k.is === 'acik' && bayat ? 'bitti' : k.is }); }
+    }
+    const T = { gun: KARNE_GUN, ...kaliteTablo(G) }; this._kal = { surum: this.surum, T };
+    return T;
   }
   /** Süzgeç açıkken ekrana gidecek coin kimlikleri (borsada listeli olanlar); kapalıyken null (hepsi) */
   _gorunurKume() {
@@ -225,7 +246,7 @@ export class Panel {
       if (c.pompaSay !== D.say || c.pompaIlk !== D.t[0]) { c.pompa = pompaZamanlari(D); c.pompaSay = D.say; c.pompaIlk = D.t[0]; }
       C.push({ id: c.id, D, pompa: c.pompa }); if (D.t[D.say - 1] > tSon) tSon = D.t[D.say - 1];
     }
-    this.B = baglamKur(C, this.btc.D, tSon - (SINYAL_GUN + 7 + 14) * GUN); this.baglamAn = this.simdi(); this.baglamKirli = false;
+    this.B = baglamKur(C, this.btc.D, tSon - (KARNE_GUN + 7 + 14) * GUN); this.baglamAn = this.simdi(); this.baglamKirli = false;
     for (const c of C) this.kirli.add(c.id);
   }
   /** kirli coinleri yeniden hesaplar; butce (ms) dolunca bırakır. Dönüş: kalan iş var mı */
@@ -281,7 +302,7 @@ export class Panel {
       kaynak: [this.bn.alpha.durum(), this.bn.vadeli.durum(), ...(this.borsalar ? Object.values(this.borsalar.kuyruk).map((k) => k.durum()) : [])],
       borsa: { suzgec: { ...this.suzgec }, inceUsd: INCE_USD, fiyatPayi: FIYAT_PAYI, borsalar: BORSALAR, kaynak: this.borsalar ? this.borsalar.durum() : [], listeli, acik },
       vadeli: { durum: this.vadeli.durum, an: this.vadeli.an, neden: this.vadeli.neden, kontrat: this.vadeli.kontratlar ? this.vadeli.kontratlar.size : 0, ozet: !!this.vadeli.ozet },
-      btc: { var: !!this.btc.D, sonT: this.btc.sonT || null }, baglam: { pompa7g: this.B.pompaSay(sonSaat, 7 * GUN, gor), pompaGun: POMPA_GUN, pompalar, an: Math.floor(this.baglamAn / 1000) },
+      btc: { var: !!this.btc.D, sonT: this.btc.sonT || null, ilkT: this.btc.D ? this.btc.D.t[0] : null }, kalite: this._kalite(), baglam: { pompa7g: this.B.pompaSay(sonSaat, 7 * GUN, gor), pompaGun: POMPA_GUN, pompalar, an: Math.floor(this.baglamAn / 1000) },
       kural: { k1: K1 ? K1.K.k : null, armEsik: KM ? KM.K.esik : null, oneri: this.oneriDurum, sogumaGun: 7, sinyalGun: SINYAL_GUN, ufukGun: UFUK_SAAT / 24, yeniSaat: YENI_SAAT, islem: ISLEM, evren: EVREN },
       anlikGecmis: this.halka.G.length > 1 ? this.halka.sonAn - this.halka.G[0].an : 0, diskHata: this.diskHata || null, sonHata: this.sonHata || null,
     };

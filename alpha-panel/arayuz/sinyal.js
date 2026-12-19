@@ -83,15 +83,17 @@ export function gecmisSuz(G, F, sonSaat) {
     return true;
   });
 }
-/** sıralama değeri; boş değer her yönde sonda kalsın diye null döner */
-export function siraDegeri(s, k, satir) {
+/** sıralama değeri; boş değer her yönde sonda kalsın diye null döner. kalite(s) → sinyalin kalite kaydı (arayuz/kalite.js → kaliteSec):
+ *  "kalite" sütunu benzer sinyallerin ortalama sonucuna göre sıralanır; verisi yetmeyen (derece 'az') sonda kalır. */
+export function siraDegeri(s, k, satir, kalite) {
   const r = satir ? satir.get(s.id) : null;
+  if (k === 'kalite') { const q = kalite ? kalite(s) : null; return q && q.derece !== 'az' && Number.isFinite(q.ortE) ? q.ortE : null; }
   const v = k === 's' ? s.s : k === 'sonuc' ? sonuc(s, r) : k === 'simdi' ? canliGetiri(s, r) : k === 'is' ? ['hedef', 'acik', 'sure', 'stop'].indexOf(grup(s)) : k === 'sure' ? (acikMi(s) ? s.saat : s.isSaat) : s[k];
   return typeof v === 'number' ? (Number.isFinite(v) ? v : null) : v ?? null;
 }
-export function gecmisSirala(G, [k, yon], satir) {
+export function gecmisSirala(G, [k, yon], satir, kalite) {
   return [...G].sort((a, b) => {
-    const x = siraDegeri(a, k, satir), y = siraDegeri(b, k, satir);
+    const x = siraDegeri(a, k, satir, kalite), y = siraDegeri(b, k, satir, kalite);
     if (x === null || y === null) return x === y ? b.t - a.t : x === null ? 1 : -1;
     if (typeof x === 'string') return yon * x.localeCompare(y, 'tr-TR') || b.t - a.t;
     return yon * (x - y) || b.t - a.t;
@@ -126,10 +128,13 @@ export function dagilimOlcek(degerler) {
   return { alt: Math.max(-1, alt), ust: Math.min(1.6, ust) };
 }
 
-/** panoya kopya (sekmeli, Excel'e yapışır): ondalık virgül, yüzde yerine oran */
-export function gecmisPano(G, satir, tarih, islem = ISLEM_BOS) {
+/** panoya kopya (sekmeli, Excel'e yapışır): ondalık virgül, yüzde yerine oran. kalite(s) verilirse sona dört sütun eklenir:
+ *  derece, benzer sonuçlanmış işlem sayısı, hedef oranı ve ortalama sonuç (kalite = { derece, n, isabet, ortE } ya da null). */
+export function gecmisPano(G, satir, tarih, islem = ISLEM_BOS, kalite = null, dereceAd = {}) {
   const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? String(+v.toPrecision(6)).replace('.', ',') : ''), temiz = (m) => String(m ?? '').replace(/[\t\r\n]+/g, ' ');
   const B = ['Coin', 'Ad', 'Kimlik', 'Yön', 'Kural', 'Sinyal kapanışı', 'Giriş', 'Hedef fiyatı', 'Stop fiyatı', 'Durum', 'Kâğıt sonuç', 'Şimdi', 'Tepe', 'Dip', 'Olağan günlük hacim (USD)', 'Zirveye oran', '72 saatlik hacim katı', 'Vadeli'];
-  const S = G.map((s) => { const r = satir ? satir.get(s.id) : null, d = duzeyler(s, islem); return [temiz(s.s), temiz(s.ad), s.id, YON, KURAL_AD[s.kod] || s.kod, tarih(kapanisAni(s)), n(s.c), n(d.hedef), n(d.stop), DURUM_AD[s.is] || s.is, n(sonuc(s, r)), n(canliGetiri(s, r)), n(s.tepe - 1), n(s.dip - 1), n(s.likit), n(s.tepe90), n(s.vk72), s.vadeli === 1 ? 'var' : s.vadeli === 0 ? 'yok' : ''].join('\t'); });
+  if (kalite) B.push('Kalite', 'Benzer sonuçlanan işlem', 'Benzerlerin hedef oranı', 'Benzerlerin ortalama sonucu');
+  const kal = (s) => { if (!kalite) return []; const q = kalite(s); return q ? [dereceAd[q.derece] || q.derece, String(q.n), n(q.isabet), n(q.ortE)] : ['', '', '', '']; };
+  const S = G.map((s) => { const r = satir ? satir.get(s.id) : null, d = duzeyler(s, islem); return [temiz(s.s), temiz(s.ad), s.id, YON, KURAL_AD[s.kod] || s.kod, tarih(kapanisAni(s)), n(s.c), n(d.hedef), n(d.stop), DURUM_AD[s.is] || s.is, n(sonuc(s, r)), n(canliGetiri(s, r)), n(s.tepe - 1), n(s.dip - 1), n(s.likit), n(s.tepe90), n(s.vk72), s.vadeli === 1 ? 'var' : s.vadeli === 0 ? 'yok' : '', ...kal(s)].join('\t'); });
   return [B.join('\t'), ...S].join('\n');
 }
