@@ -331,7 +331,9 @@ table.gecmis .menzil { width: 112px; } table.kucuk .menzil { width: 96px; }
 .ac-not { flex: none; font-size: 11px; color: var(--metin-3); white-space: nowrap; padding-right: 8px; }
 
 @media (max-width: 1500px) { :root { --yan: 340px; } }
-@media (max-width: 1700px) { table.gecmis .d1 { display: none; } }
+@media (max-width: 1820px) { table.gecmis .d1 { display: none; } }
+@media (max-width: 1600px) { table.gecmis .d1b { display: none; } }
+@media (max-width: 1340px) { table.gecmis .d2 { display: none; } }
 @media (max-width: 1560px) { #ozetSerit { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 1280px) { .ozet, #ozetSerit { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ozet.alti { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ozet.alti .genis { grid-column: span 3; } :root { --yan: 320px; } table.gecmis .d2 { display: none; } .ust { gap: 14px; } }
 @media (max-width: 1020px) { .yan { display: none; } .ara input { width: 160px; } .marka p { display: none; } .ac-not { display: none; } .gezinme button { padding: 0 9px; } }
@@ -342,7 +344,7 @@ table.gecmis .menzil { width: 112px; } table.kucuk .menzil { width: 96px; }
 @media (prefers-reduced-motion: reduce) { td.yan-y, td.yan-d, .canli-nokta { animation: none; } }
 
 /* ── sinyal rehberi: her bölümün üstünde tek satır ── */
-.rehber { flex: none; display: flex; align-items: center; gap: 4px 20px; height: 30px; padding: 0 6px 0 16px; background: var(--yuzey-2); border-bottom: 1px solid var(--cizgi); font-size: 11.5px; color: var(--metin-2); white-space: nowrap; overflow: hidden; }
+.rehber { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 30px; padding: 4px 6px 4px 16px; background: var(--yuzey-2); border-bottom: 1px solid var(--cizgi); font-size: 11.5px; color: var(--metin-2); white-space: nowrap; overflow: hidden; }
 .rehber[hidden] { display: none; }
 .rh-bas { color: var(--metin); font-weight: 650; } .rh { display: inline-flex; align-items: center; gap: 6px; } .rh b { color: var(--metin); font-weight: 600; }
 .rh small { font-size: 10.5px; color: var(--metin-3); } .menzil.ornek { width: 64px; }
@@ -427,3 +429,33 @@ svg.gr { display: block; max-width: 100%; } .gr-izgara { stroke: var(--izgara); 
 @media (max-width: 1640px) { .g3, .g4, .g5 { grid-column: span 6; } .rehber { height: auto; flex-wrap: wrap; padding-top: 5px; padding-bottom: 5px; } .rh-not { margin-left: 0; } }
 @media (max-width: 1020px) { .g3, .g4, .g5 { grid-column: span 12; } .rehber .rh-bas { display: none; } }
 @media (max-width: 640px) { .kaydir.pano { padding-left: 10px; padding-right: 10px; } .sk .kt-duzey, .kt-duzey { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ───────────── sinyal kalitesi ─────────────
+   Derece üç eş boylu basamak + sözle gösterilir (ok, üçgen, yükselen basamak yok: yön ya da artış sanılır). Renk tek başına anlam
+   taşımaz; söz hep yanındadır. İyi: artı rengi · Orta: metin rengi · Zayıf: uyarı rengi · Veri az: soluk. */
+.kl { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 11.5px; color: var(--metin); vertical-align: middle; flex: none; }
+.kl b { font-weight: 650; }
+.kl-im { flex: none; display: block; } .kl-im .dolu { fill: currentColor; } .kl-im .bos { fill: none; stroke: var(--cizgi-2); stroke-width: 1; }
+.kl-iyi { color: var(--art-metin); } .kl-orta { color: var(--metin); } .kl-zayif { color: var(--uyari-metin); } .kl-az { color: var(--metin-3); }
+.kl.im b { display: none; } .kl.kucuk { font-size: 10.5px; } .cs-ad .kl, .ss-ad .kl, .sd .kl { align-self: center; }
+.kl-sayi { min-width: 0; font-size: 11.5px; color: var(--metin-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kl-sayi b { color: var(--metin); font-weight: 600; font-variant-numeric: tabular-nums; } .kl-sayi b.art { color: var(--art-metin); } .kl-sayi b.eks { color: var(--eks-metin); }
+.kt-kalite { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 9px; border-radius: 8px; background: var(--yuzey-2); border: 1px solid var(--cizgi); }
+.kt-kalite .et { font-size: 10.5px; color: var(--metin-3); white-space: nowrap; }
+.kt-kalite.ince { flex-wrap: wrap; row-gap: 3px; } .kl-kagit { flex-basis: 100%; font-size: 11px; line-height: 1.35; color: var(--uyari-metin); }
+.sk .kt-kalite { background: var(--yuzey); }
+@container (max-width: 372px) { .kt-kalite { flex-wrap: wrap; row-gap: 3px; } }
+table.gecmis td small.kl-alt { white-space: nowrap; }
+/* Özet · sinyal kalitesi tablosu */
+.g12 { grid-column: 1 / -1; }
+table.kalite th.sol, table.kalite td.sol { text-align: left; } table.kalite th.orta, table.kalite td.orta { text-align: center; }
+table.kalite tr.ara td { font-weight: 650; border-bottom-color: var(--cizgi-2); } table.kalite td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kl-lejant { padding-top: 6px; } .kl-lejant > span { gap: 8px; }
+/* ortalama ve güven aralığı: bant = aralık, nokta = ortalama, dikey çizgi = sıfır */
+.ka { position: relative; display: inline-block; width: 100%; min-width: 140px; max-width: 260px; height: 14px; vertical-align: middle; }
+.ka i { position: absolute; display: block; }
+.ka-bant { top: 5px; height: 4px; min-width: 2px; border-radius: 2px; background: var(--metin-3); }
+.ka-0 { left: 50%; top: 0; bottom: 0; width: 1px; background: var(--cizgi-2); }
+.ka-n { top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--metin-2); box-shadow: 0 0 0 2px var(--yuzey); }
+.ka-n.art { background: var(--art); } .ka-n.eks { background: var(--eks); } .ka.az { opacity: .5; }
+table.kalite tr.toplam .ka-n { box-shadow: 0 0 0 2px var(--yuzey-2); }

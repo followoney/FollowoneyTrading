@@ -10,6 +10,8 @@ import { $, h, bosalt } from './dom.js';
 import { YENI_SECENEK, GECMIS_SECENEK, YENI_BOS, GECMIS_BOS, KURAL_UZUN, DURUM_UZUN, ISLEM_BOS, duzeyYuzde, sinyalAnahtar, kapanisAni, acikMi, kalanSaat, sureMetni, duzeyler, satirDurum, yeniSuz, buSaat, canliGetiri, sonuc } from './sinyal.js';
 import { sinyalBolumleri, alRozet, bicimSvg } from './sinyalGor.js';
 import { ozetBolumu } from './ozetGor.js';
+import { DERECE_AD, BANTLAR } from './kalite.js';
+import { kaliteImi, kaliteRozet, kaliteSatiri } from './kaliteGor.js';
 
 // ───────────────────────────── yardımcılar ─────────────────────────────
 const ANAHTAR = 'alphaPanel.v1';
@@ -175,6 +177,7 @@ function rehberCiz() {
     madde(alRozet(), 'alım sinyali: fiyatın yükselmesi beklenir'), madde(h('b', { text: 'Giriş' }), 'sinyal saatinin kapanış fiyatı'),
     madde(bicimSvg('hedef'), h('b', { text: 'Hedef' }), `${duzeyYuzde(isl.hedef)}: kârla kapanır`), madde(bicimSvg('stop'), h('b', { text: 'Stop' }), `${duzeyYuzde(isl.stop)}: zararla kapanır`),
     madde(bicimSvg('sure'), h('b', { text: 'Süre doldu' }), '14 günde ikisi de olmadı'), madde(bicimSvg('acik'), h('b', { text: 'Açık' }), 'işlem sürüyor'),
+    h('span', { class: 'rh', title: 'Kalite, sinyale benzeyen (aynı kural, aynı olağan hacim grubu) geçmiş sinyallerin gerçekleşen sonucudur; uydurma puan değildir. Üç dolu basamak iyi, iki orta, bir zayıf; boş çubuk: veri az. Ayrıntısı Özet bölümündeki "Sinyal kalitesi" tablosunda.' }, h('b', { text: 'Kalite' }), h('span', { class: 'kl kl-iyi' }, kaliteImi('iyi')), 'iyi', h('span', { class: 'kl kl-zayif' }, kaliteImi('zayif')), 'zayıf'),
     h('span', { class: 'rh rh-cubuk', title: 'Çubuk, işlemin stop ile hedef arasında nerede olduğunu gösterir. Sol uç stop, sağ uç hedef, uzun dikey çizgi giriş fiyatı, nokta şimdiki yer, gri bant sinyalden beri görülen en düşük ve en yüksek arası.' }, h('b', { text: 'Çubuk' }), h('small', { text: 'stop' }), h('span', { class: 'menzil ornek', 'aria-hidden': 'true' }, h('i', { class: 'mz-ar', style: 'left:16%;width:38%' }), h('i', { class: 'mz-u', style: 'left:4.2%' }), h('i', { class: 'mz-u', style: 'left:95.8%' }), h('i', { class: 'mz-0', style: 'left:25.4%' }), h('i', { class: 'mz-n acik', style: 'left:46%' })), h('small', { text: 'hedef' }), '· uzun çizgi giriş · nokta şimdi'),
     h('span', { class: 'rh-not', text: 'Bu tarayıcı SAT sinyali üretmez.' }),
     h('button', { class: 'dugme duz simge', type: 'button', 'aria-label': 'Bu satırı gizle', title: 'Gizle (Sözlük’ten yeniden okunabilir)', onclick: () => { S.ayar.rehberKapali = true; ayarYaz(); rehberCiz(); } }, '✕'));
@@ -250,12 +253,13 @@ function satirOlustur(r) {
  *  metin = true: hücrenin imzası (içerik değişmediyse hücre yeniden kurulmaz) */
 function sinyalHucre(r, metin) {
   const d = satirDurum(r, S.veri ? S.veri.meta.sonSaat : 0), isl = S.veri ? S.veri.meta.kural.islem : ISLEM_BOS;
-  if (metin) return [d.tur, d.t, d.kod, d.tur === 'acik' || d.tur === 'yeni' ? yuzdeYaz(d.getiri) : d.E, d.kosul].join();
+  const kq = d.kod ? BOLUM.kalite.bul(d.kod, r.sL) : null, kl = () => (kq ? kaliteRozet(kq, BOLUM.kalite.gun(), 'im') : null);
+  if (metin) return [d.tur, d.t, d.kod, d.tur === 'acik' || d.tur === 'yeni' ? yuzdeYaz(d.getiri) : d.E, d.kosul, kq ? kq.derece : ''].join();
   if (d.tur === 'yok') return h('span', { class: 'soluk', text: BOS });
   if (d.tur === 'aday') { const n = (d.kosul & 1 ? 1 : 0) + (d.kosul & 2 ? 1 : 0); return h('span', { class: 'sd', title: `Aday: "dipte bekleyen" evreninde, henüz AL sinyali vermedi.\nK1 kuralının iki koşulundan ${n} tanesi tutuyor (fiyat koşulu ${d.kosul & 1 ? 'tutuyor' : 'tutmuyor'}, hacim koşulu ${d.kosul & 2 ? 'tutuyor' : 'tutmuyor'}).` }, h('span', { class: 'pl aday', text: 'Aday' }), h('span', { class: 'sd-not', text: `${n}/2 koşul` })); }
-  const D = duzeyler({ c: d.c }, isl), ne = gunSaatMetni(d.t + 3600), ortak = `AL sinyali · ${KURAL_UZUN[d.kod] || d.kod} · ${ne} kapanışı\nGiriş ${fiyatYaz(D.giris)} · hedef ${fiyatYaz(D.hedef)} (${duzeyYuzde(isl.hedef)}) · stop ${fiyatYaz(D.stop)} (${duzeyYuzde(isl.stop)})`;
-  if (d.tur === 'yeni') return h('span', { class: 'sd', title: ortak + '\nSon kapanan saatte oluştu.' }, alRozet(), h('span', { class: 'sd-yeni', text: 'yeni' }), h('span', { class: 'sd-dg ' + (d.getiri > 0 ? 'art' : d.getiri < 0 ? 'eks' : ''), text: yuzdeYaz(d.getiri) }));
-  if (d.tur === 'acik') return h('span', { class: 'sd', title: ortak + `\nİşlem açık: girişten bu yana ${yuzdeYaz(d.getiri)}.` }, alRozet(), h('span', { class: 'sd-not', text: 'açık' }), h('span', { class: 'sd-dg ' + (d.getiri > 0 ? 'art' : d.getiri < 0 ? 'eks' : ''), text: yuzdeYaz(d.getiri) }));
+  const D = duzeyler({ c: d.c }, isl), ne = gunSaatMetni(d.t + 3600), ortak = `AL sinyali · ${KURAL_UZUN[d.kod] || d.kod} · ${ne} kapanışı\nGiriş ${fiyatYaz(D.giris)} · hedef ${fiyatYaz(D.hedef)} (${duzeyYuzde(isl.hedef)}) · stop ${fiyatYaz(D.stop)} (${duzeyYuzde(isl.stop)})` + (kq ? `\nKalite: ${DERECE_AD[kq.derece]}` + (kq.n ? ` (benzer ${kq.n} işlemin ortalaması ${yuzdeYaz(kq.ortE)})` : '') : '');
+  if (d.tur === 'yeni') return h('span', { class: 'sd', title: ortak + '\nSon kapanan saatte oluştu.' }, alRozet(), h('span', { class: 'sd-yeni', text: 'yeni' }), h('span', { class: 'sd-dg ' + (d.getiri > 0 ? 'art' : d.getiri < 0 ? 'eks' : ''), text: yuzdeYaz(d.getiri) }), kl());
+  if (d.tur === 'acik') return h('span', { class: 'sd', title: ortak + `\nİşlem açık: girişten bu yana ${yuzdeYaz(d.getiri)}.` }, alRozet(), h('span', { class: 'sd-not', text: 'açık' }), h('span', { class: 'sd-dg ' + (d.getiri > 0 ? 'art' : d.getiri < 0 ? 'eks' : ''), text: yuzdeYaz(d.getiri) }), kl());
   return h('span', { class: 'sd bitti', title: ortak + `\nİşlem bitti: ${DURUM_UZUN[d.tur]}${d.E === null ? '' : ', sonuç ' + yuzdeYaz(d.E)}.` }, alRozet('soluk'), bicimSvg(d.tur), h('span', { class: 'sd-not', text: DURUM_KISA[d.tur] }), d.E === null ? null : h('span', { class: 'sd-dg ' + (d.E > 0 ? 'art' : d.E < 0 ? 'eks' : ''), text: yuzdeYaz(d.E) }));
 }
 function hucreGuncelle(e, c, r) {
@@ -363,7 +367,7 @@ function cekmeceCanli() { const c = S.cekmece; if (!c) return; cekmeceBaslik(); 
 function durumKutusu() {
   const c = S.cekmece; if (!c || !c.coin) return; const j = c.coin, r = S.satir.get(c.id) || j.satir, kap = c.el.durum; if (!r) return;
   const m = S.veri ? S.veri.meta : null, isl = m ? m.kural.islem : ISLEM_BOS, ufuk = (m ? m.kural.ufukGun : 14) * 24, gun = m ? m.kural.sinyalGun : 45, son = j.sinyal.length ? j.sinyal[j.sinyal.length - 1] : null, su = simdi();
-  const imza = JSON.stringify([son && [sinyalAnahtar(son), son.is, yuzdeYaz(canliGetiri(son, r)), son.tepe, son.dip], r.evren, r.k1Kosul, j.mumYok, r.mumEski, !!j.izler, r.ince, j.suzgec, Math.floor(su / 60)]); if (kap.dataset.imza === imza) return; kap.dataset.imza = imza;
+  const imza = JSON.stringify([son && [sinyalAnahtar(son), son.is, yuzdeYaz(canliGetiri(son, r)), son.tepe, son.dip], r.evren, r.k1Kosul, j.mumYok, r.mumEski, !!j.izler, r.ince, j.suzgec, Math.floor(su / 60), BOLUM.kalite.imza()]); if (kap.dataset.imza === imza) return; kap.dataset.imza = imza;
   bosalt(kap).append(h('h3', {}, 'Sinyal durumu', h('small', { text: 'bu tarayıcı yalnız AL sinyali üretir' })));
   const dz = (et, dg, alt, sinif) => h('div', { class: 'dz ' + (sinif || '') }, h('span', { class: 'et', text: et }), h('span', { class: 'dg', text: dg }), h('span', { class: 'alt', text: alt || '' }));
   const SZ = j.suzgec || {}, suzNot = () => [
@@ -374,6 +378,7 @@ function durumKutusu() {
     const D = duzeyler(son, isl), cv = canliGetiri(son, r), sv = sonuc(son, r, isl.maliyet);
     kap.append(h('div', { class: 'sk acik' },
       h('div', { class: 'sk-ust' }, alRozet('buyuk'), h('div', {}, h('b', { text: 'AL işlemi açık' }), h('p', { text: `AL sinyali ${onceMetni(su - kapanisAni(son))} önce verildi (${gunSaatMetni(kapanisAni(son))} kapanışı) · neden: ${BOLUM.neden(son)}` })), BOLUM.durumRozet(son, true)),
+      BOLUM.kalite.satir(son),
       h('div', { class: 'kt-duzey' }, dz('Girişten beri', yuzdeYaz(cv), 'şimdi ' + fiyatYaz(BOLUM.simdiFiyat(son, r)), 'ana ' + (cv > 0 ? 'art' : cv < 0 ? 'eks' : '')), dz('Giriş', fiyatYaz(D.giris), 'AL fiyatı'), dz('Hedef', fiyatYaz(D.hedef), duzeyYuzde(isl.hedef), 'hedef'), dz('Stop', fiyatYaz(D.stop), duzeyYuzde(isl.stop), 'stop'), dz('Kalan süre', sureMetni(kalanSaat(son, ufuk)), '14 günlük süreden')),
       h('div', { class: 'kt-menzil' }, h('span', { class: 'uc', text: 'stop' }), BOLUM.menzil(son, sv), h('span', { class: 'uc', text: 'hedef' })),
       son.likit < 10000 ? h('p', { class: 'not sari', text: `İNCE: sinyal anında olağan günlük hacim ${usdYaz(son.likit)}. Bu fiyatlardan alım satım yapılamayabilir.` }) : null,
@@ -381,9 +386,12 @@ function durumKutusu() {
     kap.append(...suzNot().filter(Boolean)); return;
   }
   const iz = j.izler, k1 = r.k1Kosul || 0, aday = !!r.evren;
+  // aday coinde: şimdi K1 sinyali verse hangi kalite grubuna gireceği (coinin bugünkü olağan hacmiyle)
+  const adayKalite = aday && Number.isFinite(r.medHacim) ? BOLUM.kalite.bul('AR-K1', r.medHacim) : null;
   kap.append(h('div', { class: 'sk' },
     h('div', { class: 'sk-ust' }, h('div', {}, h('b', { text: 'Şu an açık AL işlemi yok' }),
       h('p', {}, son ? ['Son AL sinyali ', gunSaatMetni(kapanisAni(son)), ' kapanışında verildi: ', BOLUM.durumRozet(son), son.E === undefined || son.E === null ? null : ` (sonuç ${yuzdeYaz(son.E)}, ${sureMetni(son.isSaat)} sürdü). Ayrıntısı aşağıda, "Sinyal geçmişi"nde.`] : `Son ${gun} günde bu coin AL sinyali vermedi.`))),
+    adayKalite ? kaliteSatiri(adayKalite, BOLUM.kalite.gun(), r.medHacim < BANTLAR[0], 'Şimdi AL verse kalitesi') : son ? BOLUM.kalite.satir(son) : null,
     !iz ? h('p', { class: 'soluk', text: 'Mumlar iniyor; adaylık birazdan hesaplanacak.' })
       : aday ? h('p', {}, h('span', { class: 'pl aday', text: 'Aday' }), ` Dipte bekliyor. K1 kuralının iki koşulundan ${(k1 & 1 ? 1 : 0) + (k1 & 2 ? 1 : 0)} tanesi tutuyor: fiyat koşulu ${k1 & 1 ? 'tutuyor' : 'tutmuyor'} (zirveye oran ${oranYaz(iz.tepe90)}), hacim koşulu ${k1 & 2 ? 'tutuyor' : 'tutmuyor'} (olağanın ${katYaz(iz.vk72)} katı). İkisi de tutup saatlik mum kapanınca AL sinyali oluşur${son ? '; aynı kuraldan 7 gün içinde yeniden sinyal verilmez' : ''}.`)
         : h('p', { class: 'soluk', text: SZ.ince && r.ince ? 'Aday değil: hacimsiz coin (aşağıdaki not).' : 'Aday değil: "dipte bekleyen" evreninin dışında. Koşulların dökümü aşağıda, "Kural denetimi"nde.' })), ...suzNot().filter(Boolean));
@@ -505,6 +513,7 @@ function sozlukAc() {
       h('li', {}, h('strong', {}, alRozet(), ' = alım sinyali. '), 'Bu tarayıcı yalnız AL (alım) yönünde sinyal üretir: dibe yakın bekleyen bir coinde hacim uyandığında fiyatın yükselmesi beklenir. SAT (açığa satış) sinyali yoktur. Yeşil "AL" rozeti her sinyalin yanında durur.'),
       h('li', {}, h('strong', { text: 'Giriş, hedef, stop: ' }), 'giriş fiyatı sinyal saatinin kapanış fiyatıdır. Hedef, girişin 2 katıdır (+%100): fiyat oraya çıkarsa işlem kârla kapanır. Stop, girişin %30 altıdır: fiyat oraya inerse işlem zararla kapanır. 14 günde ikisi de olmazsa süre dolar ve son fiyattan çıkılır.'),
       h('li', {}, h('strong', { text: 'Durum imleri: ' }), bicimSvg('hedef'), ' hedefe ulaştı · ', bicimSvg('stop'), ' stop oldu · ', bicimSvg('sure'), ' süre doldu · ', bicimSvg('acik'), ' açık (işlem sürüyor). İmlerde yukarı ya da aşağı ok kullanılmaz; ok yön sanılabilir.'),
+      h('li', {}, h('strong', { text: 'Kalite: ' }), h('span', { class: 'kl kl-iyi' }, kaliteImi('iyi')), ' iyi · ', h('span', { class: 'kl kl-orta' }, kaliteImi('orta')), ' orta · ', h('span', { class: 'kl kl-zayif' }, kaliteImi('zayif')), ' zayıf · ', h('span', { class: 'kl kl-az' }, kaliteImi('az')), ` veri az. Bir sinyalin kalitesi uydurma bir puan değildir: ona benzeyen (aynı kural, sinyal anında aynı olağan hacim grubu) sinyallerin son ${m && m.kalite ? m.kalite.gun : 120} günde kâğıt üstünde nasıl sonuçlandığıdır. Yanında benzer işlem sayısı, hedef oranı (hedefe ulaşanların payı) ve ortalama sonuç yazar. İyi: ortalama artıda ve güven aralığı sıfırın üstünde. Orta: ortalama artıda ama fark şansla da açıklanabilir. Zayıf: ortalama sıfır ya da eksi. Veri az: ${m && m.kalite ? m.kalite.enAz : 20} sonuçlanmış işlemden az. Grupta yeterli işlem yoksa önce kuralın, sonra bütün kuralların aynı yandaki (hacmi 10 bin $ üstü ya da altı) sinyallerine bakılır; hacimli bir sinyale hacimsiz coinlerin sonucuyla derece verilmez. Geçmişin sonucu geleceği garanti etmez. Bütün gruplar Özet bölümündeki "Sinyal kalitesi" tablosundadır.`),
       h('li', {}, h('strong', { text: 'Aday: ' }), 'henüz sinyal vermemiş ama "dipte bekleyen" evrenindeki coin. Yanındaki "1/2 koşul" K1 kuralının iki koşulundan (fiyat ve hacim) kaçının tuttuğunu gösterir; ikisi de tutup saatlik mum kapanınca AL sinyali oluşur.'),
       h('li', {}, h('strong', { text: 'Çubuk (stop · hedef arası): ' }), 'sol uç stop, sağ uç hedef, uzun dikey çizgi giriş fiyatı, nokta şimdiki yer; gri bant sinyalden beri görülen en düşük ve en yüksek arasıdır.'),
       h('li', {}, h('strong', { text: 'Kurallar: ' }), 'K1 (Uyanan Alpha): dipte bekleyen coinde hacim uyandı. AR-M (puan modeli): hacim, fiyat ve konum izlerinden hesaplanan puan eşiği aştı. İkisi de deneme aşamasındadır (mühürlenmemiş öneri).'),

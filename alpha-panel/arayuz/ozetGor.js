@@ -1,6 +1,6 @@
 // ALPHA PANELİ · ÖZET BÖLÜMÜ — bütün panonun tek sayfalık özeti: üstte sekiz özet kutucuğu, altında konu başına bir kutu.
 // Her kutunun başlığı ne gösterdiğini düz Türkçeyle söyler, altındaki satır tanımını verir; sağ üstteki bağlantı ilgili bölümü açar.
-// Kutular: AL sinyalleri · açık AL işlemleri · canlı akış · sinyal karnesi · AL'a en yakın adaylar · son patlamalar · en çok
+// Kutular: AL sinyalleri · açık AL işlemleri · canlı akış · sinyal karnesi · AL'a en yakın adaylar · son patlamalar · sinyal kalitesi · en çok
 // yükselenler / düşenler · hacmi en çok artanlar · piyasa genişliği · şu an hareketli · en çok işlem görenler · yeni listelenenler.
 // Hesap ozet.js ve sinyal.js'tedir; burada yalnız çizim var. Renk yalnız yönü ve durumu taşır (artı / hedef: yeşil, eksi / stop:
 // kırmızı, açık işlem: mavi, "süre doldu": gri ve içi boş); tek serili grafikler (patlama günleri, hacim çubukları) yansız gridir.
@@ -12,6 +12,8 @@ import { islemGoren, enCok, degisimDagilimi, tekille, adaylar, k1Esik, acikIslem
 import { bicimSvg } from './sinyalGor.js';
 import { kivilcimSvg } from './grafik.js';
 import { HAZIR_MAP } from './tarama.js';
+import { DERECE_AD, YAN_AD, grupAdi, kaliteSatirlari } from './kalite.js';
+import { kaliteImi, kaliteAnlatim } from './kaliteGor.js';
 
 const yon = (v) => (v > 0 ? 'art' : v < 0 ? 'eks' : '');
 const GUN_B = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' }), GUN_SAYI = new Intl.DateTimeFormat('tr-TR', { day: 'numeric' });
@@ -102,7 +104,7 @@ export function ozetBolumu(K) {
   function alCiz() {
     const m = meta(), G = S.veri.sinyaller, su = K.simdi(); let L = yeniSuz(G, { saat: 24, kural: 'hepsi' }, m.sonSaat), pencere = 24;
     if (!L.length) { L = yeniSuz(G, { saat: kural().yeniSaat || 72, kural: 'hepsi' }, m.sonSaat); pencere = kural().yeniSaat || 72; }
-    const T = tekille(L), gor = T.slice(0, 6).map((t) => ({ ...t.x, kodlar: t.kodlar })), imza = JSON.stringify([gor.map((s) => { const t = BOLUM.tam(s), r = satir().get(s.id); return [sinyalAnahtar(s), s.kodlar.join(), t.is, yuzdeYaz(BOLUM.simdiFiyat(t, r) / t.c - 1), t.tepe, t.dip]; }), T.length, pencere, Math.floor(su / 60), m.mum.ilkHesap]);
+    const T = tekille(L), gor = T.slice(0, 6).map((t) => ({ ...t.x, kodlar: t.kodlar })), imza = JSON.stringify([gor.map((s) => { const t = BOLUM.tam(s), r = satir().get(s.id); return [sinyalAnahtar(s), s.kodlar.join(), t.is, yuzdeYaz(BOLUM.simdiFiyat(t, r) / t.c - 1), t.tepe, t.dip]; }), T.length, pencere, Math.floor(su / 60), m.mum.ilkHesap, BOLUM.kalite.imza()]);
     kutu('al', 'g5', { baslik: 'AL sinyalleri', sayi: T.length || null, alt: pencere === 24 ? 'Son 24 saatte AL veren coinler · en yenisi üstte' : `Son 24 saatte yok · son ${pencere} saattekiler gösteriliyor`, eylem: ['Tümü', () => K.gorunumSec('yeni'), 'Yeni sinyaller bölümünü aç'] }, imza, () => {
       if (!gor.length) return bosNot(`Son ${pencere} saatte AL sinyali yok`, !m.mum.ilkHesap ? 'Mum izleri iniyor; hesap bitince sinyaller burada belirir.' : `Sinyaller saatlik mum kapandığında oluşur. Sonraki kapanış ${dakikaMetni(m.sonSaat + 7200)}.`);
       return [gor.map((s) => BOLUM.sinyalSatiri(s, 'al')), T.length > gor.length ? h('button', { class: 'baglanti w-daha', type: 'button', 'data-k': 'al:daha', onclick: () => K.gorunumSec('yeni') }, `+${T.length - gor.length} coin daha`) : null];
@@ -114,7 +116,7 @@ export function ozetBolumu(K) {
     const V = S.sinyal.veri, m = meta(), su = K.simdi();
     const A = V ? acikIslemler(V.sinyaller, satir(), DURUM.acikSira === 'kaybeden' ? 1 : -1) : null; if (A && DURUM.acikSira === 'biten') A.sort((a, b) => a.s.t - b.s.t);
     const gor = A ? tekille(A, (x) => x.s).slice(0, 9).map((t) => ({ ...t.x, kodlar: t.kodlar })) : [], O = A ? { n: A.length, arti: A.filter((x) => x.getiri > 0).length, ort: A.length ? A.reduce((t, x) => t + x.getiri, 0) / A.length : null } : null;
-    const imza = JSON.stringify([!!V, S.sinyal.hata, DURUM.acikSira, gor.map((x) => [sinyalAnahtar(x.s), x.kodlar.join(), yuzdeYaz(x.getiri), x.s.tepe, x.s.dip]), O && [O.n, O.arti, yuzdeYaz(O.ort)], Math.floor(su / 300)]);
+    const imza = JSON.stringify([!!V, S.sinyal.hata, DURUM.acikSira, gor.map((x) => [sinyalAnahtar(x.s), x.kodlar.join(), yuzdeYaz(x.getiri), x.s.tepe, x.s.dip]), O && [O.n, O.arti, yuzdeYaz(O.ort)], Math.floor(su / 300), BOLUM.kalite.imza()]);
     kutu('acik', 'g4', { baslik: 'Açık AL işlemleri', sayi: O ? O.n : null, alt: O && O.n ? `${new Set(A.map((x) => x.s.id)).size} coinde ${O.n} işlem · ${O.arti} artıda, ${O.n - O.arti} ekside · ortalama ${yuzdeYaz(O.ort)}` : 'AL verilmiş, henüz sonuçlanmamış kâğıt işlemler', aracImza: DURUM.acikSira,
       arac: () => bolmeli([['kazanan', 'En iyi', 'Şu anki getirisi en yüksek olanlar'], ['kaybeden', 'En kötü', 'Şu anki getirisi en düşük olanlar'], ['biten', 'Süresi dolan', '14 günlük süresinin dolmasına en az kalanlar']], DURUM.acikSira, (v) => { DURUM.acikSira = v; ciz(); }, 'Açık işlemleri sırala'),
       eylem: ['Tümü', () => K.gecmisAc({ durum: 'acik' }), 'Açık işlemlerin hepsini Geçmiş sinyaller bölümünde listele'] }, imza, () => {
@@ -122,7 +124,7 @@ export function ozetBolumu(K) {
       if (!gor.length) return bosNot('Açık AL işlemi yok', !m.mum.ilkHesap ? 'Mum izleri iniyor; hesap bitince dolacak.' : 'Verilen bütün sinyaller sonuçlandı.');
       return [basliklar('c-acik', 'Coin', 'Açıldı', 'Giriş', 'Şimdi', 'Girişten beri', 'Stop · hedef arası', 'Kalan süre'),
         gor.map(({ s, getiri, kodlar }) => { const r = satir().get(s.id), D = duzeyler(s, islem()); return h('button', { class: 'cs c-acik', type: 'button', 'data-k': 'acik:' + sinyalAnahtar(s), onclick: () => K.cekmeceAc(s.id), title: `AL · giriş ${fiyatYaz(D.giris)} · hedef ${fiyatYaz(D.hedef)} · stop ${fiyatYaz(D.stop)}\n${gunSaatMetni(kapanisAni(s))} kapanışında açıldı (${kodlar.map((k) => KURAL_AD[k] || k).join(' ve ')}).`, 'aria-label': `${s.s}: AL işlemi açık, giriş ${fiyatYaz(D.giris)}, şimdi ${yuzdeYaz(getiri)}, hedef ${fiyatYaz(D.hedef)}, stop ${fiyatYaz(D.stop)}. Ayrıntıyı aç.` },
-          h('span', { class: 'cs-ad' }, h('b', { text: s.s }), s.likit < INCE_USD ? h('span', { class: 'rz i', text: 'İNCE', title: `Sinyal anında olağan günlük hacim ${usdYaz(s.likit)}: bu fiyattan alınıp satılamayabilir.` }) : null, h('small', { text: s.ad || '' })),
+          h('span', { class: 'cs-ad' }, h('b', { text: s.s }), BOLUM.kalite.rozet(s, 'im'), s.likit < INCE_USD ? h('span', { class: 'rz i', text: 'İNCE', title: `Sinyal anında olağan günlük hacim ${usdYaz(s.likit)}: bu fiyattan alınıp satılamayabilir.` }) : null, h('small', { text: s.ad || '' })),
           hc('soluk', onceMetni(su - kapanisAni(s))), hc('sayi', fiyatYaz(D.giris)), hc('sayi', fiyatYaz(BOLUM.simdiFiyat(s, r))), hc('sayi guclu ' + yon(getiri), yuzdeYaz(getiri)), hc('orta', BOLUM.menzil(s, getiri)), hc('soluk', sureMetni(kalanSaat(s, (kural().ufukGun || 14) * 24)))); })];
     });
   }
@@ -198,6 +200,35 @@ export function ozetBolumu(K) {
         h('tbody', {}, R.map((x) => h('tr', { class: x.kod ? null : 'toplam' }, h('td', { text: x.ad }), h('td', { text: String(x.n) }), DURUM_SIRA.map(([g]) => h('td', { text: String(x[g]) })), h('td', { text: x.isabet === null ? BOS : oranYaz(x.isabet) }), h('td', { class: 'guclu ' + yon(x.ortE), text: x.ortE === null ? BOS : yuzdeYaz(x.ortE) })))));
       return [TABLO.karne ? h('div', { class: 'w-tablo' }, ustTablo) : [lejant, karneGrafik(H, kap)], h('div', { class: 'w-tablo' }, kuralTablo),
         h('p', { class: 'w-not', text: 'Geriye dönük kâğıt hesaptır; emir defteri fiyatlarıyla. ' + (suzgecNotu(meta().borsa) || `Sinyallerin %${Math.round(100 * R[2].ince / R[2].n)} kadarı İNCE coinlerdedir (olağan günlük hacim 10 bin doların altında): bu fiyatlardan alım satım yapılamayabilir.`) })];
+    });
+  }
+
+  // ───────────── sinyal kalitesi ─────────────
+  // Her satır bir "benzer sinyal" grubudur (kural × sinyal anındaki olağan hacim); bir sinyalin kalitesi kendi grubunun satırıdır.
+  // Ortalama sonuç sütununda nokta ortalamayı, yatay bant güven aralığını gösterir; ortadaki dikey çizgi sıfırdır (başabaş).
+  function kaliteCiz() {
+    const KL = BOLUM.kalite, T = KL.tablo(), gun = KL.gun(), R = T ? kaliteSatirlari(T) : [], hepsi = T && T.gruplar['*'];
+    const imza = JSON.stringify([KL.imza(), R.map((g) => [yuzdeYaz(g.ortE), yuzdeYaz(g.alt), yuzdeYaz(g.ust)]), S.ayar.tema]);
+    kutu('kalite', 'g12', { baslik: 'Sinyal kalitesi', alt: `Bir AL sinyaline benzeyen geçmiş sinyaller nasıl sonuçlandı · son ${gun} gün · grup: sinyali veren kural ve sinyal anındaki olağan günlük hacim`, eylem: ['Geçmiş sinyaller', () => K.gecmisAc({}), 'Her sinyalin kalitesini Geçmiş sinyaller tablosunda gör'] }, imza, () => {
+      if (!T) return bosNot('Kalite hesaplanıyor…', 'Mum geçmişi indikçe sinyaller ve sonuçları hesaplanır.');
+      if (!hepsi || !(hepsi.n + hepsi.acik)) return bosNot(`Son ${gun} günde AL sinyali yok`, 'Mum geçmişi indikçe sinyaller hesaplanır; ilk açılışta birkaç dakika sürer.');
+      // ortak ölçek: bütün satırların güven aralığını kapsar (en az ±%20, en çok ±%60); taşan uç kenara sıkışır
+      const olc = Math.min(0.6, Math.max(0.2, Math.ceil(10 * Math.max(0, ...R.filter((g) => g.n >= T.enAz && g.alt !== null).map((g) => Math.max(Math.abs(g.alt), Math.abs(g.ust)))) - 1e-9) / 10)), yer = (v) => (50 + 50 * Math.max(-1, Math.min(1, v / olc))).toFixed(1) + '%';
+      const aralik = (g) => (g.n < 2 || g.alt === null ? h('span', { class: 'soluk', text: BOS }) : h('span', { class: 'ka' + (g.n < T.enAz ? ' az' : ''), role: 'img', 'aria-label': `Ortalama ${yuzdeYaz(g.ortE)}, güven aralığı ${yuzdeYaz(g.alt)} ile ${yuzdeYaz(g.ust)} arası`, title: `Nokta: ortalama sonuç ${yuzdeYaz(g.ortE)}.\nBant: güven aralığı ${yuzdeYaz(g.alt)} … ${yuzdeYaz(g.ust)} (gerçek ortalamanın büyük olasılıkla bulunduğu yer).\nDikey çizgi: sıfır (başabaş). Bant sıfırın sağındaysa sonuç şansla açıklanamaz.` },
+        h('i', { class: 'ka-bant', style: `left:${yer(g.alt)};width:calc(${yer(g.ust)} - ${yer(g.alt)})` }), h('i', { class: 'ka-0' }), h('i', { class: 'ka-n ' + (yon(g.ortE) || 'notr'), style: `left:${yer(g.ortE)}` })));
+      const ad = (g) => (g.tur === 'hepsi' ? 'Bütün sinyaller' : g.tur === 'kural' ? `${KURAL_AD[g.kod] || g.kod} · tamamı` : g.tur === 'yan' ? `${g.kod ? KURAL_AD[g.kod] || g.kod : 'Bütün kurallar'} · hacmi ${YAN_AD[g.yan]}` : grupAdi(g));
+      const tablo = h('table', { class: 'kucuk karne kalite', 'aria-label': 'Sinyal kalitesi tablosu' },
+        h('thead', {}, h('tr', {}, h('th', { class: 'sol', text: 'Benzer sinyal grubu' }), h('th', { class: 'sol', text: 'Kalite', title: 'İyi: ortalama artıda ve güven aralığı sıfırın üstünde · Orta: ortalama artıda ama aralık sıfırı içeriyor · Zayıf: ortalama sıfır ya da eksi · Veri az: ' + T.enAz + ' sonuçlanmış işlemden az' }),
+          h('th', { text: 'Sonuçlanan', title: 'Sonuçlanan kâğıt işlem sayısı (açık işlemler sayılmaz)' }), DURUM_SIRA.slice(0, 3).map(([g, a]) => h('th', { title: a }, h('span', { class: 'th-im' }, bicimSvg(g, 9), a.split(' ')[0]))),
+          h('th', { text: 'Kârla biten', title: 'Sonucu artıda olan işlemler: hedefe ulaşanlar ve süresi artıda dolanlar' }), h('th', { text: 'Hedef oranı', title: 'Sonuçlanan işlemlerden +%100 hedefe ulaşanların payı' }), h('th', { text: 'Ort. sonuç', title: 'Sonuçlanan işlemlerin ortalama sonucu (%0,3 maliyet düşülmüş)' }),
+          h('th', { class: 'orta', text: `Ortalama ve güven aralığı (ölçek ±${oranYaz(olc)})`, title: 'Nokta ortalama sonuç, bant güven aralığı, dikey çizgi sıfır (başabaş)' }), h('th', { text: 'Açık', title: 'Henüz sonuçlanmamış işlemler (sayılmadı)' }))),
+        h('tbody', {}, R.map((g) => h('tr', { class: g.tur === 'hepsi' ? 'toplam' : g.tur === 'kural' || g.tur === 'yan' ? 'ara' : null, title: kaliteAnlatim({ ...g, duzey: 2, dar: null }, gun) },
+          h('td', { class: 'sol', text: ad(g) }), h('td', { class: 'sol' }, h('span', { class: 'kl kl-' + g.derece }, kaliteImi(g.derece), h('b', { text: DERECE_AD[g.derece] }))),
+          h('td', { text: String(g.n) }), h('td', { text: String(g.hedef) }), h('td', { text: String(g.stop) }), h('td', { text: String(g.sure) }), h('td', { text: g.n ? `${g.arti} (${oranYaz(g.arti / g.n)})` : BOS }),
+          h('td', { text: g.isabet === null ? BOS : oranYaz(g.isabet) }), h('td', { class: 'guclu ' + yon(g.ortE), text: g.ortE === null ? BOS : yuzdeYaz(g.ortE) }), h('td', { class: 'orta' }, aralik(g)), h('td', { class: 'soluk', text: String(g.acik) })))));
+      const lejant = h('div', { class: 'gr-lejant kl-lejant' }, [['iyi', 'ortalama artıda ve güven aralığı sıfırın üstünde'], ['orta', 'ortalama artıda ama fark şansla da açıklanabilir'], ['zayif', 'ortalama sıfır ya da eksi'], ['az', `${T.enAz} sonuçlanmış işlemden az`]].map(([d, a]) => h('span', {}, h('span', { class: 'kl kl-' + d }, kaliteImi(d), h('b', { text: DERECE_AD[d] })), a)));
+      return [h('div', { class: 'w-tablo' }, tablo), lejant,
+        h('p', { class: 'w-not', text: `Bir sinyalin kalitesi kendi grubunun satırıdır; grupta ${T.enAz} sonuçlanmış işlemden azı varsa önce kuralın, sonra bütün kuralların aynı yandaki (hacmi 10 bin $ üstü ya da altı) sinyallerine bakılır; hacimli sinyale hacimsiz coinlerin sonucuyla derece verilmez. Uydurma puan değildir: geriye dönük kâğıt hesaptır (${BOLUM.hedefMetni()} hedef, ${BOLUM.stopMetni()} stop, 14 gün, %0,3 maliyet), emir defteri fiyatlarıyla; geleceği garanti etmez. ${suzgecNotu(meta().borsa)}` })];
     });
   }
 
@@ -306,7 +337,7 @@ export function ozetBolumu(K) {
     if (!S.veri) return;
     if (ipucuSahip && !ipucuSahip.isConnected) ipucuGizle();
     const en = $('ozetIc').clientWidth; if (en && Math.abs(en - (S.en || 0)) > 8) S.en = en;       // genişlik değişince grafikler yeniden çizilir (imzada S.en var)
-    seritCiz(); alCiz(); acikCiz(); kapananCiz(); karneCiz(); adayCiz(); patlamaCiz(); degisimCiz('yukselen', 1); degisimCiz('dusen', -1); hacimArtanCiz(); genislikCiz(); hareketliCiz(); hacimliCiz(); yeniListeCiz(); akisKutu();
+    seritCiz(); alCiz(); acikCiz(); kapananCiz(); karneCiz(); adayCiz(); patlamaCiz(); kaliteCiz(); degisimCiz('yukselen', 1); degisimCiz('dusen', -1); hacimArtanCiz(); genislikCiz(); hareketliCiz(); hacimliCiz(); yeniListeCiz(); akisKutu();
     if (!S.ozetGozlem && 'ResizeObserver' in window) { S.ozetGozlem = new ResizeObserver(() => { if (S.gorunum === 'ozet' && S.veri && Math.abs($('ozetIc').clientWidth - (S.en || 0)) > 8) ciz(); }); S.ozetGozlem.observe($('ozetIc')); }
   }
 
