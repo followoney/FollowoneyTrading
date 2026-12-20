@@ -69,7 +69,7 @@
 <!-- ───────── 4 · MANUEL TARAMA: bütün coinlerin canlı tablosu; hazır taramalar, süzgeçler ve kullanıcının kendi koşulları ───────── -->
 <div class="gorunum" id="gorTarama" hidden>
 <section class="bolum-ust tarama-ust" aria-label="Manuel tarama">
-  <div class="baslik"><h2>Manuel tarama</h2><p>Kendi taramanı kur: hazır bir taramayla başla, filtreyle daralt, istediğin koşulu ekle. Alttaki tablo anında süzülür.</p></div>
+  <div class="baslik"><h2>Manuel tarama</h2><p>Kendi taramanı kur: hazır bir taramayla başla, filtreyle daralt, istediğin koşulu ekle, sonra <b>Taramayı başlat</b>'a bas. Tablo sen değiştirdikçe de kendiliğinden süzülür.</p></div>
   <div class="kur">
     <span class="kur-et" id="etHazir">Hazır tarama</span>
     <div class="hazir" id="hazir" role="tablist" aria-labelledby="etHazir"></div>
@@ -88,10 +88,15 @@
         <select id="kAlan" aria-label="Koşulun bakacağı sütun"></select>
         <select id="kIslec" aria-label="Karşılaştırma"></select>
         <span class="kosul-deger"><input id="kDeger" type="text" inputmode="decimal" autocomplete="off" aria-label="Değer" aria-describedby="kosulIpucu"><span id="kBirim" aria-hidden="true"></span></span>
-        <button class="dugme vurgulu" id="dugmeKosul" type="button" title="Koşulu taramaya ekler (değer kutusunda Enter da olur)">Ekle</button>
+        <button class="dugme cerceveli" id="dugmeKosul" type="button" title="Koşulu taramaya ekler (değer kutusunda Enter da olur)">Ekle</button>
       </div>
       <p class="kosul-ipucu" id="kosulIpucu" aria-live="polite"></p>
       <div class="kosullar" id="kosullar" aria-label="Etkin koşullar"></div>
+    </div>
+    <span class="kur-et" id="etTara">Tara</span>
+    <div class="tara-satir" role="group" aria-labelledby="etTara">
+      <button class="dugme vurgulu buyuk" id="dugmeTara" type="button" title="Taranan bütün coinlerin verisini Binance'ten şimdi yeniden çeker, kuralları yeniden hesaplar ve sonucu yanına yazar. Emir göndermez.">Taramayı başlat</button>
+      <p class="tara-durum" id="taraDurum" role="status" aria-live="polite"></p>
     </div>
   </div>
 </section>

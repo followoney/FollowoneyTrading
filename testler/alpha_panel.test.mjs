@@ -14,7 +14,7 @@ import { kuralBak, modelPuanla, sinyalSonucu } from '../tarama/ileri_alpha_radar
 import { MumDizi, mumGecerli, mumCoz, listeCoz, pariteCoz, pariteSec, coinAdi, baglamKur, izlerGenel, coinHesapla, modelDokum, Halka, satirYap, olayUret, ozetYap, kivilcim, medyan, OLAY_ESIK, GUN, SAAT, SOGUMA, SINYAL_GUN, KARNE_GUN, UFUK_SAAT, ISLEM, kagitIslem } from '../alpha-panel/motor.mjs';
 import { Kuyruk, Binance, ALPHA, VADELI, vadeliListeCoz, vadeliYerelCoz, vadeliOzetCoz } from '../alpha-panel/kaynak.mjs';
 import { Depo, binCoz, binYap } from '../alpha-panel/depo.mjs';
-import { Panel, YENI_SAAT } from '../alpha-panel/panel.mjs';
+import { Panel, YENI_SAAT, TARA_SINIR_MS } from '../alpha-panel/panel.mjs';
 import { Borsalar, okxCoz, bybitCoz, borsaDizin, borsaEsle, BORSALAR, FIYAT_PAYI } from '../alpha-panel/borsa.mjs';
 import { istekIsle, kurallariOku } from '../alpha-panel/sunucu.mjs';
 import { KOLONLAR, KOLON, GRUPLAR, fiyatYaz, yuzdeYaz, usdYaz, katYaz, sayiYaz, zYaz, oranYaz, gunYaz, saatYaz, fonYaz, kisaYaz, hucreYaz, sayisal, gunSaatMetni, onceMetni, zincirKisa, BOS } from '../alpha-panel/arayuz/kolonlar.js';
@@ -735,6 +735,44 @@ test('Panel: liste → mum planı → hesap → satırlar; saat devri, olaylar, 
   } finally { rmSync(kok, { recursive: true, force: true }); }
 });
 
+test('manuel tarama ("Taramayı başlat"): taranan her coinin mumu sırasını beklemeden bir kez yeniden istenir; sayaç, bitiş, yeni sinyal ve hata sayımı; süzgeç ve zaman sınırı', async () => {
+  const kok = gecici(), saat = { ms: (SON + SAAT + 25 * 60) * 1000 }, { bn } = sahteBinance(saat);
+  try {
+    const p = new Panel({ bn, depo: new Depo(join(kok, 'p'), null), kurallar: KURAL, simdi: () => saat.ms });
+    await p.pariteTur(); await p.listeTur(); await calistir(p, saat);
+    assert.equal(p.taraJson(), null); assert.equal(p.meta().tara, null, 'hiç tarama yapılmadıysa özet yok');
+    // dönemsel tazelemenin sırası gelmemişken (30 sn sonra) başlatılır: yine de beş canlı coinin hepsi istenir
+    saat.ms += 30000; p.sonIstemci = saat.ms; assert.equal(p.sonrakiIs(), null, 'tarama yokken yapılacak iş yok'); bn.cagri.length = 0;
+    const T = p.taraBaslat(), j0 = p.taraJson(), surum0 = p.surum;
+    assert.deepEqual([j0.no, j0.toplam, j0.biten, j0.hata, j0.bitis, j0.bas], [1, 5, 0, 0, 0, Math.floor(saat.ms / 1000)]); assert.deepEqual(j0.yeni, []);
+    assert.deepEqual([...T.kume].sort(), ['ALPHA_1', 'ALPHA_2', 'ALPHA_3', 'ALPHA_4', 'ALPHA_5'], 'hisse tokenı, emir defteri kapalı ve işleme kapalı coin taranmaz');
+    assert.equal(p.taraBaslat(), T, 'süren tarama varken yenisi başlamaz'); assert.equal(p.taraJson().no, 1);
+    // ilk iş: hacimde öndeki coin, öncelik 1, son mumdan ileri (yeni kapanan mumlar + içinde bulunulan saat)
+    await p.sonrakiIs()(); p.hesapTur(); assert.deepEqual(bn.cagri.map((c) => [c.id, c.oncelik, c.bas]), [[p.sira[0].id, 1, (SON + SAAT) * 1000]]); assert.deepEqual([p.taraJson().biten, p.taraJson().bitis], [1, 0]);
+    // tarama sürerken bir coine yeni sinyal düşerse sonuçta adıyla yazar (önceden var olan sinyaller "yeni" sayılmaz)
+    const c2 = p.coin.get('ALPHA_2'); c2.H = { ...c2.H, sinyal: [...c2.H.sinyal, { kod: 'AR-K1', t: p.sonSaat, c: 1, is: 'acik', likit: 1e6 }] };
+    await calistir(p, saat); const j1 = p.taraJson();
+    assert.deepEqual(bn.cagri.map((c) => c.id), p.sira.filter((c) => T.kume.has(c.id)).map((c) => c.id), 'her coin bir kez, hacim sırasıyla'); assert.ok(bn.cagri.every((c) => c.oncelik === 1 && c.bas === (SON + SAAT) * 1000 && c.aralik === '1h'));
+    assert.deepEqual([j1.toplam, j1.biten, j1.hata], [5, 5, 0]); assert.equal(j1.bitis, Math.floor(saat.ms / 1000)); assert.deepEqual(j1.yeni, [{ id: 'ALPHA_2', s: c2.L.s, kod: 'AR-K1', t: p.sonSaat }]);
+    assert.ok(p.surum > surum0, 'tarama bitince sürüm artar: açık sayfalar yeni durumu çeker'); assert.deepEqual(p.meta().tara, j1); assert.equal(p.sonrakiIs(), null, 'tarama bitince fazladan istek yok');
+    // ikinci tarama: bir coinin verisi alınamazsa sayılır, tarama yine biter; hata beklemesindeki coin bir sonraki taramada yeniden denenir
+    saat.ms += 20000; p.sonIstemci = saat.ms; bn.cagri.length = 0; const asil = bn.mumlar;
+    bn.mumlar = async function (id, ...a) { if (id === 'ALPHA_3') { this.cagri.push({ id }); return { ok: false, hata: 'zaman aşımı' }; } return asil.call(this, id, ...a); };
+    assert.equal(p.taraBaslat().no, 2); await calistir(p, saat); const j2 = p.taraJson();
+    assert.deepEqual([j2.no, j2.toplam, j2.biten, j2.hata], [2, 5, 5, 1]); assert.ok(j2.bitis > 0); assert.deepEqual(j2.yeni, [], 'ilk taramada görülen sinyal ikinci kez "yeni" denmez'); assert.ok(p.coin.get('ALPHA_3').bekleT > saat.ms, 'başarısız coin beklemeye alınır');
+    bn.mumlar = asil; saat.ms += 5000; p.sonIstemci = saat.ms; bn.cagri.length = 0; assert.equal(p.sonrakiIs(), null, 'bekleme süresi dolmadan kendiliğinden denenmez');
+    assert.equal(p.taraBaslat().no, 3); await calistir(p, saat); assert.ok(bn.cagri.some((c) => c.id === 'ALPHA_3'), 'yeni tarama beklemeyi kaldırır'); assert.deepEqual([p.taraJson().biten, p.taraJson().hata], [5, 0]);
+    // zaman sınırı: bir coin yanıt vermezse tarama TARA_SINIR_MS sonra eldekiyle biter
+    saat.ms += 5000; p.sonIstemci = saat.ms; p.coin.get('ALPHA_4').mesgul = true; assert.equal(p.taraBaslat().no, 4); await calistir(p, saat);
+    assert.deepEqual([p.taraJson().biten, p.taraJson().bitis], [4, 0], 'bir coin sürerken tarama açık kalır'); saat.ms += TARA_SINIR_MS; p.hesapTur(); assert.deepEqual([p.taraJson().biten, p.taraJson().toplam], [4, 5]); assert.ok(p.taraJson().bitis > 0);
+    p.coin.get('ALPHA_4').mesgul = false;
+    // süzgeç açıkken yalnız borsada listeli coinler taranır (bu yapay evrende yok: tarama boş biter)
+    p.suzgecAyarla({ borsa: true, ince: true }); saat.ms += 1000; bn.cagri.length = 0; assert.equal(p.taraBaslat().no, 5); await calistir(p, saat);
+    assert.deepEqual([p.taraJson().toplam, p.taraJson().biten], [0, 0]); assert.ok(p.taraJson().bitis > 0); assert.deepEqual(bn.cagri.filter((c) => c.oncelik === 1), [], 'tarama isteği yok'); assert.doesNotMatch(JSON.stringify(p.meta().tara), /NaN|null/);
+    p.dur();
+  } finally { rmSync(kok, { recursive: true, force: true }); }
+});
+
 test('HTTP: yalnız yerel Host ve GET; kimlik ve yol doğrulanır; null alanlar gönderilmez; arayüz dosyaları doğru türle gelir', async () => {
   const kok = gecici(), saat = { ms: (SON + SAAT + 25 * 60) * 1000 }, { bn } = sahteBinance(saat), p = new Panel({ bn, depo: new Depo(join(kok, 'p'), null), kurallar: KURAL, simdi: () => saat.ms });
   await p.pariteTur(); await p.listeTur(); await calistir(p, saat);
@@ -752,7 +790,13 @@ test('HTTP: yalnız yerel Host ve GET; kimlik ve yol doğrulanır; null alanlar 
     assert.equal(JSON.parse((await iste('/api/coin?id=ALPHA_1')).govde).evren, true); assert.equal(JSON.parse((await iste('/api/canli?id=ALPHA_1')).govde).parite, 'USDT'); assert.equal(Object.keys(JSON.parse((await iste('/api/kivilcim')).govde).K).length, 5);
     const sg = await iste('/api/sinyaller'), sgj = JSON.parse(sg.govde); assert.equal(sg.durum, 200); assert.match(sg.tur, /application\/json/); assert.equal(sgj.gun, SINYAL_GUN); assert.ok(sgj.sinyaller.length >= 1 && Array.isArray(sgj.sinyaller[0].yol) && sgj.sinyaller[0].yol[sgj.sinyaller[0].giris] === 1); assert.doesNotMatch(sg.govde, /:null|NaN/);
     assert.equal((await iste('/api/sinyaller', { method: 'POST' })).durum, 405); assert.equal((await iste('/api/sinyaller/x')).durum, 404);
-    // evren düğmesi: tek POST ucu; yalnız panelin kendi sayfasının gönderebildiği başlıkla ve yalnız iki değerle çalışır
+    // "Taramayı başlat": POST, yalnız panelin kendi sayfasının gönderebildiği başlıkla; GET yalnız durumu okur
+    assert.equal((await iste('/api/tara', { method: 'POST' })).durum, 403, 'özel başlık yoksa reddedilir'); assert.deepEqual(JSON.parse((await iste('/api/tara')).govde), {}, 'tarama yokken boş'); assert.equal(p.tara, null);
+    assert.equal((await iste('/api/tara', { method: 'POST', headers: { 'X-Alpha-Panel': '1', Host: 'kotu.example:' + port } })).durum, 403);
+    const tr = await iste('/api/tara', { method: 'POST', headers: { 'X-Alpha-Panel': '1' } }), trj = JSON.parse(tr.govde).tara; assert.equal(tr.durum, 200); assert.deepEqual([trj.no, trj.toplam, trj.biten, trj.bitis], [1, 5, 0, 0]);
+    assert.equal(JSON.parse((await iste('/api/tara', { method: 'POST', headers: { 'X-Alpha-Panel': '1' } })).govde).tara.no, 1, 'süren tarama yinelenmez'); await calistir(p, saat);
+    const tg = JSON.parse((await iste('/api/tara')).govde).tara; assert.deepEqual([tg.no, tg.toplam, tg.biten], [1, 5, 5]); assert.ok(tg.bitis > 0); assert.deepEqual(JSON.parse((await iste('/api/saglik')).govde).meta.tara, tg);
+    // evren düğmesi: öteki POST ucu; yalnız panelin kendi sayfasının gönderebildiği başlıkla ve yalnız iki değerle çalışır
     assert.equal((await iste('/api/evren?mod=listeli', { method: 'POST' })).durum, 403, 'özel başlık yoksa reddedilir'); assert.equal((await iste('/api/evren?mod=listeli')).durum, 404, 'GET ile değişmez'); assert.deepEqual(p.suzgec, { borsa: false, ince: false });
     assert.equal((await iste('/api/evren?mod=herkes', { method: 'POST', headers: { 'X-Alpha-Panel': '1' } })).durum, 400); assert.equal((await iste('/api/evren?mod=listeli', { method: 'POST', headers: { 'X-Alpha-Panel': '1', Host: 'kotu.example:' + port } })).durum, 403);
     const ev = await iste('/api/evren?mod=listeli', { method: 'POST', headers: { 'X-Alpha-Panel': '1' } }); assert.equal(ev.durum, 200); assert.deepEqual(JSON.parse(ev.govde).suzgec, { borsa: true, ince: true }); assert.deepEqual(p.suzgec, { borsa: true, ince: true });
@@ -973,15 +1017,18 @@ test('arayüz iskeleti: dört bölüm ve gezinme sayfada; kodun aradığı her k
   // sinyal bölümlerinin kullandığı her sınıfın biçemi var (yön sınıfları art / eks ve boş birleştirmeler dışında)
   const sinif = new Set(); for (const f of ['sinyalGor.js', 'ozetGor.js', 'kaliteGor.js', 'dom.js']) for (const m of oku(f).matchAll(/class: '([^']+)'/g)) for (const c of m[1].trim().split(/\s+/)) if (c && !c.endsWith('-')) sinif.add(c);   // 'bc bc-' + g gibi birleştirmelerin yarım parçası sayılmaz
   for (const g of ['hedef', 'stop', 'sure', 'acik']) for (const on of ['bc-', 'drm-', 'yg-']) sinif.add(on + g);
-  for (const c of ['rh-ic', 'rh-not', 'rh-bas', 'kur', 'kur-et', 'tarama-ust', 'kosul-satir', 'kosul-kur', 'kosul-deger', 'kosul-ipucu', 'kosul-et', 'ki-dagilim', 'sonuc', 'sonuc-arac', 'sayac-not']) sinif.add(c);   // panel.js ve index.html'in manuel tarama ve rehber sınıfları
+  for (const c of ['rh-ic', 'rh-not', 'rh-bas', 'kur', 'kur-et', 'tarama-ust', 'kosul-satir', 'kosul-kur', 'kosul-deger', 'kosul-ipucu', 'kosul-et', 'ki-dagilim', 'sonuc', 'sonuc-arac', 'sayac-not', 'tara-satir', 'tara-durum', 'tara-cubuk', 'td', 'cerceveli', 'buyuk']) sinif.add(c);   // panel.js ve index.html'in manuel tarama ve rehber sınıfları
   for (const c of ['mz-n', 'yl-sonra', 'yl-son', 'dg-im', 'dg-kilavuz', 'kl', 'kl-im', 'kl-iyi', 'kl-orta', 'kl-zayif', 'kl-az', 'ka-n', 'ka-bant', 'ka-0', 'g12']) sinif.add(c);
   const eksik = [...sinif].filter((c) => !new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![\\w-])').test(css)).filter((c) => !['drm-hedef', 'drm-stop', 'drm-acik', 'd1', 'd2', 'd3'].includes(c));
   assert.deepEqual(eksik, [], 'biçemi olmayan sınıf'); for (const c of ['d1', 'd2', 'd3']) assert.match(css, new RegExp('table\\.gecmis \\.' + c + ' \\{ display: none'));
   // manuel tarama: sekmenin ve bölümün adı açık; koşul satırı sayfada açıkta durur (bir pencerenin arkasında değil); tablonun üstünde sonuç çubuğu var
-  assert.match(html, />Manuel tarama<\/button>/); assert.match(html, /<h2>Manuel tarama<\/h2>/); for (const et of ['Hazır tarama', 'Filtre', 'Koşul ekle']) assert.match(html, new RegExp(`class="kur-et"[^>]*>${et}<`), et);
-  for (const id of ['hazir', 'ara', 'zincir', 'tur', 'vadeli', 'sinyal', 'kapali', 'kAlan', 'kIslec', 'kDeger', 'kBirim', 'dugmeKosul', 'kosulIpucu', 'kosullar', 'sayac', 'aciklama', 'dugmeSifirla', 'dugmeDuraklat', 'dugmeKaydet', 'dugmeBildir', 'dugmeSutun', 'dugmeYan', 'dugmeKopyala']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, />Manuel tarama<\/button>/); assert.match(html, /<h2>Manuel tarama<\/h2>/); for (const et of ['Hazır tarama', 'Filtre', 'Koşul ekle', 'Tara']) assert.match(html, new RegExp(`class="kur-et"[^>]*>${et}<`), et);
+  for (const id of ['hazir', 'ara', 'zincir', 'tur', 'vadeli', 'sinyal', 'kapali', 'kAlan', 'kIslec', 'kDeger', 'kBirim', 'dugmeKosul', 'kosulIpucu', 'kosullar', 'dugmeTara', 'taraDurum', 'sayac', 'aciklama', 'dugmeSifirla', 'dugmeDuraklat', 'dugmeKaydet', 'dugmeBildir', 'dugmeSutun', 'dugmeYan', 'dugmeKopyala']) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.doesNotMatch(oku('panel.js') + html, /Bu tarayıcı (SAT|yalnız AL)/, '"tarayıcı" günlük dilde web tarayıcısıdır: panel kendine "panel" der'); assert.match(oku('panel.js'), /Bu panel SAT sinyali üretmez\./);
-  const yer = (m) => html.indexOf(m); assert.ok(yer('id="gorTarama"') < yer('id="hazir"') && yer('id="hazir"') < yer('id="ara"') && yer('id="ara"') < yer('id="kAlan"') && yer('id="kAlan"') < yer('id="sayac"') && yer('id="sayac"') < yer('<main class="govde">'), 'sıra: hazır tarama, süzgeç, koşul, sonuç çubuğu, tablo');
+  const yer = (m) => html.indexOf(m); assert.ok(yer('id="gorTarama"') < yer('id="hazir"') && yer('id="hazir"') < yer('id="ara"') && yer('id="ara"') < yer('id="kAlan"') && yer('id="kAlan"') < yer('id="dugmeTara"') && yer('id="dugmeTara"') < yer('id="sayac"') && yer('id="sayac"') < yer('<main class="govde">'), 'sıra: hazır tarama, süzgeç, koşul, taramayı başlat, sonuç çubuğu, tablo');
+  // "Taramayı başlat": bölümün tek dolu (vurgulu) düğmesi, adı açık; basınca sunucunun tarama ucuna panelin özel başlığıyla POST eder, ilerlemeyi GET ile izler
+  assert.match(html, /<button class="dugme vurgulu buyuk" id="dugmeTara" type="button"[^>]*>Taramayı başlat<\/button>/); assert.equal((html.slice(yer('id="gorTarama"'), yer('<main class="govde">')).match(/class="dugme vurgulu/g) || []).length, 1, 'Manuel tarama bölümünde tek dolu düğme');
+  assert.match(oku('panel.js'), /fetch\('\/api\/tara', \{ method: 'POST', headers: \{ 'X-Alpha-Panel': '1' \} \}\)/); assert.match(oku('panel.js'), /fetch\('\/api\/tara', \{ cache: 'no-store' \}\)/); assert.match(oku('panel.js'), /\$\('dugmeTara'\)\.addEventListener\('click', taraBaslat\)/);
   assert.doesNotMatch(oku('panel.js'), /pencereAc\('Koşul ekle'/, 'koşul ekleme ayrı pencerede değil'); assert.match(oku('panel.js'), /tarama: 'Manuel tarama'/);
   // sinyal rehberi tek satırdır: maddeler kendi kabında sarar, kap taşanı gizler (madde yarım kesilmez, bütün düşer); SAT notu ve kapatma düğmesi kabın dışında, sağda
   assert.match(css, /\.rh-ic \{[^}]*flex-wrap: wrap;[^}]*max-height: var\(--rh\);[^}]*overflow: hidden;/); assert.doesNotMatch(css.match(/\n\.rehber \{[^}]*\}/)[0], /flex-wrap/); assert.match(oku('panel.js'), /h\('div', \{ class: 'rh-ic' \},/);
@@ -1012,6 +1059,7 @@ test('panel kodu: yalnız okur; yalnız resmi Binance, OKX ve Bybit adreslerine 
   assert.deepEqual(D, ['arbiscan.io', 'basescan.org', 'bscscan.com', 'dexscreener.com', 'etherscan.io', 'lineascan.build', 'solscan.io', 'sonicscan.org', 'suiscan.xyz', 'tronscan.org', 'www.binance.com', 'www.w3.org']);
   const pj = oku('arayuz/panel.js'); assert.equal((pj.match(/target: '_blank'/g) || []).length, (pj.match(/rel: 'noopener noreferrer'/g) || []).length);
   assert.doesNotMatch(pj, /fetch\(['"`]https?:/, 'arayüz yalnız kendi sunucusuna istek atar');
-  assert.deepEqual(pj.match(/method: '[A-Z]+'/g), ["method: 'POST'"], 'arayüzün tek yazan isteği evren düğmesi'); assert.match(pj, /fetch\('\/api\/evren\?mod=' \+ [^,]+, \{ method: 'POST', headers: \{ 'X-Alpha-Panel': '1' \} \}\)/);
+  assert.deepEqual(pj.match(/method: '[A-Z]+'/g), ["method: 'POST'", "method: 'POST'"], 'arayüzün yazan iki isteği: evren düğmesi ve "Taramayı başlat" (ikisi de yalnız panelin kendi sunucusuna)'); assert.match(pj, /fetch\('\/api\/evren\?mod=' \+ [^,]+, \{ method: 'POST', headers: \{ 'X-Alpha-Panel': '1' \} \}\)/);
+  assert.deepEqual([...pj.matchAll(/fetch\('([^']*)'[^;]*?method: 'POST'/g)].map((m) => m[1]), ['/api/tara', '/api/evren?mod='], 'POST yalnız bu iki yerel uca gider');
   assert.equal(JSON.parse(readFileSync(join(KOK, 'package.json'), 'utf8')).scripts['alpha:panel'], 'node alpha-panel/sunucu.mjs');
 });

@@ -145,13 +145,15 @@ Her kutunun sağ üstündeki bağlantı ilgili bölümü ya da hazır taramayı 
 
 ### Manuel tarama
 
-Dördüncü sekme (kısayol `4`). Bölüm yukarıdan aşağıya okunur: üç adlı satırla tarama kurulur, altındaki çubuk sonucu söyler, tablo gösterir.
+Dördüncü sekme (kısayol `4`). Bölüm yukarıdan aşağıya okunur: üç adlı satırla tarama kurulur, **Taramayı başlat** düğmesiyle veri o an
+yenilenir, altındaki çubuk sonucu söyler, tablo gösterir.
 
 | Parça | İçerik |
 | --- | --- |
 | Hazır tarama | Tümü · AL işlemi açık · Adaylar · Şu an hareketli · Hacmi uyanan · Dipte sıkışan · Hacimli yükselenler · Hacimli düşenler · Yeni listelenen · K1 koşulu tutan · AR-M eşiği üstü · İzleme listem. Yanlarındaki sayı o an uyan coin sayısıdır. Seçili olanın üstüne filtre ya da koşul eklerseniz adı "Tümü + 2 koşul" gibi olur ve sayı o anki sonucu gösterir. |
 | Filtre | Arama (coin, ad, sözleşme adresi), zincir, tür, vadeli, sinyal, işleme kapalı coinleri göster. |
 | Koşul ekle | Sayfada açıkta durur: **sütun** · **≥ en az / ≤ en çok** · **değer** · **Ekle** (değer kutusunda Enter da olur). Yanındaki satır seçilen sütunun ne olduğunu ve şu anki değerlerin nerede toplandığını söyler ("coinlerin yarısında ×0,16 ile ×1,75 arasında; tipik değer ×0,60"): eşik seçmeye yarar. Eklenen koşullar altta kaldırılabilir etiketler olarak durur. |
+| Tara | **Taramayı başlat** düğmesi (bölümün tek dolu mavi düğmesi). Basınca taranan evrende emir defteri açık olan **bütün coinlerin** mumu, sırasını beklemeden o an Binance'ten yeniden çekilir; liste de hemen yenilenir. Yanında ilerleme çubuğu ("87 / 174 coin verisi yenilendi") ve bitince sonuç yazar: bitiş saati, kaç coinin verisinin yenilendiği ve ne kadar sürdüğü, verisi alınamayan coin varsa sayısı, taramadan önce olmayan **yeni AL sinyali** çıkıp çıkmadığı (çıktıysa adlarıyla) ve sıradaki saat kapanışı. İstek hızı değişmez (saniyede 2,5); yaklaşık 170 coin bir dakika kadar sürer. Tarama sürerken düğme "Taranıyor…" yazar; bittiğinde ekranın altında kısa bir ileti de çıkar. |
 | Sonuç çubuğu | Tablonun hemen üstünde: **kaç coin uyuyor**, taramanın adı ve düz Türkçe tanımı. Sağında **Sıfırla** (bütün filtre ve koşulları kaldırır), **Taramayı kaydet**, **Sesli bildir**; ayraçtan sonra tablonun araçları: **Tabloyu duraklat**, **Sütunlar**, **Canlı akış**, **Tabloyu kopyala**. |
 | Tablo | 68 sütunluk katalogdan seçilen sütunlar; açılışta 13 sade sütun, başlıkları gruplu (Fiyat · Hacim · Konum). Başlığa tıklamak sıralar; başlığın üstünde durmak sütunun tanımını gösterir. Koşul eklediğiniz sütun tabloda gizliyse kendiliğinden açılır. |
 | Sinyal sütunu | Coinin sinyal durumu: **AL açık** (girişten beri değişimle), **AL yeni** (son kapanan saatte), son 7 günde biten işlem (✓ hedef · ✕ stop · □ süre doldu), **Aday** (yanında "K1 1/2": K1'in iki koşulundan kaçı tutuyor) ya da boş. |
@@ -200,11 +202,15 @@ defterindendir; sinyallerin çoğu İNCE coinlerdedir ve o fiyatlardan alım sat
    Yüzdeler ekranda göründüğü gibi yazılır (`5` = %5); `10 bin`, `10k`, `2,5 Mn`, `10.000` gibi yazımlar anlaşılır. Sayı olmayan bir değer
    yazarsanız satırın yanında kırmızı bir uyarı çıkar, tablo değişmez. Koşulda ve tabloda sütunun adı aynıdır; fiyat değişimi sütunları
    koşulda "Değişim 24 sa" gibi yazılır (tablo başlığı yalnız "24 sa"dır).
-4. Tablonun üstündeki çubuk kaç coinin uyduğunu söyler. **Taramayı kaydet** filtreleri ve koşulları adıyla saklar (bu web tarayıcısında kalır,
+4. **Taramayı başlat**'a basın. Panel bütün coinlerin verisini o an yeniden çeker, ilerlemeyi gösterir ve bitince sonucu düğmenin yanına
+   yazar. Bu adım zorunlu değildir: tablo zaten canlıdır, filtre ya da koşul değiştirdiğiniz an kendiliğinden süzülür ve panel veriyi
+   arkada sürekli tazeler (hacimde öndeki coinler dakikada, ötekiler 10 dakikada bir). Düğme "hepsi şu an taze olsun" demektir.
+   AL sinyali saatlik mumun kapanışında oluşur; tarama yeni bir sinyali ancak yeni bir saat kapandıysa bulabilir.
+5. Tablonun üstündeki çubuk kaç coinin uyduğunu söyler. **Taramayı kaydet** filtreleri ve koşulları adıyla saklar (bu web tarayıcısında kalır,
    hazır taramaların yanında görünür). **Sesli bildir** açıkken taramaya yeni bir coin girince ses ve bildirim gelir. **Sıfırla** baştaki hale döner.
-5. **Sütunlar** ile tabloyu kurun, **Tabloyu kopyala** ile görünen satırları Excel'e yapıştırılacak biçimde panoya alın. **Tabloyu duraklat**
+6. **Sütunlar** ile tabloyu kurun, **Tabloyu kopyala** ile görünen satırları Excel'e yapıştırılacak biçimde panoya alın. **Tabloyu duraklat**
    satırların yer değiştirmesini durdurur (veri arkada akmaya devam eder).
-6. Satırın başındaki yıldız coini izleme listesine ekler; izlenen ve ayrıntısı açık coinlerin mumları dakikada bir tazelenir.
+7. Satırın başındaki yıldız coini izleme listesine ekler; izlenen ve ayrıntısı açık coinlerin mumları dakikada bir tazelenir.
 
 Kısayollar: `1` `2` `3` `4` bölüm değiştirir (Özet · Yeni sinyaller · Geçmiş sinyaller · Manuel tarama), `/` Manuel tarama'daki aramaya gider, `Esc` ayrıntıyı kapatır; grafikte `←` `→` mum seçer, `+` `−` yakınlaştırır.
 Adres çubuğu bulunduğunuz yeri taşır (`#yeni`, `#gecmis`, `#tarama`, `#gecmis:ALPHA_12`; boş adres Özet'tir); tarayıcının Geri tuşu önceki bölüme döner.

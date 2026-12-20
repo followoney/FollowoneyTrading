@@ -79,6 +79,8 @@ button, input, select { font: inherit; color: inherit; }
 .dugme:hover { background: var(--yuzey-3); }
 .dugme[aria-pressed="true"] { background: var(--vurgu-yikama); border-color: var(--vurgu); color: var(--vurgu-metin); }
 .dugme.vurgulu { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; } .dugme.vurgulu:hover { filter: brightness(1.08); }
+.dugme.cerceveli { background: var(--vurgu-yikama); border-color: var(--vurgu); color: var(--vurgu-metin); font-weight: 600; } .dugme.cerceveli:hover { background: var(--vurgu-yikama); filter: brightness(1.15); }
+.dugme.buyuk { height: 32px; padding: 0 18px; border-radius: 8px; font-size: 13.5px; font-weight: 650; }
 .dugme.simge { width: 28px; padding: 0; display: inline-grid; place-items: center; }
 .dugme.duz { border-color: transparent; background: none; color: var(--metin-2); } .dugme.duz:hover { background: var(--yuzey-3); color: var(--metin); }
 .dugme:disabled { opacity: .5; cursor: default; }
@@ -123,6 +125,13 @@ button.kutucuk { cursor: pointer; } button.kutucuk:hover { background: var(--yuz
 .kutu { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--metin-2); cursor: pointer; } .kutu input { accent-color: var(--vurgu); margin: 0; }
 /* koşul satırı: sütun · karşılaştırma · değer · Ekle; yanında seçilen sütunun tanımı, altında etkin koşullar */
 .kosul-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; min-width: 0; }
+/* "Taramayı başlat": bölümün tek dolu düğmesi; yanında ilerleme çubuğu ve son taramanın sonucu */
+#etTara { height: 32px; } .tara-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; }
+#dugmeTara { flex: none; min-width: 148px; } #dugmeTara:disabled { opacity: .75; }
+.tara-durum { flex: 1 1 340px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; font-size: 12px; line-height: 1.45; color: var(--metin-3); font-variant-numeric: tabular-nums; }
+.tara-durum.hata { color: var(--eks-metin); font-weight: 600; } .tara-durum b { color: var(--metin); font-weight: 650; }
+.td { white-space: nowrap; color: var(--metin-2); } .td + .td::before { content: '·'; margin: 0 9px; color: var(--metin-3); } .td .dugme { margin-left: 2px; color: var(--vurgu-metin); font-weight: 600; }
+.tara-cubuk { flex: none; width: 200px; height: 6px; margin-right: 12px; border-radius: 3px; background: var(--yuzey-3); overflow: hidden; } .tara-cubuk i { display: block; height: 100%; border-radius: 3px; background: var(--vurgu); transition: width .5s linear; }
 .kosul-kur { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 100%; }
 .kosul-kur select, .kosul-deger input { height: 28px; border-radius: 7px; border: 1px solid var(--cizgi-2); background: var(--yuzey-2); padding: 0 6px; color: var(--metin); min-width: 0; }
 #kAlan { width: 300px; } .kosul-deger { position: relative; display: inline-flex; align-items: center; flex: none; }
