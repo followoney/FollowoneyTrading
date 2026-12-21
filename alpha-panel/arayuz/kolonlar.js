@@ -88,6 +88,8 @@ export const KOLONLAR = [
 export const KOLON = Object.fromEntries(KOLONLAR.map((c) => [c.k, c]));
 /** tablo başlığının üstündeki grup adı: "Hacim · canlı" ve "Hacim · mum izleri" tek başlıkta (Hacim) toplanır */
 export const ustGrup = (c) => c.grup.split(' · ')[0];
+/** İşaretli yüzde ("−%30", "+%100") satır sonunda işaretinden ayrılmasın: işaret ile % arasına görünmez birleştirici (U+2060) koyar. Yalnız akan metinde kullanılır. */
+export const bolunmez = (m) => String(m).replace(/([−+])%/g, '$1\u2060%');
 /** borsa kodlarının ekrandaki adı (sunucudaki BORSALAR ile aynı sıra) */
 export const BORSA_AD = { BN: 'Binance', OKX: 'OKX', BYBIT: 'Bybit' };
 

@@ -42,7 +42,20 @@ export function degerYaz(c, v) {
 }
 /** giriş kutusunun yanındaki birim ipucu */
 export function birim(c) { return YUZDELI.has(c.tip) ? '%' : c.tip === 'usd' || c.tip === 'fiyat' ? '$' : c.tip === 'kat' ? '×' : c.tip === 'gun' ? 'gün' : c.tip === 'saat' ? 'saat' : ''; }
-export const kosulMetni = (ks) => { const c = KOLON[ks.k]; return c ? `${c.ad} ${ks.op === '<=' ? '≤' : '≥'} ${degerYaz(c, ks.v)}` : '?'; };
+/** değer kutusundaki örnek ("örn. 10k"): birime göre akla yatkın bir sayı */
+export function ornekDeger(c) { return { '%': '5', '$': '10 bin', '×': '3', 'gün': '30', 'saat': '24' }[birim(c)] || '1'; }
+/** Sütun tanımının koşul satırında gösterilen kısa hali: ilk cümle; araştırma kodundaki iz adlarını anan ayraçlar ("tarayıcının lv1g izi") atılır */
+export function tanimKisa(c) { const m = String(c.tanim || ''), i = m.indexOf('. '); return (i < 0 ? m : m.slice(0, i + 1)).replace(/\s*\((?:tarayıcının|Uyanan Alpha PRO)[^)]*\)/g, ''); }
+/** Bir sütunun işlem gören coinlerdeki dağılımı (koşul değerleriyle, iç birimde): eşik seçerken "değerler nerede toplanıyor" sorusunun yanıtı.
+ *  { n, alt, orta, ust } = dolu coin sayısı, alt çeyrek, ortanca, üst çeyrek; hiç dolu değilse n = 0 ve ötekiler null */
+export function dagilim(c, satirlar) {
+  const D = satirlar.filter((r) => !r.kapali).map((r) => kosulDegeri(c, r)).filter((v) => v !== null).sort((a, b) => a - b), q = (o) => (D.length ? D[Math.min(D.length - 1, Math.floor(D.length * o))] : null);
+  return { n: D.length, alt: q(0.25), orta: q(0.5), ust: q(0.75) };
+}
+/** Koşulda ve koşul seçiminde sütunun adı: tablo başlığındaki adın aynısı (seçilen ile eklenen aynı adı taşır). Fiyat değişimi
+ *  sütunlarının başlığı yalnız bir süredir ("24 sa"); tablonun dışında anlaşılsın diye başına "Değişim" gelir. */
+export const kosulAdi = (c) => (c.grup === 'Fiyat' && c.tip === 'yuzde' && c.k !== 'fark' ? 'Değişim ' + c.ad.charAt(0).toLocaleLowerCase('tr-TR') + c.ad.slice(1) : c.ad);
+export const kosulMetni = (ks) => { const c = KOLON[ks.k]; return c ? `${kosulAdi(c)} ${ks.op === '<=' ? '≤' : '≥'} ${degerYaz(c, ks.v)}` : '?'; };
 
 /** Hazır taramalar. f: koşullarla yazılamayan (VEYA içeren) ek süzgeç. */
 export const HAZIR = [
@@ -90,6 +103,16 @@ export function sirala(S, [k, yon] = ['hacim24', -1]) {
 }
 /** tarama hazır tanımından saptı mı (kullanıcı koşul ekledi / sıralamayı değiştirdi) */
 export function degismis(T) { if (!T.hazir) return true; const h = hazirTarama(T.hazir); return JSON.stringify([h.hizli, h.kosul]) !== JSON.stringify([{ ...HIZLI_BOS, ...T.hizli }, T.kosul]); }
+/** Etkin taramanın adı, hazır tarama düğmesinde ve sonuç çubuğunda aynı yazılır: hazır taramanın adı; üstüne filtre ya da koşul
+ *  eklendiyse "Tümü + 2 koşul", "Hacmi uyanan + filtre", "Tümü + filtre ve 1 koşul"; hazır taramanın kendi koşulu değiştiyse "… + koşul değişikliği". */
+export function taramaAdi(T) {
+  const h = T.hazir ? HAZIR_MAP[T.hazir] : null; if (!h) return 'Kendi taraman';
+  const t = hazirTarama(h.id), ayni = (a, b) => a.k === b.k && a.op === b.op && a.v === b.v;
+  const ek = T.kosul.filter((k) => !t.kosul.some((x) => ayni(x, k))).length, cikan = t.kosul.filter((k) => !T.kosul.some((x) => ayni(x, k))).length;
+  const P = []; if (JSON.stringify(t.hizli) !== JSON.stringify({ ...HIZLI_BOS, ...T.hizli })) P.push('filtre');
+  if (ek && !cikan) P.push(`${ek} koşul`); else if (ek || cikan) P.push('koşul değişikliği');
+  return P.length ? `${h.ad} + ${P.join(' ve ')}` : h.ad;
+}
 /** panoya kopyalanacak tablo: sekmeyle ayrılmış, Türkçe ondalık virgülle (Excel'e yapıştırılabilir) */
 export function panoMetni(satirlar, kolonlar) {
   const sy = (v) => (typeof v === 'number' && Number.isFinite(v) ? String(+v.toPrecision(10)).replace('.', ',') : v === null || v === undefined ? '' : String(v).replace(/[\t\n\r]/g, ' '));

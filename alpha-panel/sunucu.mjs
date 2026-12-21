@@ -27,7 +27,7 @@ export function kurallariOku(kok = KOK) {
   return { kurallar: [{ kod: 'AR-K1', ad: 'K1 Uyanan Alpha', K: { tip: 'esik', k: [['tepe90', '<=', 0.25], ['lv3g', '>=', Math.log(1.5)]] } }], durum: 'öneri dosyası bulunamadı; yalnız K1' };
 }
 
-/** HTTP isteklerini panelden yanıtlar. Yalnız GET (tek istisna: evren düğmesinin POST'u); yalnız yerel Host; coin kimliği ve aralık doğrulanır. */
+/** HTTP isteklerini panelden yanıtlar. Yalnız GET (iki istisna: evren düğmesinin ve "Taramayı başlat"ın POST'u); yalnız yerel Host; coin kimliği ve aralık doğrulanır. */
 export function istekIsle(panel, port) {
   // null alanlar gönderilmez (istemci eksik alanı null sayar): durum yanıtı üçte bir küçülür
   const json = (res, kod, veri) => { const b = Buffer.from(JSON.stringify(veri, (k, v) => (v === null ? undefined : v))); res.writeHead(kod, { 'Content-Type': MIME['.json'], 'Content-Length': b.length, 'Cache-Control': 'no-store' }); res.end(b); };
@@ -36,10 +36,15 @@ export function istekIsle(panel, port) {
       const host = String(req.headers.host || '');
       if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) { res.writeHead(403); return res.end('yalnız yerel erişim'); }
       const u = new URL(req.url, 'http://x'), yol = u.pathname, q = u.searchParams;
-      // Evren düğmesi: panelin tek durum değiştiren ucu. Yalnız panelin kendi sayfası çağırabilsin diye özel başlık ister
+      // Durum değiştiren iki uç: Evren düğmesi ve "Taramayı başlat". Yalnız panelin kendi sayfası çağırabilsin diye özel başlık isterler
       // (başka bir siteden gelen istek bu başlığı ön denetimsiz gönderemez; sunucu ön denetime izin vermez).
-      if (req.method === 'POST' && yol === '/api/evren') {
+      if (req.method === 'POST' && (yol === '/api/evren' || yol === '/api/tara')) {
         if (req.headers['x-alpha-panel'] !== '1') { res.writeHead(403); return res.end('yalnız panelin kendi sayfası'); }
+        if (yol === '/api/tara') {
+          // manuel tarama: taranan bütün coinlerin verisi şimdi yeniden istenir (emir yok; yalnız okuma sırasını öne alır)
+          if (!panel.sira.length) return json(res, 409, { hata: 'Coin listesi henüz inmedi; birkaç saniye sonra yeniden deneyin.' });
+          panel.sonIstemci = panel.simdi(); panel.taraBaslat(); return json(res, 200, { tara: panel.taraJson() });
+        }
         const mod = q.get('mod'); if (mod !== 'listeli' && mod !== 'tum') return json(res, 400, { hata: 'mod listeli ya da tum olmalı' });
         return json(res, 200, { suzgec: panel.suzgecAyarla({ borsa: mod === 'listeli', ince: mod === 'listeli' }), surum: panel.surum });
       }
@@ -52,6 +57,7 @@ export function istekIsle(panel, port) {
           if (+q.get('v') === panel.surum) return json(res, 200, { degismedi: true, meta: panel.meta() });
           return json(res, 200, panel.durumJson());
         }
+        if (yol === '/api/tara') return json(res, 200, { tara: panel.taraJson() });
         if (yol === '/api/kivilcim') return json(res, 200, panel.kivilcimJson());
         if (yol === '/api/saglik') return json(res, 200, { ok: true, meta: panel.meta() });
         if (yol === '/api/sinyaller') { panel.sonIstemci = panel.simdi(); return json(res, 200, panel.sinyallerJson()); }

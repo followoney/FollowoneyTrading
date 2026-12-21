@@ -20,6 +20,8 @@ const BTC_SAYFA = Math.ceil(((KARNE_GUN + 7 + 14 + 30 + 3) * 24) / 1500);
 export const YENI_SAAT = 72;
 /** "Son patlamalar" kutusunun penceresi (gün) */
 export const POMPA_GUN = 14;
+/** Manuel tarama ("Taramayı başlat"): veri çekimi en çok bu kadar sürer; sonra eldekiyle bitirilir. Ardından hesap en çok TARA_HESAP_MS beklenir. */
+export const TARA_SINIR_MS = 300000, TARA_HESAP_MS = 30000;
 export const VARSAYILAN = { sicakSn: 60, ilikSn: 600, sicakAdet: 30, istemciSn: 90, baglamMs: 20000, olayAdet: 300, kapaliGun: KARNE_GUN };
 
 export class Panel {
@@ -37,6 +39,7 @@ export class Panel {
     this.vadeli = { durum: 'bekliyor', kontratlar: null, ozet: null, an: 0, ozetAn: 0, neden: null }; this.btc = { D: null, an: 0, sonT: 0 };
     this.B = baglamKur([], null); this.baglamAn = 0; this.baglamKirli = false; this.kirli = new Set();
     this.satir = new Map(); this.olaylar = []; this.olayNo = 0; this.olayDurum = new Map(); this.surum = 1; this.kivSurum = 1;
+    this.tara = null; this.cekimSay = 0;                                                  // cekimSay: mum isteklerinin sıra numarası (tarama "bu coin benden sonra istendi mi" diye buna bakar; saat çözünürlüğüne bağlı kalmaz)
     this.izlenen = new Map(); this.sonIstemci = 0; this.sicak = new Set(); this.baslangic = this.simdi(); this.onbellek = new Map(); this.ilkHesap = false;
   }
   get sn() { return Math.floor(this.simdi() / 1000); }
@@ -170,6 +173,8 @@ export class Panel {
     const su = this.simdi(), sonSaat = this.sonSaat, uygun = (c) => !c.mesgul && c.parite && !c.yok && su >= c.bekleT;
     const canli = (c) => !c.L.kapali && c.pariteAcik, acik = this.sira.filter((c) => canli(c) && uygun(c));
     for (const c of acik) if (!c.M) return () => this._ilk(c, 2);
+    const T = this.tara;                                                                   // manuel tarama: sırasını beklemeden, hacim sırasıyla
+    if (T && !T.veriBitis) for (const c of acik) if (!(c.cekimNo > T.sayac) && T.kume.has(c.id)) return () => this._ileri(c, 1);
     for (const c of acik) if (c.M.sonT < sonSaat && (!c.ileriBos || su - c.sonCekim > 1000 * Math.min(600, 10 * 2 ** c.ileriBos))) return () => this._ileri(c, this.sicak.has(c.id) ? 1 : 2);
     for (const c of acik) if (!c.tam && c.M.say < PENCERE) return () => this._geri(c, 2);
     if (su - this.sonIstemci < this.ayar.istemciSn * 1000) {
@@ -199,7 +204,7 @@ export class Panel {
   async _ilk(c, oncelik) {
     c.mesgul = true;
     try {
-      const r = await this.bn.mumlar(c.id, c.parite, { limit: SAYFA, oncelik }); c.sonCekim = this.simdi();
+      const r = await this.bn.mumlar(c.id, c.parite, { limit: SAYFA, oncelik }); c.sonCekim = this.simdi(); c.cekimNo = ++this.cekimSay;
       if (!r.ok) return this._basarisiz(c, r);
       c.hata = 0; c.M = new MumDizi(Math.max(2048, r.kapali.length + 512)); c.M.ekle(r.kapali); c.acik = r.acik; c.mumAn = r.an; c.tam = r.adet < SAYFA;
       if (!c.M.say && !r.acik) { c.M = null; c.yok = true; return; }                     // sembol var ama hiç mum yok
@@ -210,7 +215,7 @@ export class Panel {
   async _ileri(c, oncelik) {
     c.mesgul = true;
     try {
-      const r = await this.bn.mumlar(c.id, c.parite, { bas: (c.M.sonT + SAAT) * 1000, limit: SAYFA, oncelik }); c.sonCekim = this.simdi();
+      const r = await this.bn.mumlar(c.id, c.parite, { bas: (c.M.sonT + SAAT) * 1000, limit: SAYFA, oncelik }); c.sonCekim = this.simdi(); c.cekimNo = ++this.cekimSay;
       if (!r.ok) return this._basarisiz(c, r);
       c.hata = 0; const once = c.M.say, n = c.M.ekle(r.kapali); c.mumAn = r.an;
       c.acik = r.acik && r.acik[0] === c.M.sonT + SAAT ? r.acik : null;
@@ -251,7 +256,7 @@ export class Panel {
   }
   /** kirli coinleri yeniden hesaplar; butce (ms) dolunca bırakır. Dönüş: kalan iş var mı */
   hesapTur(butce = 80) {
-    const su = this.simdi();
+    const su = this.simdi(); this._taraIlerle();
     if (this.baglamKirli && (su - this.baglamAn > this.ayar.baglamMs || !this.baglamAn)) this._baglamKur();
     if (!this.kirli.size) { if (this.baglamAn && !this.baglamKirli) this.ilkHesap = true; return false; }
     const bit = Date.now() + butce; let n = 0;
@@ -265,7 +270,46 @@ export class Panel {
     return this.kirli.size > 0;
   }
   /** bütün bekleyen hesabı bitirir (testler ve ilk açılış için) */
-  hesapHepsi() { if (this.baglamKirli) this._baglamKur(); while (this.kirli.size) this.hesapTur(1e9); this.ilkHesap = true; }
+  hesapHepsi() { if (this.baglamKirli) this._baglamKur(); while (this.kirli.size) this.hesapTur(1e9); this.ilkHesap = true; this._taraIlerle(); }
+
+  // ───────────── manuel tarama ("Taramayı başlat") ─────────────
+  /** Taranan coinlerin (süzgeç açıkken borsada listeli olanların) ekrana giden yakın sinyalleri: [{ a: anahtar, id, s, kod, t }] */
+  _sinyalAnahtar() {
+    const G = [], tAlt = this.sonSaat - YENI_SAAT * SAAT, kume = this._gorunurKume();
+    for (const c of this.coin.values()) { if (kume && !kume.has(c.id)) continue; const H = this._suzH(c); if (!H) continue; for (const s of H.sinyal) if (s.t >= tAlt) G.push({ a: c.id + '|' + s.kod + '|' + s.t, id: c.id, s: c.L.s, kod: s.kod, t: s.t }); }
+    return G;
+  }
+  /** Manuel taramayı başlatır: taranan her coinin mumu sıradaki dönemsel tazelemeyi beklemeden ŞİMDİ yeniden istenir (istek hızı aynı kalır),
+   *  liste de hemen yenilenir; veri gelince kurallar yeniden hesaplanır ve tarama "bitti" olur. Süren tarama varken yenisi başlamaz.
+   *  Kuralları ve süzgeci DEĞİŞTİRMEZ: yalnız verinin tazelenme zamanını öne alır. Dönüş: tarama kaydı. */
+  taraBaslat() {
+    const T0 = this.tara; if (T0 && !T0.bitis) return T0;
+    const su = this.simdi(), kume = this._gorunurKume(), K = new Set();
+    for (const c of this.sira) { if (c.L.kapali || !c.pariteAcik || !c.parite || c.yok || !c.M || (kume && !kume.has(c.id))) continue; K.add(c.id); c.bekleT = 0; }   // hata beklemesindeki coin de bir kez denenir
+    this.tara = { no: (T0 ? T0.no : 0) + 1, bas: su, sayac: this.cekimSay, kume: K, toplam: K.size, biten: 0, hata: 0, veriBitis: 0, bitis: 0, once: new Set(this._sinyalAnahtar().map((x) => x.a)), yeni: [] };
+    this.listeTur().catch(() => false);
+    this._taraIlerle();
+    return this.tara;
+  }
+  /** Süren taramanın sayacını günceller; bütün coinler denendiyse hesabın bitmesini bekler ve taramayı kapatır. */
+  _taraIlerle() {
+    const T = this.tara; if (!T || T.bitis) return; const su = this.simdi();
+    if (!T.veriBitis) {
+      let biten = 0, hata = 0;
+      for (const id of T.kume) { const c = this.coin.get(id); if (!c || c.cekimNo > T.sayac || c.L.kapali || !c.pariteAcik || c.yok || !c.parite || !c.M) { biten++; if (c && c.hata) hata++; } }
+      T.biten = biten; T.hata = hata;
+      if (biten < T.toplam && su - T.bas < TARA_SINIR_MS) return;
+      T.veriBitis = su; if (this.baglamKirli) this.baglamAn = 0;                           // veri tamam: bağlam beklemeden yeniden kurulsun
+    }
+    if ((this.kirli.size || this.baglamKirli) && su - T.veriBitis < TARA_HESAP_MS) return;
+    T.yeni = this._sinyalAnahtar().filter((x) => !T.once.has(x.a)).map(({ id, s, kod, t }) => ({ id, s, kod, t })).slice(0, 12);
+    T.once = null; T.bitis = su; this.surum++;
+  }
+  /** Son (ya da süren) taramanın özeti: { no, bas, bitis (0 = sürüyor), toplam, biten, hata, yeni: [{ id, s, kod, t }] }; hiç tarama yoksa null */
+  taraJson() {
+    const T = this.tara; if (!T) return null;
+    return { no: T.no, bas: Math.floor(T.bas / 1000), bitis: T.bitis ? Math.max(1, Math.floor(T.bitis / 1000)) : 0, toplam: T.toplam, biten: T.biten, hata: T.hata, yeni: T.yeni };
+  }
 
   satirGuncelle(c) {
     const L = c.L, v = this._vadeli(L), su = this.sn, B = this._borsa(L, v), suz = this.suzgec;
@@ -304,6 +348,7 @@ export class Panel {
       vadeli: { durum: this.vadeli.durum, an: this.vadeli.an, neden: this.vadeli.neden, kontrat: this.vadeli.kontratlar ? this.vadeli.kontratlar.size : 0, ozet: !!this.vadeli.ozet },
       btc: { var: !!this.btc.D, sonT: this.btc.sonT || null, ilkT: this.btc.D ? this.btc.D.t[0] : null }, kalite: this._kalite(), baglam: { pompa7g: this.B.pompaSay(sonSaat, 7 * GUN, gor), pompaGun: POMPA_GUN, pompalar, an: Math.floor(this.baglamAn / 1000) },
       kural: { k1: K1 ? K1.K.k : null, armEsik: KM ? KM.K.esik : null, oneri: this.oneriDurum, sogumaGun: 7, sinyalGun: SINYAL_GUN, ufukGun: UFUK_SAAT / 24, yeniSaat: YENI_SAAT, islem: ISLEM, evren: EVREN },
+      tara: this.taraJson(),
       anlikGecmis: this.halka.G.length > 1 ? this.halka.sonAn - this.halka.G[0].an : 0, diskHata: this.diskHata || null, sonHata: this.sonHata || null,
     };
   }
